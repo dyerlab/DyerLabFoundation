@@ -37,6 +37,16 @@ public struct PiePlot: View {
     public var colors: [String: Color]?
     /// Whether to write each slice's name or value on it; turn off when a table beside the chart names them.
     public var showsSliceLabels: Bool
+    /// Figure, compact or sparkline chrome; a sparkline draws the slices alone, with no legend or slice text.
+    public var style: PlotStyle
+    /// The order of slice names in the legend and color scale.
+    public var sliceOrder: PieSliceOrder
+    /// The color of the text written on slices; `nil` uses the secondary style.
+    public var sliceTextColor: Color?
+    /// The gap between slices, in points.
+    public var angularInset: Double
+    /// The font of the title drawn at the chart's center.
+    public var titleFont: Font
 
     /// Creates a pie/donut chart.
     ///
@@ -52,6 +62,11 @@ public struct PiePlot: View {
     ///   - colors: An optional explicit slice-name-to-color mapping; slices without an entry
     ///     fall back to the chart's default color scale.
     ///   - showsSliceLabels: Whether to write each slice's name or value on it.
+    ///   - style: Figure, compact or sparkline chrome; a sparkline draws the slices alone.
+    ///   - sliceOrder: The order of slice names in the legend and color scale.
+    ///   - sliceTextColor: The color of the text written on slices; `nil` uses the secondary style.
+    ///   - angularInset: The gap between slices, in points.
+    ///   - titleFont: The font of the title drawn at the chart's center.
     public init(_ table: DataTable,
                 title: String = "",
                 innerRadius: Double = 0.25,
@@ -59,7 +74,12 @@ public struct PiePlot: View {
                 showValues: Bool = false,
                 valueFormat: String = "%.1f",
                 colors: [String: Color]? = nil,
-                showsSliceLabels: Bool = true) {
+                showsSliceLabels: Bool = true,
+                style: PlotStyle = .figure,
+                sliceOrder: PieSliceOrder = .alphabetical,
+                sliceTextColor: Color? = nil,
+                angularInset: Double = 1.5,
+                titleFont: Font = .title2) {
         self.table = table
         self.title = title
         self.innerRadius = innerRadius
@@ -68,6 +88,26 @@ public struct PiePlot: View {
         self.valueFormat = valueFormat
         self.colors = colors
         self.showsSliceLabels = showsSliceLabels
+        self.style = style
+        self.sliceOrder = sliceOrder
+        self.sliceTextColor = sliceTextColor
+        self.angularInset = angularInset
+        self.titleFont = titleFont
+    }
+
+    /// The slice names in legend and color-scale order: those given colors, plus any table slices without one.
+    ///
+    /// - Parameter colors: The explicit slice-name-to-color mapping.
+    /// - Returns: The names in ``sliceOrder``.
+    func colorDomain(for colors: [String: Color]) -> [String] {
+        switch sliceOrder {
+        case .alphabetical:
+            return colors.keys.sorted()
+        case .table:
+            var seen = Set<String>()
+            let inTable = table.plotRows.compactMap(\.label).filter { seen.insert($0).inserted }
+            return inTable + colors.keys.filter { !seen.contains($0) }.sorted()
+        }
     }
 
     public var body: some View {
@@ -75,7 +115,9 @@ public struct PiePlot: View {
             chartView
             if !title.isEmpty {
                 Text(title)
-                    .font(.title2)
+                    .font(titleFont)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
             }
         }
     }
@@ -85,28 +127,38 @@ public struct PiePlot: View {
         let chart = Chart(table.plotRows) { row in
             SectorMark(angle: .value(Text(verbatim: row.label ?? ""), row.y),
                        innerRadius: .ratio(innerRadius),
-                       angularInset: 1.5)
+                       angularInset: angularInset)
             .cornerRadius(3)
             .foregroundStyle(by: .value(Text(verbatim: row.label ?? ""), row.label ?? ""))
             .annotation(position: .overlay) {
-                if showsSliceLabels, row.y != 0.0 {
+                if showsSliceLabels, style != .sparkline, row.y != 0.0 {
                     if showValues {
-                        Text(String(format: valueFormat, row.y))
-                            .foregroundStyle(.secondary)
+                        sliceText(String(format: valueFormat, row.y))
                     } else {
-                        Text(verbatim: row.label ?? "")
-                            .foregroundStyle(.secondary)
+                        sliceText(row.label ?? "")
                     }
                 }
             }
         }
-        .chartLegend(showLegend ? .visible : .hidden)
+        .chartLegend(showLegend && style != .sparkline ? .visible : .hidden)
 
         if let colors {
-            let sorted = colors.sorted(by: { $0.key < $1.key })
-            chart.chartForegroundStyleScale(domain: sorted.map(\.key), range: sorted.map(\.value))
+            let domain = colorDomain(for: colors)
+            chart.chartForegroundStyleScale(domain: domain, range: domain.map { colors[$0] ?? .gray })
         } else {
             chart
+        }
+    }
+
+    @ViewBuilder
+    private func sliceText(_ text: String) -> some View {
+        if let sliceTextColor {
+            Text(verbatim: text)
+                .fontWeight(.semibold)
+                .foregroundStyle(sliceTextColor)
+        } else {
+            Text(verbatim: text)
+                .foregroundStyle(.secondary)
         }
     }
 }
@@ -121,5 +173,35 @@ public struct PiePlot: View {
             showLegend: true,
             showValues: true,
             valueFormat: "%.0f")
+    .padding()
+}
+
+#Preview("Table Order, White Values") {
+    PiePlot(DataTable(numbers: ["leaves": [12, 5, 3, 2]],
+                      strings: ["category": ["No herbivory", "Miner", "Chewing", "Multiple damage"]],
+                      roles: [.x: "category", .y: "leaves", .label: "category"]),
+            innerRadius: 0.45,
+            showLegend: true,
+            showValues: true,
+            valueFormat: "%.0f",
+            colors: ["No herbivory": .green, "Miner": .orange, "Chewing": .brown, "Multiple damage": .red],
+            sliceOrder: .table,
+            sliceTextColor: .white)
+    .frame(height: 240)
+    .padding()
+}
+
+#Preview("Sparkline Donut") {
+    PiePlot(DataTable(numbers: ["leaves": [12, 5, 3]],
+                      strings: ["category": ["No herbivory", "Miner", "Chewing"]],
+                      roles: [.x: "category", .y: "leaves", .label: "category"]),
+            title: "40%",
+            innerRadius: 0.6,
+            colors: ["No herbivory": .green, "Miner": .orange, "Chewing": .brown],
+            style: .sparkline,
+            sliceOrder: .table,
+            angularInset: 1,
+            titleFont: .title3.bold().monospacedDigit())
+    .frame(width: 120, height: 120)
     .padding()
 }
