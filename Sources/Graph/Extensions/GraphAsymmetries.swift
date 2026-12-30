@@ -13,7 +13,9 @@
 //  A direct port of gstudio's `graph_asymmetries()` — directional introgression
 //  pressures and a per-edge asymmetry index for a weighted population graph,
 //  from a local Gaussian kernel over each node's neighbourhood.
-//  See `~/Coding/gstudio/R/graph_asymmetries.R`.
+//  See `~/Coding/gstudio/R/graph_asymmetries.R`. Not public, as gstudio 1.17 no
+//  longer exports it: `GravityEdges` gives the same weights and asymmetries, and
+//  this remains for a fixed or per-node bandwidth in `NeighbourhoodWeights`.
 //
 //  Created by Rodney Dyer on 2026.09.02.
 //  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
@@ -24,7 +26,7 @@ import Foundation
 
 /// How ``GraphAsymmetries(graph:bandwidth:scale:)`` sets the per-node kernel
 /// bandwidth `bᵢ`.
-public enum GraphBandwidth: Sendable {
+enum GraphBandwidth: Sendable {
     /// The canonical local estimator `bᵢ = sᵢ / kᵢ` (mean incident edge weight).
     case local
     /// A single fixed bandwidth applied to every node.
@@ -35,28 +37,28 @@ public enum GraphBandwidth: Sendable {
 }
 
 /// The directional weights for one undirected edge `(from, to)`.
-public struct DirectionalEdge: Sendable, Equatable {
+struct DirectionalEdge: Sendable, Equatable {
     /// The first endpoint, as ordered by ``Graph/undirectedEdgeList()``.
-    public let from: String
+    let from: String
     /// The second endpoint.
-    public let to: String
+    let to: String
     /// `w_{from→to}`: the conditional probability that genetic signal
     /// originating at `from` reaches `to` rather than any other neighbour of
     /// `from`.
-    public let wAway: Double
+    let wAway: Double
     /// `w_{to→from}`: the same quantity in the reverse direction.
-    public let wTo: Double
+    let wTo: Double
     /// The asymmetry index `Δ = wAway − wTo`, in `(−1, 1)`. Positive means net
     /// introgression pressure from `from` toward `to`.
-    public let delta: Double
+    let delta: Double
 }
 
 /// The result of ``GraphAsymmetries(graph:bandwidth:scale:)``.
-public struct GraphAsymmetryResult: Sendable {
+struct GraphAsymmetryResult: Sendable {
     /// The kernel bandwidth used for each node, keyed by node name.
-    public let bandwidth: [String: Double]
+    let bandwidth: [String: Double]
     /// One entry per undirected edge, in ``Graph/undirectedEdgeList()`` order.
-    public let edges: [DirectionalEdge]
+    let edges: [DirectionalEdge]
 }
 
 /// Computes directional introgression pressures and an asymmetry index for
@@ -82,9 +84,9 @@ public struct GraphAsymmetryResult: Sendable {
 ///   node's bandwidth is not finite and positive — matching gstudio, where
 ///   `graph_asymmetries()` stops on such input. Isolated nodes are allowed;
 ///   their bandwidth is reported as `.nan` and they contribute no edges.
-public func GraphAsymmetries(graph: Graph,
-                             bandwidth: GraphBandwidth = .local,
-                             scale: Double = 1.0) -> GraphAsymmetryResult? {
+func GraphAsymmetries(graph: Graph,
+                      bandwidth: GraphBandwidth = .local,
+                      scale: Double = 1.0) -> GraphAsymmetryResult? {
 
     guard !scale.isNaN, scale > 0 else { return nil }
     let flat = scale.isInfinite
@@ -127,8 +129,8 @@ public func GraphAsymmetries(graph: Graph,
 /// order.
 ///
 /// This is the kernel-normalisation + per-edge lookup shared by
-/// ``GraphAsymmetries(graph:bandwidth:scale:)`` and the bandwidth-permutation
-/// null (gstudio's `.delta_with_bandwidth()`).
+/// ``GraphAsymmetries(graph:bandwidth:scale:)`` and
+/// ``NeighbourhoodWeights(graph:bandwidth:)``.
 ///
 /// - Parameters:
 ///   - graph: An undirected, weighted graph.
@@ -144,10 +146,8 @@ func directionalEdges(of graph: Graph,
 
     // Neighbours are visited in ascending node-index order and the kernel's
     // normalising sum is accumulated in that same order, so the result is
-    // bit-identical to igraph/R's `.delta_with_bandwidth()` (whose `neighbors()`
-    // returns ascending vertex ids and whose `sum(k)` folds left to right) —
-    // the bandwidth-permutation p-value is a threshold count and is sensitive
-    // to the last ULP.
+    // bit-identical to R (whose `neighbors()` returns ascending vertex ids and
+    // whose `sum(k)` folds left to right).
     let indexOf = Dictionary(uniqueKeysWithValues: graph.nodes.enumerated().map { ($1.name, $0) })
 
     var kernel: [String: [String: Double]] = [:]

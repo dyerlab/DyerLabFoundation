@@ -44,40 +44,31 @@ import Graph
 ///   correlation chi-square test — or `nil` if any underlying decomposition
 ///   (PCA/SVD) fails.
 public func PopulationGraph(x: Matrix, groups: [String], alpha: Double = 0.05, tol: Double = 1.0e-4) -> Graph? {
-    guard let core = popgraphCore(x: x, groups: groups, alpha: alpha, tol: tol) else { return nil }
-    return Graph(adjacency: core.D, weighted: true, nodeSize: core.nodeSize)
+    estimatePopulationGraph(x: x, groups: groups, alpha: alpha, tol: tol)?.graph
 }
 
-/// The full conditional-distance matrix under `alpha = 1` — gstudio's
-/// `popgraph(x, groups, alpha = 1)` followed by `to_matrix(mode = "edge weight")`.
-/// With `alpha = 1` the topology threshold retains every group pair (barring
-/// an exact-zero partial correlation), so this is the same distance matrix
-/// `PopulationGraph(x:groups:alpha:tol:)` thresholds down to a sparser graph,
-/// labeled by group name.
-///
-/// Used by the genotype-driven resampling ports (`asymmetry_permutation`,
-/// `asymmetry_ci`) which need to look up a re-estimated edge weight by
-/// group pair rather than build a `Graph`.
+/// Builds a population graph and reports the design behind it, as gstudio's `popgraph()` records in the graph's
+/// `"design"` attribute.
 ///
 /// - Parameters:
 ///   - x: An N×P numeric matrix (N individuals, P variables).
-///   - groups: The population/stratum label for each of `x`'s `N` rows.
+///   - groups: The stratum of each row.
+///   - alpha: Significance level for edge retention (default `0.05`).
 ///   - tol: Tolerance for retaining rotated/discriminant variables (default `1.0e-4`).
-/// - Returns: The `K×K` labeled distance matrix (`rowNames`/`colNames` are the
-///   sorted group names), or `nil` under the same conditions as
-///   `PopulationGraph(x:groups:alpha:tol:)`.
-func PopulationGraphConditionalDistanceMatrix(x: Matrix, groups: [String], tol: Double = 1.0e-4) -> Matrix? {
-    popgraphCore(x: x, groups: groups, alpha: 1.0, tol: tol)?.D
+/// - Returns: The graph of ``PopulationGraph(x:groups:alpha:tol:)`` and its design, or `nil` where that is `nil`.
+public func estimatePopulationGraph(x: Matrix, groups: [String], alpha: Double = 0.05, tol: Double = 1.0e-4)
+    -> (graph: Graph, design: PopulationGraphDesign)? {
+    guard let core = popgraphCore(x: x, groups: groups, alpha: alpha, tol: tol) else { return nil }
+    return (Graph(adjacency: core.D, weighted: true, nodeSize: core.nodeSize), core.design)
 }
 
-/// The shared computation behind `PopulationGraph(x:groups:alpha:tol:)` and
-/// `PopulationGraphConditionalDistanceMatrix(x:groups:tol:)` — a direct port
+/// The computation behind `PopulationGraph(x:groups:alpha:tol:)` — a direct port
 /// of gstudio's `popgraph()` up to (and including) its `alpha`-threshold step,
 /// stopping short of building the `Graph`.
 private func popgraphCore(x: Matrix,
                           groups: [String],
                           alpha: Double,
-                          tol: Double) -> (D: Matrix, sortedGroups: [String], nodeSize: [Int: Double])? {
+                          tol: Double) -> (D: Matrix, nodeSize: [Int: Double], design: PopulationGraphDesign)? {
     precondition(groups.count == x.rows, "groups must have one label per row of x")
 
     let N = Double(groups.count)
@@ -90,13 +81,26 @@ private func popgraphCore(x: Matrix,
     // mv <- pcfit$x[, pcfit$sdev > tol]
     guard let pcfit = PRComp(x) else { return nil }
     let keepCols = pcfit.sdev.indices.filter { pcfit.sdev[$0] > tol }
-    let mv = pcfit.x.submatrix(Array(0..<pcfit.x.rows), keepCols)
-    let P = mv.cols
+    guard !keepCols.isEmpty else { return nil }
+    var mv = pcfit.x.submatrix(Array(0..<pcfit.x.rows), keepCols)
 
     // pop.means, sigma.w
+    var residual = mv - mv.groupMeansBroadcast(strata: groups)
+    var sigmaW = (0..<mv.cols).map { c in sqrt(residual.getCol(c: c).variance) }
+
+    // A rotated variable that is constant within every stratum has no within-stratum scale (1/sigma is huge or
+    // infinite), so it leaves the analysis (gstudio >= 1.16).
+    let varying = sigmaW.indices.filter { !(sigmaW[$0] < tol) }
+    let constantWithin = sigmaW.count - varying.count
+    if constantWithin > 0 {
+        guard !varying.isEmpty else { return nil }
+        let rows = Array(0..<mv.rows)
+        mv = mv.submatrix(rows, varying)
+        residual = residual.submatrix(rows, varying)
+        sigmaW = varying.map { sigmaW[$0] }
+    }
+    let P = mv.cols
     let popMeans = mv.groupMeans(strata: groups)
-    let residual = mv - mv.groupMeansBroadcast(strata: groups)
-    let sigmaW = (0..<P).map { c in sqrt(residual.getCol(c: c).variance) }
 
     // scaling <- diag(1/sigma.w); X <- sqrt(fac) * residual %*% scaling
     var scaling = Matrix.DiagonalMatrix(diagonal: sigmaW.map { 1.0 / $0 })
@@ -178,7 +182,10 @@ private func popgraphCore(x: Matrix,
         (index, (value / divisor) * 5.0 + 5.0)
     })
 
-    return (D: D, sortedGroups: sortedGroups, nodeSize: nodeSize)
+    let design = PopulationGraphDesign(strata: sortedGroups, sizes: counts.map { Int($0) }, variables: P,
+                                       constantWithin: constantWithin, rankWithin: rank1, rankBetween: rank2,
+                                       alpha: alpha, tolerance: tol)
+    return (D: D, nodeSize: nodeSize, design: design)
 }
 
 /// A matrix with `rows` copies of `v` as every row.

@@ -5,9 +5,9 @@
 suppressPackageStartupMessages({
   library(igraph)
   library(jsonlite)
-  library(gstudio)   # requires gstudio >= 1.15.0 (from/to + p.value columns, edge-swap rewiring)
+  library(gstudio)   # requires gstudio >= 1.17.0 (graph_asymmetries() is internal)
 })
-stopifnot(packageVersion("gstudio") >= "1.15.0")
+stopifnot(packageVersion("gstudio") >= "1.17.0")
 
 fixture_dir <- commandArgs(trailingOnly = TRUE)[1]
 if (is.na(fixture_dir)) stop("pass the output Fixtures dir as arg 1")
@@ -29,7 +29,7 @@ edge_records <- function(g, extra = NULL) {
 }
 
 asym_indices <- function(g, ...) {
-  g2 <- graph_asymmetries(g, ...)
+  g2 <- gstudio:::graph_asymmetries(g, ...)      # internal since 1.17
   b <- setNames(V(g2)$bandwidth, V(g2)$name)
   list(
     bandwidth = as.list(b),
@@ -193,12 +193,11 @@ write_json(small, file.path(fixture_dir, "downstream_small.json"), na = "null",
 
 # ---------------------------------------------------------------------------
 # 3. Seeded resampling ops (Phase 2a). The Swift side uses RMersenneTwister,
-#    which reproduces R's set.seed()/sample() bit-for-bit, so the full-mode
-#    randomisation and the bandwidth null pin BOTH the input graph and the seed
-#    and the Swift test asserts exact identity. Degree-mode randomisation
+#    which reproduces R's set.seed()/sample() bit-for-bit, so full-mode
+#    randomisation pins both the input graph and the seed and the Swift test
+#    asserts exact identity. Degree-mode randomisation
 #    (igraph::rewire(keeping_degseq()) since gstudio 1.15) is ported
-#    functionally, not draw-for-draw: its fixtures record the R null
-#    distribution for a statistical comparison instead.
+#    functionally, not draw-for-draw, so it needs no fixture.
 # ---------------------------------------------------------------------------
 Sys.setlocale("LC_COLLATE", "C")
 
@@ -215,12 +214,6 @@ randomize_case <- function(g, mode, seed) {
        node_names = V(gr)$name,
        edges = directed_edge_df(gr),
        node_count = vcount(gr), edge_count = ecount(gr))
-}
-
-sig_table <- function(df) {
-  data.frame(from = as.character(df$from), to = as.character(df$to),
-             delta = df$delta, statistic = df$statistic,
-             p_value = df$p.value, stringsAsFactors = FALSE)
 }
 
 # For the seeded ops we build the input graph directly from popgraph() so the
@@ -241,20 +234,10 @@ for (name in c("arapat", "cornus")) {
   class(g) <- c("popgraph", "igraph")
   edges <- graph_edge_df(g)
 
-  nperm <- 200
-  set.seed(4041); bw  <- asymmetry_bandwidth(g, nperm = nperm)
-  set.seed(5051); net <- asymmetry_network(g, nperm = nperm, rewire = "degree",
-                                           return_null = TRUE)
-
   resampling[[name]] <- list(
     nodes = V(g)$name,
     edges = edges,
-    randomize_full   = randomize_case(g, "full",   919),
-    asymmetry_bandwidth = list(seed = 4041, nperm = nperm, rows = sig_table(bw)),
-    asymmetry_network   = list(seed = 5051, nperm = nperm, rewire = "degree",
-                               statistic = unname(net$statistic),
-                               p_value = net$p.value,
-                               null = net$null_distribution)
+    randomize_full   = randomize_case(g, "full",   919)
   )
 }
 

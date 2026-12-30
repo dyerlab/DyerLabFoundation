@@ -32,6 +32,15 @@ public struct GenotypeCount: Sendable, Hashable, Identifiable {
     /// The genotype.
     public var id: String { genotype }
 
+    /// The genotype's two alleles.
+    var alleles: (String, String) {
+        let parts = genotype.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+        return (String(parts[0]), String(parts.count > 1 ? parts[1] : parts[0]))
+    }
+
+    /// Whether the two alleles are the same.
+    var isHomozygote: Bool { alleles.0 == alleles.1 }
+
     /// Creates a count.
     ///
     /// - Parameters:

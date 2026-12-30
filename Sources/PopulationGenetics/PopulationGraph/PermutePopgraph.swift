@@ -22,8 +22,9 @@
 //  input wasn't already stratum-sorted, and not bit-exact-portable without
 //  reimplementing R's `rbinom`/`rmultinom` (BTPE). gstudio now resamples each
 //  stratum with a plain `sample(idx, size, replace = TRUE)` (the same idiom
-//  `asymmetry_ci()`, formerly `asymmetry_jackknife()`, already used), which is both correct for any input
-//  order and exactly reproducible here via `RMersenneTwister`.
+//  `asymmetry_ci()` used), which is both correct for any input order and
+//  exactly reproducible here via `RMersenneTwister`. gstudio 1.16.1 refuses
+//  strata of fewer than four individuals, as this does.
 //
 //  Created by Rodney Dyer on 2026.09.11.
 //  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
@@ -48,6 +49,22 @@ public struct EdgeStability: Sendable, Equatable {
     public let probability: Double
 }
 
+/// The fewest individuals a stratum needs for ``PermutePopgraph(data:groups:bootstraps:seed:)``. Resampling fewer
+/// with replacement often gives copies of one or two genotypes, and so no estimate of the variance within the stratum.
+public let minimumBootstrapStratum = 4
+
+/// The strata too small to bootstrap, for telling the user why ``PermutePopgraph(data:groups:bootstraps:seed:)``
+/// won't run.
+///
+/// - Parameter groups: The stratum of each individual.
+/// - Returns: Each stratum with fewer than ``minimumBootstrapStratum`` individuals, by name, with its size.
+public func strataTooSmallToBootstrap(_ groups: [String]) -> [(name: String, count: Int)] {
+    Dictionary(grouping: groups) { $0 }
+        .filter { $0.value.count < minimumBootstrapStratum }
+        .map { (name: $0.key, count: $0.value.count) }
+        .sorted { $0.name < $1.name }
+}
+
 /// Bootstrap edge-stability test for a population graph's topology — a port
 /// of gstudio's `permute_popgraph()`.
 ///
@@ -67,25 +84,25 @@ public struct EdgeStability: Sendable, Equatable {
 ///   - data: The multivariate matrix `PopulationGraph(x:groups:)` was (or
 ///     would be) built from.
 ///   - groups: The per-row stratum label for each of `data`'s rows.
-///   - bootstraps: Number of within-stratum bootstrap resamples (default `50`,
-///     matching gstudio's `nboot`).
+///   - bootstraps: Number of within-stratum bootstrap resamples (default `999`,
+///     matching gstudio's `nboot`). Each rebuilds the graph, so use fewer to explore.
 ///   - seed: RNG seed, equivalent to R's `set.seed(seed)`.
-/// - Returns: One row per edge of the observed population graph, or `nil` if
+/// - Returns: One row per edge of the observed population graph, or `nil` if a
+///   stratum has fewer than ``minimumBootstrapStratum`` individuals or
 ///   ``PopulationGraph(x:groups:alpha:tol:)`` cannot be computed for
 ///   `(data, groups)`.
 ///
 /// - Note: Unlike gstudio, which has no `tryCatch` here and simply errors out
 ///   of the whole call, a resample whose re-estimated graph cannot be
 ///   computed (a numerically degenerate bootstrap draw) is skipped rather
-///   than aborting the run — the same convention
-///   ``AsymmetryCI(graph:data:groups:resamples:confidence:pendants:tol:seed:)``
-///   uses. The probability denominator is the number of resamples that
+///   than aborting the run. The probability denominator is the number of resamples that
 ///   actually completed.
 public func PermutePopgraph(data: Matrix,
                             groups: [String],
-                            bootstraps: Int = 50,
+                            bootstraps: Int = 999,
                             seed: Int) -> [EdgeStability]? {
-    guard let graph = PopulationGraph(x: data, groups: groups) else { return nil }
+    guard strataTooSmallToBootstrap(groups).isEmpty,
+          let graph = PopulationGraph(x: data, groups: groups) else { return nil }
     let edgeList = graph.undirectedEdgeList()
 
     var strataIndices: [String: [Int]] = [:]
@@ -127,4 +144,15 @@ public func PermutePopgraph(data: Matrix,
                              weight: edge.weight,
                              probability: Double(count) / denominator)
     }
+}
+
+/// An order-independent key for an unordered node pair, for matching an edge
+/// across two edge lists regardless of endpoint orientation.
+///
+/// - Parameters:
+///   - a: One endpoint's name.
+///   - b: The other endpoint's name.
+/// - Returns: The same key for `(a, b)` and `(b, a)`.
+func unorderedEdgeKey(_ a: String, _ b: String) -> String {
+    a <= b ? "\(a)\r\(b)" : "\(b)\r\(a)"
 }

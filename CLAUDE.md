@@ -40,8 +40,9 @@ travel between workstations, so they're repeated here.
 - **Swift Coding Protocol** (the user's Bear note): a file header, one declaration per file, DocC on every public
   symbol, Swift Testing, `LocalizedError`, and previews for views. Analyses return `nil` from a failable init;
   they don't throw.
-- **Plans not yet started:** the gravity-field plot (`GravityFieldPlan.md` in the repo root; the renderer is still
-  the user's call: 2D `Canvas` or RealityKit) and a multi-topology "chromosome walk" persistence schema (deferred
+- **Plans not finished:** the gravity-field plot (`GravityFieldPlan.md` in the repo root, rewritten 2026-12-30: the
+  surface is done as `GravitySurface`, the rest not started; the renderer is still the user's call, 2D `Canvas` or
+  RealityKit) and a multi-topology "chromosome walk" persistence schema (deferred
   until that app exists). That app will hold many graphs with the same nodes but different edge sets, each built
   from a different subset of loci, so each graph needs its own list of SNP reference names, and a table rather than
   JSON lists at that scale. Expected shape: shared nodes, a `graphs` table, and `graph_schema_version` 2, with
@@ -70,6 +71,28 @@ travel between workstations, so they're repeated here.
   through `graphLocusReferences()`, because `graph_loci` needs the `loci` table. Whatever replaces a file's graph must
   also update that key. Saves go through `GraphsFile.update`, which starts from the file on disk and replaces only the
   named node attributes. Text attributes are stored as single-level `node_strata`.
+
+## gstudio 1.17.0 parity pass (2026-12-30)
+
+Uncommitted. Decisions confirmed with the user: remove the asymmetry tests, and port every new analysis below.
+- **Removed, following R:** `AsymmetryBandwidthTest`, `AsymmetryNetworkTest`, `AsymmetrySignificance`,
+  `AsymmetryPermutationTest`, `AsymmetryCI`. `GraphAsymmetries` is internal. `PopulationGraphConditionalDistanceMatrix`
+  is gone; use the graph's `weightedDistanceMatrix()`.
+- **Changed results:** `HardyWeinbergAnalysis` defaults to the exact test (`HardyWeinbergMethod`), its chi-square's
+  continuity correction is clamped at 0, and `degreesOfFreedom` is optional. `PopulationGraph` drops variables constant
+  within strata. Nei's distance uses each locus's own gene copies and can be `.infinity`/`.nan`. `PermutePopgraph`
+  needs ≥ 4 individuals per stratum. `applyMigration` no longer moves an immigrant again in the same round.
+- **Ported** (each with an R fixture): `Algorithms/{Assignment,MatchProbability,Admixture}/`;
+  `PopulationGraph/{Contortion,SymmetricNull,Diagnostics}/` and `PopulationGraphDesign`; `Simulation/`
+  (`WrightFisherSimulation`, `PopulationSimulation` on a `GenotypePool`); Graph's `EdgeContortions`, `GraphPaths` and
+  `GravitySurface`; Matrix's `RMersenneTwister+Distributions`. Seeded results match R draw for draw, except the Gibbs
+  sampler (gamma draws differ; its test compares chains with R's chains, as the posterior is multimodal).
+- **Exact draws depend on rounding:** `rbinom` uses no random number when p is exactly 1, so `WrightFisherModel` uses
+  fused multiply-add as R's matrix product does on Apple silicon, and pooled frequencies are rescaled twice as in R.
+  Keep both when editing.
+- Simulate serially from one generator, then analyse with `concurrentMap`.
+- Not ported: `simulate_pop()`'s data.frame engine and mating functions, clip polygons read from ggplot layers, and
+  R's plotting functions.
 
 ## dcGD and `genetic_isolation()` parity (2026-11-21)
 
@@ -212,18 +235,15 @@ Sources/
                                     here not in PopulationGenetics): GraphAsymmetries, AsymmetricWeights /
                                     AsymmetricPopulationGraph, CongruenceTopology / TestCongruence,
                                     Graph.subtractingEdges, GraphNeighborhood (undirected helpers);
-                                    RandomizeGraph + AsymmetryBandwidthTest / AsymmetryNetworkTest /
-                                    AsymmetrySignificance (seeded resampling, via Matrix's RMersenneTwister
-                                    which reproduces R's set.seed()/sample() bit-for-bit) — synced to
-                                    gstudio 1.15.0 (2026-10-06). Numerically identical to R except
-                                    RandomizeGraph(.degree): gstudio 1.15 switched to
-                                    igraph::rewire(keeping_degseq()), ported *functionally* (same
-                                    Maslov-Sneppen edge-swap chain, 10·E attempts, loops/multi-edges
-                                    rejected) rather than draw-for-draw — so it and AsymmetryNetworkTest
-                                    are tested by invariants + statistical agreement with R's null, not
-                                    exact identity. Paired R↔Swift fixtures: regenerate with
+                                    RandomizeGraph (seeded, via Matrix's RMersenneTwister, which reproduces
+                                    R's set.seed()/sample() bit-for-bit). RandomizeGraph(.degree) ports
+                                    igraph::rewire(keeping_degseq()) *functionally* (same Maslov-Sneppen
+                                    edge-swap chain, 10·E attempts, loops/multi-edges rejected), so it is
+                                    tested by invariants. Regenerate fixtures with
                                     Tests/GraphTests/Fixtures/generate_downstream_fixtures.R; gstudio's
                                     tests/testthat/test-swift-parity.R asserts the R side.
+                                    EdgeContortion / GraphPaths / GravitySurface ← edge_contortion(),
+                                    to_sf(what = "paths"), gravity_surface() (1.17).
                                     GeneticGravity.swift ← gstudio 1.15's genetic-gravity core:
                                     NeighbourhoodWeights / GravityEdges / SourceSinkScores /
                                     DirectionalConditionalGeneticDistance(Graph) (neighbourhood_weights(),
@@ -236,7 +256,8 @@ Sources/
                                     each MSR replicate Σ s_k r_k v_k is invariant to eigenvector sign
                                     (r_k = cor(z, v_k) flips with v_k), so only eigenvalue *order*
                                     matters — exact while eigenvalues are distinct, distributional
-                                    within a repeated eigenvalue. gravity_field()/plotting are R-only.
+                                    within a repeated eigenvalue. gravity_field()/plotting are R-only so far
+                                    (GravityFieldPlan.md); the surface is GravitySurface.
                      Layout/{Camera,Core,Simulation}/
                              Core/KamadaKawai.swift ← igraph layout_with_kk() port (LayoutAlgorithm.kamadaKawai,
                              selectable alongside Fruchterman–Reingold; gstudio's layout = "kk" is the default
@@ -262,13 +283,10 @@ Sources/
                      Algorithms/, Models/, Protocols/, Types/, Extensions/, Views/, ExampleData/
                      PopulationGraph/  ← also Phase 2b of the downstream popgraph-analysis port
                                           (genotype-driven, so here rather than Graph's Extensions/):
-                                          AsymmetryPermutationTest / AsymmetryCI / PermutePopgraph
-                                          ← asymmetry_permutation() / asymmetry_ci() (replaced
-                                          asymmetry_jackknife() in gstudio 1.15) / permute_popgraph(),
-                                          each re-estimating PopulationGraph() per draw via RMersenneTwister
-                                          (bit-exact R parity) + GraphAsymmetries (Graph). Synced to gstudio
-                                          1.15.0 (null-centred location test, asymmetry_ci). Fixtures:
-                                          Tests/PopulationGeneticsTests/Fixtures/generate_asymmetry_fixtures.R.
+                                          PermutePopgraph ← permute_popgraph(), re-estimating
+                                          PopulationGraph() per draw via RMersenneTwister (bit-exact R parity).
+                                          Fixtures: Tests/PopulationGeneticsTests/Fixtures/
+                                          generate_permute_popgraph_fixtures.R.
                                           DirectionalConditionalGeneticDistance(data:groups:gamma:) ←
                                           genetic_distance(mode = "dcGD"), verified end to end on gstudio's
                                           `gravity` genotypes (Fixtures/gravity_genotypes.csv).

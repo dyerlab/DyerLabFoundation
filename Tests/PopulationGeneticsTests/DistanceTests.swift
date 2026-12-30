@@ -25,6 +25,8 @@ import Testing
 private struct DistanceFixture: Decodable {
     let names: [String]
     let values: [Double]
+    /// The genotypes as a CSV's lines, for a fixture with a table of its own.
+    var genotypes: [String]?
 }
 
 private struct GeneticFixtures: Decodable {
@@ -32,6 +34,8 @@ private struct GeneticFixtures: Decodable {
     let amovaFirst30: DistanceFixture
     let brayFirst30: DistanceFixture
     let nei: DistanceFixture
+    let neiMissing: DistanceFixture
+    let neiSparse: DistanceFixture
     let cavalli: DistanceFixture
     let dps: DistanceFixture
     let euclidean: DistanceFixture
@@ -66,7 +70,9 @@ struct DistanceTests {
                     Issue.record("\(fixture.names[i]) or \(fixture.names[j]) is missing", sourceLocation: sourceLocation)
                     return
                 }
-                if expected.isInfinite {
+                if expected.isNaN {
+                    #expect(found.isNaN, "\(fixture.names[i])–\(fixture.names[j]): \(found)", sourceLocation: sourceLocation)
+                } else if expected.isInfinite {
                     #expect(found == expected, "\(fixture.names[i])–\(fixture.names[j])", sourceLocation: sourceLocation)
                 } else {
                     #expect(abs(found - expected) <= 1e-9 * max(1, abs(expected)),
@@ -135,6 +141,20 @@ struct DistanceTests {
         expectMatches(try run("Population", complete, measure: .dps), fixtures.dps)
         expectMatches(try run("Population", complete, measure: .euclidean), fixtures.euclidean)
         expectMatches(try run("Population", complete, measure: .phiST), fixtures.phiST)
+    }
+
+    /// Nei's distance with missing genotypes: each locus counts only the gene copies typed there, and a pair compares
+    /// only the loci both strata are typed at.
+    @Test func neiDistanceWithMissingGenotypesMatchesGstudio() throws {
+        let fixtures = try fixtures().genetic
+        expectMatches(try run("Population", try ExampleDataset.arapatPopulations.load(), measure: .nei),
+                      fixtures.neiMissing)
+        let csv = try #require(fixtures.neiSparse.genotypes).joined(separator: "\n")
+        let sparse = try importPopulationTable(csv: csv, layout: .init(strataColumns: ["Population"], nameColumn: "ID"))
+        let nei = try run("Population", sparse, measure: .nei)
+        expectMatches(nei, fixtures.neiSparse)
+        #expect(nei.matrix["A", "B"] == .infinity, "no allele in common")
+        #expect(nei.matrix["A", "D"]?.isNaN == true, "two gene copies give no positive identity")
     }
 
     @Test func conditionalGeneticDistanceMatchesGstudio() throws {

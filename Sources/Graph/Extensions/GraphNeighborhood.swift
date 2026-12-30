@@ -118,45 +118,82 @@ public extension Graph {
     ///
     /// - Returns: An `n × n` distance matrix in node order.
     func weightedDistanceMatrix() -> Matrix {
-        let order = nodes.map { $0.name }
-        let adjacency = undirectedAdjacency()
-        let n = order.count
-
-        let result = Matrix(n, n, Double.infinity)
-        result.rowNames = order
-        result.colNames = order
-
-        for (start, source) in order.enumerated() {
-            var distance = [String: Double]()
-            distance[source] = 0
-            var visited = Set<String>()
-            var frontier = Set(order)
-
-            while let current = frontier.min(by: {
-                (distance[$0] ?? .infinity) < (distance[$1] ?? .infinity)
-            }) {
-                let currentDistance = distance[current] ?? .infinity
-                if currentDistance.isInfinite { break }
-                frontier.remove(current)
-                visited.insert(current)
-
-                for (neighbor, weight) in adjacency[current] ?? [:] where !visited.contains(neighbor) {
-                    let candidate = currentDistance + weight
-                    if candidate < (distance[neighbor] ?? .infinity) {
-                        distance[neighbor] = candidate
-                    }
-                }
-            }
-
-            for (end, target) in order.enumerated() {
-                result[start, end] = start == end ? 0.0 : (distance[target] ?? .infinity)
+        let names = nodes.map(\.name)
+        let neighbours = neighbourLists()
+        let result = Matrix(names.count, names.count, Double.infinity)
+        result.rowNames = names
+        result.colNames = names
+        for source in names.indices {
+            for (target, distance) in shortestPaths(from: source, neighbours: neighbours).distances.enumerated() {
+                result[source, target] = distance
             }
         }
-
         return result
     }
 
     // MARK: - Internals
+
+    /// Every node's undirected neighbours and edge weights, by position in `nodes`.
+    ///
+    /// - Returns: One list per node, in the order the edges are stored.
+    package func neighbourLists() -> [[(node: Int, weight: Double)]] {
+        let position = Dictionary(nodes.enumerated().map { ($1.name, $0) }, uniquingKeysWith: { first, _ in first })
+        var neighbours = [[(node: Int, weight: Double)]](repeating: [], count: nodes.count)
+        for edge in undirectedEdgeList() {
+            guard let i = position[edge.from], let j = position[edge.to] else { continue }
+            neighbours[i].append((j, edge.weight))
+            neighbours[j].append((i, edge.weight))
+        }
+        return neighbours
+    }
+
+    /// Connected-component membership (1-based), numbered by the lowest node position in each component — igraph's
+    /// `components()$membership`.
+    ///
+    /// - Returns: Each node's component, in node order.
+    package func componentMembership() -> [Int] {
+        let neighbours = neighbourLists()
+        var membership = [Int](repeating: 0, count: neighbours.count)
+        var next = 0
+        for start in neighbours.indices where membership[start] == 0 {
+            next += 1
+            membership[start] = next
+            var stack = [start]
+            while let node = stack.popLast() {
+                for (other, _) in neighbours[node] where membership[other] == 0 {
+                    membership[other] = next
+                    stack.append(other)
+                }
+            }
+        }
+        return membership
+    }
+
+    /// Dijkstra's shortest paths from one node to every other.
+    ///
+    /// - Parameters:
+    ///   - source: The starting node's position in `nodes`.
+    ///   - neighbours: The graph's ``neighbourLists()``.
+    /// - Returns: Each node's distance (`.infinity` if unreachable) and the node before it on its path.
+    internal func shortestPaths(from source: Int, neighbours: [[(node: Int, weight: Double)]])
+        -> (distances: [Double], previous: [Int?]) {
+        var distances = [Double](repeating: .infinity, count: neighbours.count)
+        var previous = [Int?](repeating: nil, count: neighbours.count)
+        var isSettled = [Bool](repeating: false, count: neighbours.count)
+        distances[source] = 0
+        while true {
+            var current: Int?
+            for i in neighbours.indices where !isSettled[i] && distances[i] < (current.map { distances[$0] } ?? .infinity) {
+                current = i
+            }
+            guard let node = current else { return (distances, previous) }
+            isSettled[node] = true
+            for (next, weight) in neighbours[node] where !isSettled[next] && distances[node] + weight < distances[next] {
+                distances[next] = distances[node] + weight
+                previous[next] = node
+            }
+        }
+    }
 
     /// Symmetric name-keyed adjacency with undirected weights, each unordered
     /// pair taken from the first originating `Edge`.

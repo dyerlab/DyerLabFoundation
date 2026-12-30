@@ -11,7 +11,7 @@
 //  Matrix
 //
 //  A Mersenne-Twister RNG that reproduces R's `set.seed()` + default sampler
-//  bit-for-bit, so resampling ports (randomize_graph, the asymmetry nulls,
+//  bit-for-bit, so resampling ports (randomize_graph, source_sink_test,
 //  permute_popgraph) can be tested for exact numerical identity against R
 //  rather than only statistically.
 //

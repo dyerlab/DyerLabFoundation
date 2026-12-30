@@ -79,9 +79,89 @@ public func NeighbourhoodWeights(graph: Graph, gamma: Double = 0.5) -> Matrix? {
     return W
 }
 
+/// The neighbourhood weights of one fixed kernel bandwidth for every node — gstudio's
+/// `neighbourhood_weights(graph, bandwidth = b)`, an alternative to the local kernel for sensitivity analyses.
+///
+/// - Parameters:
+///   - graph: An undirected graph whose edge weights are conditional genetic distances.
+///   - bandwidth: The kernel bandwidth, in the units of the edge weights.
+/// - Returns: The weights, laid out as ``NeighbourhoodWeights(graph:gamma:)`` gives them, or `nil` if `bandwidth`
+///   isn't finite and positive.
+public func NeighbourhoodWeights(graph: Graph, bandwidth: Double) -> Matrix? {
+    NeighbourhoodWeights(graph: graph,
+                         bandwidths: Dictionary(graph.nodes.map { ($0.name, bandwidth) }, uniquingKeysWith: { a, _ in a }))
+}
+
+/// The neighbourhood weights of a kernel bandwidth given for each node — gstudio's
+/// `neighbourhood_weights(graph, bandwidth = c(A = ..., B = ...))`.
+///
+/// - Parameters:
+///   - graph: An undirected graph whose edge weights are conditional genetic distances.
+///   - bandwidths: Each node's kernel bandwidth, keyed by node name.
+/// - Returns: The weights, laid out as ``NeighbourhoodWeights(graph:gamma:)`` gives them, or `nil` if a node has no
+///   bandwidth or a connected node's isn't finite and positive.
+public func NeighbourhoodWeights(graph: Graph, bandwidths: [String: Double]) -> Matrix? {
+    guard let result = GraphAsymmetries(graph: graph, bandwidth: .perNode(bandwidths)) else { return nil }
+    return weightMatrix(graph, result.edges.map { ($0.from, $0.to, $0.wAway, $0.wTo) })
+}
+
+/// The neighbourhood weights of a kernel whose bandwidth at each node gives a set perplexity — gstudio's
+/// `neighbourhood_weights(graph, perplexity = p)`, the weights of
+/// ``AsymmetricWeights(graph:perplexity:tolerance:maxIterations:)``.
+///
+/// - Parameters:
+///   - graph: An undirected graph whose edge weights are conditional genetic distances.
+///   - perplexity: The target perplexity of every node's kernel.
+/// - Returns: The weights, laid out as ``NeighbourhoodWeights(graph:gamma:)`` gives them, or `nil` if `perplexity`
+///   isn't finite and positive.
+public func NeighbourhoodWeights(graph: Graph, perplexity: Double) -> Matrix? {
+    guard perplexity.isFinite, perplexity > 0 else { return nil }
+    let weights = AsymmetricWeights(graph: graph, perplexity: perplexity)
+    return weightMatrix(graph, weights.map { ($0.from, $0.to, $0.pij, $0.pji) })
+}
+
+/// Fills a neighbourhood-weight matrix from per-edge weights.
+///
+/// - Parameters:
+///   - graph: The graph.
+///   - edges: Each edge's ends with `w_{to|from}` and `w_{from|to}`.
+/// - Returns: The matrix, zero for non-adjacent pairs and `NaN` on the diagonal.
+private func weightMatrix(_ graph: Graph, _ edges: [(from: String, to: String, away: Double, back: Double)]) -> Matrix {
+    let names = graph.nodes.map { $0.name }
+    let indexOf = Dictionary(names.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
+    let W = Matrix(names.count, names.count, 0.0)
+    W.rowNames = names
+    W.colNames = names
+    for edge in edges {
+        guard let f = indexOf[edge.from], let t = indexOf[edge.to] else { continue }
+        W[f, t] = edge.away
+        W[t, f] = edge.back
+    }
+    for i in names.indices { W[i, i] = .nan }
+    return W
+}
+
+/// A supplied weight matrix in node order — gstudio's `.gravity_weights()`.
+///
+/// - Parameters:
+///   - weights: A `K × K` matrix, `W[i, j] = w_{j|i}`, in node order or with node row and column names.
+///   - names: The node names, in node order.
+/// - Returns: The weights in node order, or `nil` if the matrix isn't square, is unnamed and the wrong size, or its
+///   names leave out a node.
+private func orderedWeights(_ weights: Matrix, names: [String]) -> Matrix? {
+    guard weights.rows == weights.cols else { return nil }
+    let isNamed = weights.rowNames.count == weights.rows && weights.colNames.count == weights.cols
+        && weights.rowNames.allSatisfy { !$0.isEmpty } && weights.colNames.allSatisfy { !$0.isEmpty }
+    guard isNamed else { return weights.rows == names.count ? weights : nil }
+    let rows = names.compactMap { weights.rowNames.firstIndex(of: $0) }
+    let cols = names.compactMap { weights.colNames.firstIndex(of: $0) }
+    guard rows.count == names.count, cols.count == names.count else { return nil }
+    return weights.submatrix(rows, cols)
+}
+
 // MARK: - gravity_edges
 
-/// One edge of ``GravityEdges(graph:gamma:x:)`` — mirrors a row of gstudio's
+/// One edge of ``GravityEdges(graph:gamma:x:weights:)`` — mirrors a row of gstudio's
 /// `gravity_edges()` table.
 public struct GravityEdge: Sendable, Equatable {
     /// The edge's first endpoint (the upstream end when a covariate `x` is given).
@@ -104,10 +184,6 @@ public struct GravityEdge: Sendable, Equatable {
 /// Per-edge neighbourhood weights and gravity asymmetry — a port of gstudio's
 /// `gravity_edges()`.
 ///
-/// `Δ_{i→j} = w_{i|j} − w_{j|i}` is the negative of
-/// ``GraphAsymmetries(graph:bandwidth:scale:)``'s `delta` at the same
-/// bandwidth (`scale = gamma`).
-///
 /// - Parameters:
 ///   - graph: An undirected, weighted graph.
 ///   - gamma: Bandwidth multiplier (default `0.5`); see
@@ -115,11 +191,17 @@ public struct GravityEdge: Sendable, Equatable {
 ///   - x: Optional covariate keyed by node name (e.g. position along a
 ///     hypothesized axis of flow). When given, each edge is oriented from the
 ///     lower to the higher value of `x`.
+///   - weights: Optional `K × K` weights to use in place of the kernel at `gamma`, `W[i, j] = w_{j|i}`, in node
+///     order or with node row and column names; e.g. from ``NeighbourhoodWeights(graph:bandwidth:)``.
 /// - Returns: One ``GravityEdge`` per undirected edge in
-///   ``Graph/undirectedEdgeList()`` order, or `nil` if `gamma` is not positive
-///   or `x` omits a node.
-public func GravityEdges(graph: Graph, gamma: Double = 0.5, x: [String: Double]? = nil) -> [GravityEdge]? {
-    guard let W = NeighbourhoodWeights(graph: graph, gamma: gamma) else { return nil }
+///   ``Graph/undirectedEdgeList()`` order, or `nil` if `gamma` is not positive,
+///   `x` omits a node or `weights` doesn't cover the nodes.
+public func GravityEdges(graph: Graph, gamma: Double = 0.5, x: [String: Double]? = nil,
+                         weights: Matrix? = nil) -> [GravityEdge]? {
+    let kernel = if let weights { orderedWeights(weights, names: graph.nodes.map { $0.name }) } else {
+        NeighbourhoodWeights(graph: graph, gamma: gamma)
+    }
+    guard let W = kernel else { return nil }
     if let x, !graph.nodes.allSatisfy({ x[$0.name] != nil }) { return nil }
 
     let indexOf = Dictionary(uniqueKeysWithValues: graph.nodes.enumerated().map { ($1.name, $0) })
@@ -141,7 +223,7 @@ public func GravityEdges(graph: Graph, gamma: Double = 0.5, x: [String: Double]?
 
 // MARK: - source_sink_scores
 
-/// One population's row of ``SourceSinkScores(graph:gamma:x:)`` — mirrors a
+/// One population's row of ``SourceSinkScores(graph:gamma:x:weights:)`` — mirrors a
 /// row of gstudio's `source_sink_scores()` table.
 public struct SourceSinkScore: Sendable, Equatable {
     /// The population (node name).
@@ -180,7 +262,7 @@ public struct DeltaBarDecomposition: Sendable, Equatable {
     public let residual: Double
 }
 
-/// The result of ``SourceSinkScores(graph:gamma:x:)``: per-population scores
+/// The result of ``SourceSinkScores(graph:gamma:x:weights:)``: per-population scores
 /// plus the degree diagnostics gstudio attaches as attributes. Report
 /// `degreeShare` with any directional analysis.
 public struct SourceSinkResult: Sendable {
@@ -195,7 +277,7 @@ public struct SourceSinkResult: Sendable {
     public let corSDegree: Double
     /// Share of `Σ Δ²` reproduced by `Sᵢ − Sⱼ` (`gradient_share`); `1` on a tree.
     public let gradientShare: Double
-    /// The bandwidth multiplier used.
+    /// The bandwidth multiplier used; `.nan` when the weights were supplied.
     public let gamma: Double
     /// Present only when a covariate `x` was given.
     public let deltaBarDecomposition: DeltaBarDecomposition?
@@ -216,10 +298,13 @@ public struct SourceSinkResult: Sendable {
 ///   - x: Optional covariate keyed by node name. When given, edges are oriented
 ///     by `x` and each node's orientation imbalance `n` and the
 ///     ``DeltaBarDecomposition`` are returned.
-/// - Returns: The scores and diagnostics, or `nil` if `gamma` is not positive
-///   or `x` omits a node.
-public func SourceSinkScores(graph: Graph, gamma: Double = 0.5, x: [String: Double]? = nil) -> SourceSinkResult? {
-    guard let edges = GravityEdges(graph: graph, gamma: gamma, x: x) else { return nil }
+///   - weights: Optional weights to use in place of the kernel at `gamma`; see
+///     ``GravityEdges(graph:gamma:x:weights:)``.
+/// - Returns: The scores and diagnostics, or `nil` if `gamma` is not positive,
+///   `x` omits a node or `weights` doesn't cover the nodes.
+public func SourceSinkScores(graph: Graph, gamma: Double = 0.5, x: [String: Double]? = nil,
+                             weights: Matrix? = nil) -> SourceSinkResult? {
+    guard let edges = GravityEdges(graph: graph, gamma: gamma, x: x, weights: weights) else { return nil }
 
     let names = graph.nodes.map { $0.name }
     let K = names.count
@@ -246,7 +331,7 @@ public func SourceSinkScores(graph: Graph, gamma: Double = 0.5, x: [String: Doub
     for (e, edge) in edges.enumerated() { gravity[toIndex[e]] += edge.wTo }
     let degree = (0..<K).map { Int(laplacian[$0][$0]) }
 
-    let component = connectedComponents(graph, names: names, indexOf: indexOf)
+    let component = graph.componentMembership()
 
     // S: per component, ginv(L[m, m]) %*% balance[m], then centred.
     var S = [Double](repeating: 0, count: K)
@@ -308,7 +393,7 @@ public func SourceSinkScores(graph: Graph, gamma: Double = 0.5, x: [String: Doub
     }
     return SourceSinkResult(scores: scores, degreeShare: degreeShare, corSS0: corSS0,
                             corSDegree: corSDegree, gradientShare: gradientShare,
-                            gamma: gamma, deltaBarDecomposition: decomposition)
+                            gamma: weights == nil ? gamma : .nan, deltaBarDecomposition: decomposition)
 }
 
 // MARK: - dcgd
@@ -416,29 +501,6 @@ private func weightedAdjacency(_ graph: Graph) -> [[Double]] {
         A[j][i] = edge.weight
     }
     return A
-}
-
-/// Connected-component membership (1-based), numbered by the lowest node index
-/// in each component — igraph's `components()$membership`.
-private func connectedComponents(_ graph: Graph, names: [String], indexOf: [String: Int]) -> [Int] {
-    let adjacency = graph.undirectedAdjacency()
-    var membership = [Int](repeating: 0, count: names.count)
-    var next = 0
-    for start in names.indices where membership[start] == 0 {
-        next += 1
-        membership[start] = next
-        var stack = [start]
-        while let u = stack.popLast() {
-            for neighbour in adjacency[names[u]]?.keys ?? [:].keys {
-                let v = indexOf[neighbour]!
-                if membership[v] == 0 {
-                    membership[v] = next
-                    stack.append(v)
-                }
-            }
-        }
-    }
-    return membership
 }
 
 /// Sample standard deviation (R's `sd()`).

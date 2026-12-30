@@ -60,8 +60,7 @@ public func RandomizeGraph(graph: Graph,
     return randomizeGraph(graph, mode: mode, using: &rng)
 }
 
-/// The RNG-threaded core, so callers that randomise repeatedly (e.g.
-/// ``AsymmetryNetworkTest(graph:permutations:rewire:seed:)``) keep a single
+/// The RNG-threaded core, so callers that randomise repeatedly keep a single
 /// generator state across iterations, exactly as R does.
 ///
 /// - Parameters:

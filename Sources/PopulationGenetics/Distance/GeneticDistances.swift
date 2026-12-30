@@ -20,8 +20,8 @@
 //  loci both are genotyped at. Measures that are averages (Bray-Curtis, Dps)
 //  average over those loci; sums (Cavalli-Sforza, Euclidean, AMOVA) are scaled
 //  up to all the loci, so pairs with and without gaps stay on one scale; Nei's
-//  Jxy, Jx and Jy are summed over them. Without missing data, every value is
-//  gstudio's.
+//  Jxy, Jx and Jy are summed over them, which gstudio 1.17 does too. Without
+//  missing data, every value is gstudio's.
 //
 //  Created by Rodney Dyer on 2026.11.08.
 //  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
@@ -104,8 +104,8 @@ public enum GeneticDistances {
     private struct LocusSample {
         /// The frequency of each allele slot (slot 0, the NULL allele, left out).
         let frequencies: [Double]
-        /// The number of individuals genotyped.
-        let individuals: Double
+        /// The gene copies typed.
+        let copies: Double
     }
 
     /// Distances among strata from their allele frequencies.
@@ -114,15 +114,16 @@ public enum GeneticDistances {
     ///   - measure: The distance.
     ///   - matrix: The genotypes.
     ///   - strata: Each stratum's individuals, as matrix ordinals.
-    /// - Returns: The distances, in `strata` order; `NaN` for a pair with no locus in common, or (Nei's) with no
-    ///   allele in common.
+    /// - Returns: The distances, in `strata` order; `NaN` for a pair with no locus in common. Nei's distance is
+    ///   infinite for a pair that shares no allele, and `NaN` where a corrected identity isn't positive, which very
+    ///   few gene copies can give.
     public static func frequencyDistance(_ measure: FrequencyMeasure, matrix: GenotypeMatrix,
                                          strata: [[Int]]) -> GeneticDistanceMatrix {
         let samples: [[LocusSample?]] = strata.map { rows in
             matrix.columns.map { column in
                 let counts = column.frequencies(over: rows)
                 guard counts.N > 0 else { return nil }
-                return LocusSample(frequencies: counts.frequencies(), individuals: counts.numGenos)
+                return LocusSample(frequencies: counts.frequencies(), copies: Double(counts.N))
             }
         }
         let loci = Double(matrix.locusCount)
@@ -145,13 +146,14 @@ public enum GeneticDistances {
         switch measure {
         case .nei:
             var jxy = 0.0, jx = 0.0, jy = 0.0
-            for (x, y) in pairs {
+            // One gene copy gives no unbiased identity, so a stratum with one is left out of the locus.
+            for (x, y) in pairs where x.copies >= 2 && y.copies >= 2 {
                 jxy += zip(x.frequencies, y.frequencies).reduce(0) { $0 + $1.0 * $1.1 }
                 jx += unbiasedHomozygosity(x)
                 jy += unbiasedHomozygosity(y)
             }
-            let bottom = (jx * jy).squareRoot()
-            return bottom > 0 && jxy > 0 ? -log(jxy / bottom) : .nan
+            guard jx > 0, jy > 0 else { return .nan }
+            return jxy > 0 ? -log(jxy / (jx * jy).squareRoot()) : .infinity
         case .cavalli:
             let sum = pairs.reduce(0.0) { total, pair in
                 let overlap = zip(pair.0.frequencies, pair.1.frequencies).reduce(0) { $0 + ($1.0 * $1.1).squareRoot() }
@@ -171,10 +173,9 @@ public enum GeneticDistances {
         }
     }
 
-    /// Nei's (1978) unbiased within-stratum homozygosity, `(2n Σp² − 1) / (2n − 1)`.
+    /// Nei's (1978) unbiased within-stratum homozygosity, `(n Σp² − 1) / (n − 1)` for n gene copies.
     private static func unbiasedHomozygosity(_ sample: LocusSample) -> Double {
-        let twoN = 2 * sample.individuals
         let squares = sample.frequencies.reduce(0) { $0 + $1 * $1 }
-        return twoN > 1 ? (twoN * squares - 1) / (twoN - 1) : squares
+        return (sample.copies * squares - 1) / (sample.copies - 1)
     }
 }

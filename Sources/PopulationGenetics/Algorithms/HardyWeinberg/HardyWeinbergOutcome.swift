@@ -19,7 +19,7 @@
 
 import Matrix
 
-/// The chi-square test of Hardy–Weinberg proportions at one locus.
+/// The test of Hardy–Weinberg proportions at one locus.
 public struct HardyWeinbergOutcome: AnalysisOutcome {
 
     /// The locus's name.
@@ -28,13 +28,14 @@ public struct HardyWeinbergOutcome: AnalysisOutcome {
     /// The stratum tested, or `nil` for the individuals as a whole.
     public let stratum: String?
 
-    /// The chi-square statistic, Σ (|O − E| − c)² / E with c = ½ when ``isCorrected``.
+    /// The chi-square statistic, Σ max(|O − E| − c, 0)² / E with c = ½ when ``isCorrected``; `.nan` for an exact
+    /// test, which has none.
     public let statistic: Double
 
-    /// The degrees of freedom, ℓ(ℓ − 1)/2 for ℓ alleles.
-    public let degreesOfFreedom: Int
+    /// The degrees of freedom, ℓ(ℓ − 1)/2 for ℓ alleles; `nil` for an exact test.
+    public let degreesOfFreedom: Int?
 
-    /// The upper-tail chi-square P.
+    /// The P: exact, estimated from ``permutations``, or the upper tail of the chi-square.
     public let pValue: Double?
 
     /// Whether the continuity correction was applied.
@@ -46,6 +47,12 @@ public struct HardyWeinbergOutcome: AnalysisOutcome {
     /// The observed and expected count of every genotype.
     public let counts: [GenotypeCount]
 
+    /// How the test was made.
+    public let testMethod: HardyWeinbergMethod
+
+    /// The permutations behind an exact test of three or more alleles; `nil` for any other test.
+    public let permutations: Int?
+
     /// Always `AnalysisType.hardyWeinberg`.
     public var analysisType: AnalysisType { .hardyWeinberg }
 
@@ -54,7 +61,13 @@ public struct HardyWeinbergOutcome: AnalysisOutcome {
 
     /// The method, as gstudio's `method` column gives it.
     public var method: String {
-        "Chi-square test for Hardy-Weinberg equilibrium" + (isCorrected ? " with continuity correction" : "")
+        switch testMethod {
+        case .chiSquare:
+            "Chi-square test for Hardy-Weinberg equilibrium" + (isCorrected ? " with continuity correction" : "")
+        case .exact:
+            "Exact test for Hardy-Weinberg equilibrium"
+                + (permutations.map { " (Monte Carlo p-value, \($0) permutations)" } ?? "")
+        }
     }
 
     /// Creates an outcome.
@@ -62,14 +75,17 @@ public struct HardyWeinbergOutcome: AnalysisOutcome {
     /// - Parameters:
     ///   - locus: The locus's name.
     ///   - stratum: The stratum, or `nil`.
-    ///   - statistic: The chi-square statistic.
-    ///   - degreesOfFreedom: Its degrees of freedom.
-    ///   - pValue: Its upper-tail P.
+    ///   - statistic: The chi-square statistic, or `.nan`.
+    ///   - degreesOfFreedom: Its degrees of freedom, or `nil`.
+    ///   - pValue: The P.
     ///   - isCorrected: Whether the continuity correction was applied.
     ///   - sampleSize: The individuals genotyped.
     ///   - counts: The genotype counts.
-    public init(locus: String, stratum: String?, statistic: Double, degreesOfFreedom: Int, pValue: Double?,
-                isCorrected: Bool, sampleSize: Int, counts: [GenotypeCount]) {
+    ///   - testMethod: How the test was made.
+    ///   - permutations: The permutations used, or `nil`.
+    public init(locus: String, stratum: String?, statistic: Double, degreesOfFreedom: Int?, pValue: Double?,
+                isCorrected: Bool, sampleSize: Int, counts: [GenotypeCount],
+                testMethod: HardyWeinbergMethod, permutations: Int? = nil) {
         self.locus = locus
         self.stratum = stratum
         self.statistic = statistic
@@ -78,5 +94,7 @@ public struct HardyWeinbergOutcome: AnalysisOutcome {
         self.isCorrected = isCorrected
         self.sampleSize = sampleSize
         self.counts = counts
+        self.testMethod = testMethod
+        self.permutations = permutations
     }
 }

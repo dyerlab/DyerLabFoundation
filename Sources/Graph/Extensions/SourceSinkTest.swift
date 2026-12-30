@@ -23,7 +23,7 @@
 import Matrix
 import Foundation
 
-/// The null distribution ``SourceSinkTest(graph:x:gamma:permutations:null:interior:edgeMargin:returnNull:seed:)``
+/// The null distribution ``SourceSinkTest(graph:x:gamma:permutations:null:interior:edgeMargin:returnNull:weights:seed:)``
 /// compares `r(S, x)` against.
 public enum SourceSinkNull {
     /// Moran spectral randomization of `S` on the graph's kernel-weighted
@@ -37,13 +37,13 @@ public enum SourceSinkNull {
     case adjacency(Matrix)
 }
 
-/// The result of ``SourceSinkTest(graph:x:gamma:permutations:null:interior:edgeMargin:returnNull:seed:)``
+/// The result of ``SourceSinkTest(graph:x:gamma:permutations:null:interior:edgeMargin:returnNull:weights:seed:)``
 /// — the fields of gstudio's `source_sink_test` `htest`.
 public struct SourceSinkTestResult: Sendable {
     /// Observed Spearman `r(S, x)` over the tested nodes (`statistic`).
     /// Negative means sources at low values of `x`.
     public let statistic: Double
-    /// Two-sided p-value `(1 + #{|r_null| ≥ |r_obs|}) / (1 + B)`.
+    /// Two-sided p-value `(1 + #{|r_null| ≥ |r_obs|}) / (1 + B)`; `.nan` without null replicates (`permutations: 0`).
     public let pValue: Double
     /// Number of nodes in the test (`parameter["nodes"]`).
     public let nodes: Int
@@ -51,7 +51,7 @@ public struct SourceSinkTestResult: Sendable {
     public let permutations: Int
     /// The degree share of `Δ` (`estimate`); report it with the test.
     public let degreeShare: Double
-    /// The bandwidth multiplier used.
+    /// The bandwidth multiplier used; `.nan` when the weights were supplied.
     public let gamma: Double
     /// The source-sink scores the test was computed from.
     public let scores: SourceSinkResult
@@ -62,7 +62,7 @@ public struct SourceSinkTestResult: Sendable {
 /// Source-sink gradient test — a port of gstudio's `source_sink_test()`.
 ///
 /// Spearman's `r` between the source-sink scores `S`
-/// (``SourceSinkScores(graph:gamma:x:)``) and a covariate `x` (e.g. position
+/// (``SourceSinkScores(graph:gamma:x:weights:)``) and a covariate `x` (e.g. position
 /// along a hypothesized axis of flow), tested two-sided against a null that
 /// preserves `S`'s spatial structure on the graph (Moran spectral
 /// randomization) or, with `.permute`, against plain permutation. `S` values
@@ -77,14 +77,16 @@ public struct SourceSinkTestResult: Sendable {
 ///   - graph: An undirected, weighted graph.
 ///   - x: The covariate keyed by node name.
 ///   - gamma: Bandwidth multiplier for the scores (default `0.5`).
-///   - permutations: Number of null replicates (default `999`).
+///   - permutations: Number of null replicates (default `999`); `0` computes the statistic without a null.
 ///   - null: The null model (default `.graph`).
 ///   - interior: Test only interior nodes — degree > 1 and at least
 ///     `edgeMargin` from either end of `x` (default `false`).
 ///   - edgeMargin: Units of `x` trimmed at each end when `interior` (default `2`).
 ///   - returnNull: Keep the null distribution of `r` (default `false`).
+///   - weights: Optional weights to use in place of the kernel at `gamma`; see
+///     ``GravityEdges(graph:gamma:x:weights:)``. The null is unchanged.
 ///   - seed: RNG seed, equivalent to R's `set.seed(seed)`.
-/// - Returns: The test, or `nil` if `x` omits a node, `gamma` is invalid, fewer
+/// - Returns: The test, or `nil` if `x` omits a node, `gamma`, `weights` or `permutations` is invalid, fewer
 ///   than 4 nodes remain for the test, the adjacency is the wrong size, or the
 ///   spectral basis cannot be formed.
 public func SourceSinkTest(graph: Graph,
@@ -95,8 +97,10 @@ public func SourceSinkTest(graph: Graph,
                            interior: Bool = false,
                            edgeMargin: Double = 2,
                            returnNull: Bool = false,
+                           weights: Matrix? = nil,
                            seed: Int) -> SourceSinkTestResult? {
-    guard let scores = SourceSinkScores(graph: graph, gamma: gamma) else { return nil }
+    guard permutations >= 0,
+          let scores = SourceSinkScores(graph: graph, gamma: gamma, weights: weights) else { return nil }
     let names = graph.nodes.map { $0.name }
     guard names.allSatisfy({ x[$0] != nil }) else { return nil }
     let xv = names.map { x[$0]! }
@@ -114,7 +118,7 @@ public func SourceSinkTest(graph: Graph,
 
     var rng = RMersenneTwister(seed: seed)
     var draws: [[Double]] = []                                         // one length-n replicate per entry
-    switch null {
+    if permutations > 0 { switch null {
     case .permute:
         draws = (0..<permutations).map { _ in rng.sample(S) }
     case .graph:
@@ -146,14 +150,14 @@ public func SourceSinkTest(graph: Graph,
         guard let replicates = MoranSpectralRandomization(S, weights: ordered, replicates: permutations,
                                                           using: &rng) else { return nil }
         draws = (0..<permutations).map { replicates.getCol(c: $0) }
-    }
+    } }
 
     let nullR = draws.map { draw in spearmanCorrelation(kept.map { draw[$0] }, xKept) }
     let exceed = nullR.filter { abs($0) >= abs(observed) - 1e-12 }.count
     return SourceSinkTestResult(statistic: observed,
-                                pValue: Double(1 + exceed) / Double(permutations + 1),
+                                pValue: permutations == 0 ? .nan : Double(1 + exceed) / Double(permutations + 1),
                                 nodes: kept.count, permutations: permutations,
-                                degreeShare: scores.degreeShare, gamma: gamma, scores: scores,
+                                degreeShare: scores.degreeShare, gamma: scores.gamma, scores: scores,
                                 nullDistribution: returnNull ? nullR : nil)
 }
 
@@ -164,7 +168,7 @@ public func SourceSinkTest(graph: Graph,
 ///   - z: The values to merge; non-finite values are left alone.
 ///   - tolerance: Relative tie tolerance (default `1e-10`).
 /// - Returns: `z` with near-ties collapsed, in the original order.
-func mergeNearTies(_ z: [Double], tolerance: Double = 1e-10) -> [Double] {
+package func mergeNearTies(_ z: [Double], tolerance: Double = 1e-10) -> [Double] {
     let finite = z.indices.filter { z[$0].isFinite }
     guard finite.count >= 2 else { return z }
     let order = finite.sorted { z[$0] < z[$1] }                        // R's order() is stable

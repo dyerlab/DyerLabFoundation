@@ -10,29 +10,37 @@
 //  HardyWeinbergAnalysis.swift
 //  PopulationGenetics
 //
-//  gstudio's hwe.test() (1.15.4) for one locus in one set of individuals: a
-//  chi-square goodness-of-fit test of the genotype counts against Hardy–
-//  Weinberg proportions, with ℓ(ℓ − 1)/2 degrees of freedom for ℓ alleles and
-//  Yates' continuity correction, |O − E| − ½, whenever any expected count is
-//  under 5. Every genotype the alleles can form enters the sum, observed or
-//  not. Unlike gstudio, a locus with a single allele has no test (`nil`):
-//  with no degrees of freedom there is nothing to test.
+//  gstudio's hwe.test() (1.17) for one locus in one set of individuals. The
+//  default is the exact test conditional on the allele counts: the closed form
+//  for two alleles (Wigginton et al. 2005), and Monte Carlo permutation of the
+//  alleles for more (Guo & Thompson 1992), draw for draw with R's seed. The
+//  alternative is a chi-square goodness-of-fit test with ℓ(ℓ − 1)/2 degrees of
+//  freedom for ℓ alleles and, whenever any expected count is under 5, a
+//  continuity correction that shrinks each |O − E| by ½ but never past zero.
+//  Without that limit, genotypes with tiny expectations add about ¼/E each and
+//  loci in equilibrium look far out of it. Every genotype the alleles can form
+//  enters the sum, observed or not. A locus with no genotypes or a single
+//  allele has no test (`nil`), where gstudio gives NA.
 //  Fixture: `Fixtures/generate_hwe_fixtures.R`.
 //
 //  Created by Rodney Dyer on 2026.11.16.
 //  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
 //
 
+import Foundation
 import Matrix
 
-/// A chi-square test for Hardy–Weinberg equilibrium at one locus (`AnalysisType.hardyWeinberg`).
+/// A test for Hardy–Weinberg equilibrium at one locus (`AnalysisType.hardyWeinberg`).
+///
+/// The exact test holds at any sample size and with rare alleles, so it is the default. The chi-square test needs
+/// every expected count to be reasonably large.
 ///
 /// ## Usage
 ///
 /// ```swift
 /// if let test = HardyWeinbergAnalysis(matrix: genotypes, locus: 0),
 ///    let run = test.perform() {
-///     print(run.outcome.statistic, run.outcome.pValue ?? .nan)
+///     print(run.outcome.method, run.outcome.pValue ?? .nan)
 /// }
 /// ```
 public struct HardyWeinbergAnalysis: Analysis {
@@ -43,8 +51,14 @@ public struct HardyWeinbergAnalysis: Analysis {
     /// Fewer individuals than this draws a warning that the chi-square approximation may be poor.
     public static let smallSample = 50
 
+    /// The permutations ``run(options:)`` uses by default for the exact test of three or more alleles, as gstudio does.
+    public static let defaultPermutations = 10_000
+
     /// The locus's name.
     public let locus: String
+
+    /// How the test is made.
+    public let method: HardyWeinbergMethod
 
     /// The stratum tested, or `nil` for the individuals as a whole.
     public let stratum: String?
@@ -58,20 +72,27 @@ public struct HardyWeinbergAnalysis: Analysis {
     /// The individuals genotyped at the locus.
     public var sampleSize: Int { counts.reduce(0) { $0 + $1.observed } }
 
-    /// Whether the continuity correction is applied: some expected count is under 5.
-    public var isCorrected: Bool { counts.contains { $0.expected < 5 } }
+    /// Whether some genotype is expected fewer than 5 times.
+    public var hasSmallExpectations: Bool { counts.contains { $0.expected < 5 } }
 
-    /// Warnings on the approximation, as gstudio gives them.
+    /// Whether the continuity correction is applied: a chi-square test with small expectations.
+    public var isCorrected: Bool { method == .chiSquare && hasSmallExpectations }
+
+    /// Whether the P is estimated from permutations: an exact test of three or more alleles.
+    public var usesPermutations: Bool { method == .exact && alleleCount > 2 }
+
+    /// Warnings on the sample and the approximation, as gstudio gives them.
     public var notes: [AnalysisNote] {
         let at = stratum.map { "\(locus) in \($0)" } ?? locus
         var notes: [AnalysisNote] = []
         if sampleSize < Self.smallSample {
             notes.append(AnalysisNote(.warning, "Under \(Self.smallSample) individuals at \(at) (\(sampleSize)), so "
-                                      + "the chi-square approximation may be poor."))
+                                      + (method == .exact ? "the test has little power."
+                                         : "the chi-square approximation may be poor.")))
         }
         if isCorrected {
-            notes.append(AnalysisNote(.warning, "Fewer than 5 genotypes are expected at \(at), so the continuity "
-                                      + "correction was applied; consider collapsing rare alleles."))
+            notes.append(AnalysisNote(.warning, "Some genotypes are expected fewer than 5 times at \(at), so the "
+                                      + "chi-square approximation is unreliable there; use the exact test."))
         }
         return notes
     }
@@ -84,8 +105,10 @@ public struct HardyWeinbergAnalysis: Analysis {
     ///   - ordinals: The individuals' rows, or `nil` (the default) for every individual. Individuals not genotyped
     ///     at the locus are left out.
     ///   - stratum: The stratum's name, for the report, or `nil`.
+    ///   - method: How to test (default ``HardyWeinbergMethod/exact``).
     /// - Returns: `nil` if no individual is genotyped at the locus or it has a single allele.
-    public init?(matrix: GenotypeMatrix, locus: Int, over ordinals: [Int]? = nil, stratum: String? = nil) {
+    public init?(matrix: GenotypeMatrix, locus: Int, over ordinals: [Int]? = nil, stratum: String? = nil,
+                 method: HardyWeinbergMethod = .exact) {
         guard matrix.loci.indices.contains(locus) else { return nil }
         let column = matrix.columns[locus]
         let codebook = column.codebook
@@ -116,23 +139,102 @@ public struct HardyWeinbergAnalysis: Analysis {
         }
         self.locus = matrix.loci[locus].name
         self.stratum = stratum
+        self.method = method
         self.counts = counts
         self.alleleCount = alleles.count
     }
 
-    /// Computes the chi-square statistic and its P.
+    /// Tests the locus.
     ///
-    /// - Parameter options: Unused; the test is analytic.
-    /// - Returns: The outcome; never `nil`.
-    public func run(options: AnalysisOptions = AnalysisOptions()) -> HardyWeinbergOutcome? {
-        let correction = isCorrected ? 0.5 : 0
-        let chi = counts.reduce(0.0) { sum, count in
-            let deviation = abs(Double(count.observed) - count.expected) - correction
-            return sum + deviation * deviation / count.expected
+    /// - Parameter options: The permutations and seed for the exact test of three or more alleles; every other test
+    ///   is analytic and ignores them.
+    /// - Returns: The outcome; its P is `nil` when a permutation test is asked for no permutations.
+    public func run(options: AnalysisOptions = AnalysisOptions(iterations: defaultPermutations)) -> HardyWeinbergOutcome? {
+        switch method {
+        case .exact:
+            let p = usesPermutations ? monteCarloP(options: options) : biallelicP()
+            return HardyWeinbergOutcome(locus: locus, stratum: stratum, statistic: .nan, degreesOfFreedom: nil,
+                                        pValue: p, isCorrected: false, sampleSize: sampleSize, counts: counts,
+                                        testMethod: .exact, permutations: usesPermutations ? options.iterations : nil)
+        case .chiSquare:
+            let correction = isCorrected ? 0.5 : 0
+            let chi = counts.reduce(0.0) { sum, count in
+                let deviation = max(abs(Double(count.observed) - count.expected) - correction, 0)
+                return sum + deviation * deviation / count.expected
+            }
+            let df = alleleCount * (alleleCount - 1) / 2
+            return HardyWeinbergOutcome(locus: locus, stratum: stratum, statistic: chi, degreesOfFreedom: df,
+                                        pValue: chiSquareUpperTail(chi, degreesOfFreedom: Double(df)),
+                                        isCorrected: isCorrected, sampleSize: sampleSize, counts: counts,
+                                        testMethod: .chiSquare)
         }
-        let df = alleleCount * (alleleCount - 1) / 2
-        return HardyWeinbergOutcome(locus: locus, stratum: stratum, statistic: chi, degreesOfFreedom: df,
-                                    pValue: chiSquareUpperTail(chi, degreesOfFreedom: Double(df)),
-                                    isCorrected: isCorrected, sampleSize: sampleSize, counts: counts)
+    }
+
+    // MARK: - Exact tests
+
+    /// The log of a factorial.
+    ///
+    /// - Parameter k: A non-negative count.
+    /// - Returns: ln k!
+    private func logFactorial(_ k: Int) -> Double { lgamma(Double(k) + 1) }
+
+    /// Wigginton et al.'s (2005) P for two alleles: the summed probability of every heterozygote count no more likely
+    /// than the one seen, given the allele counts.
+    ///
+    /// - Returns: The P.
+    private func biallelicP() -> Double {
+        let n = sampleSize
+        let heterozygotes = counts.filter { !$0.isHomozygote }.reduce(0) { $0 + $1.observed }
+        // Each homozygote's allele copies are twice its count, plus one for each heterozygote.
+        let copies = counts.filter { $0.isHomozygote }.map { 2 * $0.observed + heterozygotes }
+        let rare = copies.min() ?? 0
+        let common = 2 * n - rare
+        let constant = logFactorial(n) + logFactorial(rare) + logFactorial(common) - logFactorial(2 * n)
+        let candidates = Array(stride(from: rare % 2, through: rare, by: 2))
+        let probabilities = candidates.map { h in
+            exp(constant + Double(h) * log(2) - logFactorial((rare - h) / 2) - logFactorial(h)
+                - logFactorial((common - h) / 2))
+        }
+        guard let seen = candidates.firstIndex(of: heterozygotes) else { return .nan }
+        let limit = probabilities[seen] * (1 + 1e-7)
+        return min(1, probabilities.filter { $0 <= limit }.reduce(0, +))
+    }
+
+    /// Guo & Thompson's (1992) P for three or more alleles: the 2n allele copies are shuffled and paired into
+    /// genotypes, and the P is the share of shuffles whose table is no more likely than the one seen, counting it.
+    ///
+    /// - Parameter options: The number of shuffles and the seed.
+    /// - Returns: The P, or `nil` for no shuffles.
+    private func monteCarloP(options: AnalysisOptions) -> Double? {
+        guard options.iterations > 0 else { return nil }
+        // The copies are laid out as R does: every individual's first allele, then every second one, with the
+        // genotypes in label order.
+        let observed = counts.filter { $0.observed > 0 }.sorted { $0.genotype < $1.genotype }
+        var codes: [String: Int] = [:]
+        for name in Set(observed.flatMap { [$0.alleles.0, $0.alleles.1] }).sorted() { codes[name] = codes.count }
+        let first = observed.flatMap { Array(repeating: codes[$0.alleles.0] ?? 0, count: $0.observed) }
+        let second = observed.flatMap { Array(repeating: codes[$0.alleles.1] ?? 0, count: $0.observed) }
+        let n = first.count, K = codes.count
+        let logFactorials = (0...n).map(logFactorial)
+
+        // The log probability of a table, leaving out terms fixed by the allele counts.
+        var table = [Int](repeating: 0, count: K * K)
+        func logProbability(_ copies: [Int]) -> Double {
+            for i in table.indices { table[i] = 0 }
+            var heterozygotes = 0
+            for i in 0..<n {
+                let a = copies[i], b = copies[n + i]
+                if a != b { heterozygotes += 1 }
+                table[min(a, b) * K + max(a, b)] += 1
+            }
+            return Double(heterozygotes) * log(2) - table.reduce(0.0) { $0 + logFactorials[$1] }
+        }
+
+        let copies = first + second
+        let limit = logProbability(copies) + 1e-7
+        var rng = RMersenneTwister(seed: Int(truncatingIfNeeded: options.seed))
+        var asExtreme = 0
+        for _ in 0..<options.iterations where logProbability(rng.sample(copies)) <= limit { asExtreme += 1 }
+        return Double(asExtreme + 1) / Double(options.iterations + 1)
     }
 }

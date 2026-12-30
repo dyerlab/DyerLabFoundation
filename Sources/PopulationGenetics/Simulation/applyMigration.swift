@@ -26,7 +26,7 @@ import Matrix
 ///
 /// For each source row *i*, the population is shuffled once and emigrants are drawn
 /// **without replacement** in column order — so the same individual cannot go to two
-/// destinations in the same round.  The number of emigrants from *i* to *j* is:
+/// destinations in the same round, and an immigrant cannot move on in the round it arrives.  The number of emigrants from *i* to *j* is:
 ///
 /// ```
 /// Int((matrix[i, j] * Double(populations[i].count)).rounded())
@@ -56,7 +56,8 @@ public func applyMigration(
 
     for i in 0..<matrix.rows {
         let sourceName = matrix.rowNames[i]
-        guard let source = result[sourceName], !source.isEmpty else { continue }
+        // Emigrants come from the residents before the round, never from this round's immigrants.
+        guard let source = populations[sourceName], !source.isEmpty else { continue }
 
         let rowSum = (0..<matrix.cols).reduce(0.0) { $0 + matrix[i, $1] }
         precondition(abs(rowSum - 1.0) < 1e-9,
@@ -86,7 +87,7 @@ public func applyMigration(
         if offset > 0 {
             // Remove all emigrants from the source in one pass
             let emigrantIDs = Set(shuffled.prefix(offset).map { $0.id })
-            result[sourceName] = source.filter { !emigrantIDs.contains($0.id) }
+            result[sourceName] = result[sourceName]?.filter { !emigrantIDs.contains($0.id) }
         }
     }
 

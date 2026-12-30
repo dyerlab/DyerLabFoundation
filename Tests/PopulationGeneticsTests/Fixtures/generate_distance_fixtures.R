@@ -7,7 +7,10 @@
 # Genetic distances come from gstudio::genetic_distance(): mode "amova" and "bray" among individuals, and "nei",
 # "cavalli", "dps", "euclidean" and "cgd" among Population strata. gstudio fills a missing genotype with zeros, which
 # the Swift code doesn't (each locus uses only the units genotyped there), so they are computed on the arapat
-# individuals genotyped at every locus, where the two agree. cGD uses the populations with at least 3 of them, as the
+# individuals genotyped at every locus, where the two agree. The exception is Nei's distance, for which gstudio
+# (>= 1.17) uses the same rule: `neiMissing` is every arapat individual, and `neiSparse` a small table (given as
+# `genotypes`) with a pair that shares no alleles (Inf), a stratum with no genotypes at a locus, and a stratum whose
+# two gene copies give no positive identity (NA). cGD uses the populations with at least 3 of them, as the
 # population graph needs. gstudio has no pairwise Phi_ST, so it is the two-stratum AMOVA (Excoffier et al. 1992) of
 # each pair, from dist_amova summed over loci, as generate_structure_fixtures.R computes the multilocus AMOVA.
 #
@@ -20,14 +23,14 @@
 # parent/offspring data only the mothers (OffID 0) are used, as the Distance page does.
 #
 # Run from this directory:  Rscript generate_distance_fixtures.R
-# Needs gstudio (>= 1.15, which absorbed the discontinued popgraph package, including popgraph() and cGD), vegan and
-# jsonlite.
+# Needs gstudio (>= 1.17.0), vegan and jsonlite.
 
 suppressPackageStartupMessages({
   library(gstudio)
   library(vegan)
   library(jsonlite)
 })
+stopifnot(packageVersion("gstudio") >= "1.17.0")
 
 data_dir <- "../../../Sources/PopulationGenetics/ExampleData"
 arapat <- read.csv(file.path(data_dir, "arapat.csv"), stringsAsFactors = FALSE, colClasses = "character")
@@ -95,7 +98,26 @@ graph_genotypes <- genotypes[genotypes$Population %in% graph_populations, ]
 graph_order <- unique(graph_genotypes$Population)
 cgd <- as.matrix(genetic_distance(graph_genotypes, stratum = "Population", mode = "cgd"))[graph_order, graph_order]
 
+everyone <- arapat[, c("Population", "ID")]
+for (l in loci) everyone[[l]] <- locus(arapat[[l]], type = "separated")
+everyone_order <- unique(everyone$Population)
+nei_missing <- as.matrix(genetic_distance(everyone, stratum = "Population", mode = "nei"))[everyone_order, everyone_order]
+
+sparse <- data.frame(
+  Population = rep(c("A", "B", "C", "D"), c(4, 4, 4, 1)),
+  L1 = c("1:1", "1:2", "1:1", "2:2", "3:3", "3:4", "4:4", "3:4", "1:3", "1:1", "", "3:3", "1:2"),
+  L2 = c("5:5", "5:6", "5:5", "6:6", "7:7", "7:7", "7:8", "7:7", "", "", "", "", "5:6"), stringsAsFactors = FALSE)
+sparse_loci <- data.frame(Population = sparse$Population, L1 = locus(sparse$L1, type = "separated"),
+                          L2 = locus(sparse$L2, type = "separated"))
+nei_sparse <- as.matrix(genetic_distance(sparse_loci, stratum = "Population", mode = "nei"))
+stopifnot(is.infinite(nei_sparse["A", "B"]), is.na(nei_sparse["A", "D"]))
+nei_sparse[is.na(nei_sparse)] <- NaN      # written as "NaN", which the Swift decoder reads
+
 genetic <- list(
+  neiMissing = genetic_fixture(nei_missing, everyone_order),
+  neiSparse = c(genetic_fixture(nei_sparse, rownames(nei_sparse)),
+                list(genotypes = c("Population,ID,L1,L2",
+                                   paste(sparse$Population, seq_len(nrow(sparse)), sparse$L1, sparse$L2, sep = ",")))),
   completeIndividuals = complete$ID,
   amovaFirst30 = genetic_fixture(amova_distance[1:30, 1:30], first_complete$ID),
   # mode "bray" numbers the individuals 1..n as strata, which come back sorted as text ("1", "10", "11", ...).

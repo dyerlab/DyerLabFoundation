@@ -12,7 +12,7 @@
 //
 //  R's default sample-quantile estimator (`stats::quantile(type = 7)`) —
 //  linear interpolation between order statistics. Added to support the
-//  resampling confidence intervals in `asymmetry_ci()` (formerly `asymmetry_jackknife()`).
+//  percentile intervals from resampled estimates.
 //
 //  Created by Rodney Dyer on 2026.09.11.
 //  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.

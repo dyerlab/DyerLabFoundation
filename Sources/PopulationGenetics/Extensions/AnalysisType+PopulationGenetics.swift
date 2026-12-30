@@ -65,12 +65,59 @@ extension AnalysisType {
                                                                                        kind: .partition)],
                                                             usesIterations: true)
 
-    /// A chi-square test of Hardy–Weinberg proportions at one locus, with a continuity correction when any
-    /// genotype is expected fewer than five times (gstudio's `hwe.test()`).
+    /// A test of Hardy–Weinberg proportions at one locus (gstudio's `hwe.test()`): exact by default, using iterations
+    /// to estimate the P for three or more alleles, or chi-square.
     public static let hardyWeinberg = AnalysisType("hardyWeinberg",
                                                    displayName: "Hardy–Weinberg Equilibrium",
                                                    operands: [AnalysisOperand(role: "genotypes", kind: .genotypes)],
-                                                   usesIterations: false)
+                                                   usesIterations: true)
+
+    /// The assignment test (Paetkau et al. 1995): each individual goes to the stratum where its genotype is most
+    /// probable.
+    public static let assignment = AnalysisType("assignment",
+                                                displayName: "Assignment Test",
+                                                operands: [AnalysisOperand(role: "genotypes", kind: .genotypes),
+                                                           AnalysisOperand(role: "strata", kind: .partition)],
+                                                usesIterations: false)
+
+    /// The exclusion test (Cornuet et al. 1999): whether each individual's genotype is too improbable for the stratum
+    /// it was sampled in. Iterations are the genotypes simulated for each individual.
+    public static let exclusion = AnalysisType("exclusion",
+                                               displayName: "Exclusion Test",
+                                               operands: [AnalysisOperand(role: "genotypes", kind: .genotypes),
+                                                          AnalysisOperand(role: "strata", kind: .partition)],
+                                               usesIterations: true)
+
+    /// The probability that a second individual has the same multilocus genotype.
+    public static let matchProbability = AnalysisType("matchProbability",
+                                                      displayName: "Match Probability",
+                                                      operands: [AnalysisOperand(role: "genotypes",
+                                                                                 kind: .genotypes)],
+                                                      usesIterations: false)
+
+    /// Admixture proportions (Pritchard et al. 2000): each individual's ancestry from K clusters.
+    public static let admixture = AnalysisType("admixture",
+                                               displayName: "Admixture",
+                                               operands: [AnalysisOperand(role: "genotypes", kind: .genotypes)],
+                                               usesIterations: false)
+
+    /// Compression and extension of a population graph's edges in physical space, with bootstrap intervals.
+    public static let edgeContortion = AnalysisType("edgeContortion",
+                                                    displayName: "Edge Contortion",
+                                                    operands: [AnalysisOperand(role: "genotypes", kind: .genotypes),
+                                                               AnalysisOperand(role: "separation",
+                                                                               kind: .pairwise)],
+                                                    usesIterations: true)
+
+    /// The directional statistics of a population graph against graphs simulated under symmetric migration with the
+    /// same sampling design. Iterations are the simulated data sets.
+    public static let symmetricNull = AnalysisType("symmetricNull",
+                                                   displayName: "Design-Matched Symmetric Null",
+                                                   operands: [AnalysisOperand(role: "genotypes", kind: .genotypes),
+                                                              AnalysisOperand(role: "strata", kind: .partition),
+                                                              AnalysisOperand(role: "separation",
+                                                                              kind: .pairwise)],
+                                                   usesIterations: true)
 
     /// Two-generation analysis of pollen pool structure (2Gener; Smouse et al.
     /// 2001): AMOVA of the paternal gametes recovered from mothers and their

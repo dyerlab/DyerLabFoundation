@@ -41,6 +41,38 @@ logic lives.
 - ``TwoGenerAnalysis`` / ``TwoGenerOutcome`` — two-generation analysis of pollen pool structure (Smouse et al. 2001): paternal gametes recovered from mother–offspring pairs, ambiguous ones weighted by study-wide pollen-pool frequencies (``PollenPoolFrequencyMethod``: expectation–maximization by default, or the original paternal average), missing genotypes imputed from those frequencies and incompatible offspring dropped, then AMOVA among mothers for Φ_FT. Every such decision is recorded as an `AnalysisNote`, and the report gives the effective number of pollen donors, 1 / (2 Φ_FT).
 - ``IsolationByDistanceAnalysis`` / ``IsolationByDistanceOutcome`` — Rousset's isolation by distance: pairwise `F / (1 − F)` (Φ_ST or single-locus θ from `PairwisePhiST`) against separation (e.g. `pairwiseGreatCircleDistance`), optionally log-transformed, with a Mantel test and plot-ready points.
 
+- ``HardyWeinbergAnalysis`` — Hardy–Weinberg tests per locus and stratum: exact by default, or chi-square with a
+  continuity correction (``HardyWeinbergMethod``; `hwe.test()`).
+
+### Assignment, identity and ancestry
+
+- ``AssignmentAnalysis`` / ``ExclusionAnalysis`` — which stratum each individual most likely came from, and whether its
+  own can be excluded by simulated genotypes.
+- ``MatchProbabilityAnalysis`` — how likely two individuals of a given ``GeneticRelationship`` share a multilocus
+  genotype.
+- ``AdmixtureAnalysis`` — ancestry proportions from K clusters, by maximum likelihood or Gibbs sampling
+  (``AdmixtureMethod``). The Gibbs sampler agrees with gstudio's in distribution, not draw for draw.
+
+### Population graph design and calibration
+
+- ``PopulationGraphDiagnostics`` — whether the strata, individuals and loci can support a population graph and its
+  directional tests (`popgraph_diagnostics()`). ``estimatePopulationGraph(x:groups:alpha:tol:)`` returns a graph with
+  its ``PopulationGraphDesign``.
+- ``SymmetricNullAnalysis`` / ``SymmetricNullOutcome`` — the directional statistics against graphs simulated under
+  symmetric migration with the same sampling design (`popgraph_null()`). ``EffectiveSizeTuning`` finds effective sizes
+  that reproduce a gradient in diversity by drift alone (`tune_Ne()`).
+- ``EdgeContortionAnalysis`` — each edge's contortion with a bootstrap interval, labelled by ``EdgeStretch``
+  (`edge_contortion()`).
+
+### Simulation
+
+- ``WrightFisherSimulation`` — allele frequencies under migration and drift, and Hardy–Weinberg samples from them
+  (`wf_frequencies()`, `wf_genotypes()`).
+- ``PopulationSimulation`` — individuals forward in time, from a ``GenotypePool``: ``MatingRule``, selfing,
+  ``MigrationEvent``s under either ``MigrationModel``, and a ``MutationModel`` (`simulate_pop(engine = "matrix")`).
+- `applyMigration(populations:matrix:)` / `randomMate` / `makePopulation` — single steps on `Individual`s in a
+  ``PopGenStore``.
+
 ### Diversity plots
 
 - ``DiversityPlotSpec`` — a plot's parameters, saved as values so a plot follows its data. ``DiversityPlotOptions`` says what a dataset can offer, and ``DiversityPlotCalculator`` reduces its genotype columns.

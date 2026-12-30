@@ -21,14 +21,13 @@ import Matrix
 
 extension HardyWeinbergAnalysis {
 
-    /// Chi-square Hardy–Weinberg wording.
+    /// Hardy–Weinberg wording, for either method.
     public static var reportTemplate: AnalysisReportTemplate {
         AnalysisReportTemplate(
-            methods: "Departure from Hardy–Weinberg proportions at {locus}{where} was tested with a chi-square "
-                + "goodness-of-fit test of the genotype counts of {sampleSize} individuals against those expected "
-                + "from their {alleleCount} allele frequencies, over all {genotypeCount} possible genotypes.{correction}",
-            results: "Genotype counts at {locus}{where} {departure} Hardy–Weinberg proportions (χ² = {statistic}, "
-                + "df = {df}, {pValue}).")
+            methods: "Departure from Hardy–Weinberg proportions at {locus}{where} was tested in "
+                + "{sampleSize} individuals carrying {alleleCount} alleles with {test}.",
+            results: "Genotype counts at {locus}{where} {departure} Hardy–Weinberg proportions ("
+                + "{estimate}{pValue}).")
     }
 
     /// The locus, the sample and the correction.
@@ -42,10 +41,26 @@ extension HardyWeinbergAnalysis {
             "sampleSize": AnalysisReport.count(sampleSize),
             "alleleCount": AnalysisReport.count(alleleCount),
             "genotypeCount": AnalysisReport.count(counts.count),
-            "correction": isCorrected
-                ? " Because some genotypes were expected fewer than five times, Yates' continuity correction was "
-                    + "applied."
-                : "",
+            "test": testDescription(options: options),
         ]
+    }
+
+    /// The test, as the Methods name it.
+    ///
+    /// - Parameter options: The options the analysis runs with.
+    /// - Returns: A noun phrase.
+    private func testDescription(options: AnalysisOptions) -> String {
+        switch method {
+        case .exact where usesPermutations:
+            "an exact test conditional on the allele counts, its P estimated from "
+                + "\(AnalysisReport.count(options.iterations)) random permutations of the alleles among individuals "
+                + "(Guo & Thompson 1992)"
+        case .exact:
+            "an exact test conditional on the allele counts (Wigginton et al. 2005)"
+        case .chiSquare:
+            "a chi-square goodness-of-fit test over all \(AnalysisReport.count(counts.count)) possible genotypes"
+                + (isCorrected ? ", with a continuity correction because some genotypes were expected fewer than "
+                    + "five times" : "")
+        }
     }
 }

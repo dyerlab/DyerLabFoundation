@@ -22,25 +22,31 @@ it the same way.
 
 Ports of gstudio's downstream `popgraph` operations, numerically identical to the R implementations. Domain-neutral weighted-graph operations — `PopulationGenetics` builds the graphs these consume.
 
-- ``GraphAsymmetries(graph:bandwidth:scale:)`` — directional introgression weights and a per-edge asymmetry index from a local Gaussian kernel (`graph_asymmetries()`).
 - ``AsymmetricWeights(graph:perplexity:tolerance:maxIterations:)`` / ``AsymmetricPopulationGraph(graph:perplexity:tolerance:maxIterations:)`` — a t-SNE-style split of each edge's conditional genetic distance into directional shares (`asymmetric_weights()` / `asymmetric_popgraph()`).
 - ``CongruenceTopology(_:_:)`` / ``TestCongruence(_:_:)`` — the shared-edge topology of two graphs and a Pearson test between their distance structures (`congruence_topology()` / `test_congruence()`).
 - ``Graph/subtractingEdges(in:)`` — one graph's edges with another's removed (`-.popgraph`).
-- ``RandomizeGraph(graph:mode:seed:)`` — a `.full` or degree-preserving (edge-swap) randomisation (`randomize_graph()`).
-- ``AsymmetryBandwidthTest(graph:permutations:returnNull:seed:)`` / ``AsymmetryNetworkTest(graph:permutations:rewire:returnNull:seed:)`` / ``AsymmetrySignificance(graph:mode:permutations:rewire:pendants:returnNull:seed:)`` — the graph-only resampling nulls for edge asymmetry (`asymmetry_bandwidth()` / `asymmetry_network()` / `asymmetry_significance(mode = "mechanism" | "existence")`). Seeded via `RMersenneTwister`: the bandwidth null and `.full` randomisation are bit-identical to R's `set.seed(seed); …`; `.degree` rewiring is a functional port of igraph's `rewire(keeping_degseq())`, statistically but not draw-for-draw equivalent.
+- ``RandomizeGraph(graph:mode:seed:)`` — a `.full` or degree-preserving (edge-swap) randomisation (`randomize_graph()`). `.full` is bit-identical to R's for the same seed; `.degree` is a functional port of igraph's `rewire(keeping_degseq())`.
 
 ### Genetic gravity
 
 Ports of gstudio's genetic-gravity core (≥ 1.15), one sign convention throughout — higher = more of a source. Bandwidth `bᵢ = γ · sᵢ/kᵢ`: `γ = 0.5` (default) is degree-neutral, for inferring direction; `γ = 1` is the local mean, for describing connectivity; `γ = .infinity` is the flat, degree-only kernel.
 
-- ``NeighbourhoodWeights(graph:gamma:)`` — the neighbourhood-weight matrix `W[i, j] = w_{j|i}` (`neighbourhood_weights()`).
-- ``GravityEdges(graph:gamma:x:)`` — per-edge weights, the gravity asymmetry `Δ_{i→j} = w_{i|j} − w_{j|i}` and its degree-only term `Δ⁰` (`gravity_edges()`).
-- ``SourceSinkScores(graph:gamma:x:)`` — each population's gravity, source-sink balance and least-squares source-sink score `S`, with the degree diagnostics to report alongside any directional analysis (`source_sink_scores()`).
+- ``NeighbourhoodWeights(graph:gamma:)`` — the neighbourhood-weight matrix `W[i, j] = w_{j|i}` (`neighbourhood_weights()`). For sensitivity analyses, ``NeighbourhoodWeights(graph:bandwidth:)``, ``NeighbourhoodWeights(graph:bandwidths:)`` and ``NeighbourhoodWeights(graph:perplexity:)`` give other kernels, and the functions below take any such matrix as `weights`.
+- ``GravityEdges(graph:gamma:x:weights:)`` — per-edge weights, the gravity asymmetry `Δ_{i→j} = w_{i|j} − w_{j|i}` and its degree-only term `Δ⁰` (`gravity_edges()`).
+- ``SourceSinkScores(graph:gamma:x:weights:)`` — each population's gravity, source-sink balance and least-squares source-sink score `S`, with the degree diagnostics to report alongside any directional analysis (`source_sink_scores()`).
 - ``DirectionalConditionalGeneticDistanceGraph(graph:gamma:)`` / ``DirectionalConditionalGeneticDistance(graph:gamma:)`` — each edge's conditional genetic distance split into directed shares, as a directed graph or all-pairs directed distance matrix (`dcgd()`; directional conditional genetic distance, dcGD, from Dyer RJ, Genetic Gravity: Extracting Directional Gene Flow from Population Graphs, *Molecular Ecology*, in review).
-- ``SourceSinkTest(graph:x:gamma:permutations:null:interior:edgeMargin:returnNull:seed:)`` — Spearman `r(S, x)` between source-sink scores and a covariate, against a Moran spectral randomization null on the graph (default), a permutation of `S`, or a supplied adjacency (`source_sink_test()`).
+- ``SourceSinkTest(graph:x:gamma:permutations:null:interior:edgeMargin:returnNull:weights:seed:)`` — Spearman `r(S, x)` between source-sink scores and a covariate, against a Moran spectral randomization null on the graph (default), a permutation of `S`, or a supplied adjacency (`source_sink_test()`).
 - ``IsolationByGraphDistance(graph:separation:permutations:seed:)`` — cGD against separation with a Mantel permutation test (`ibgd(mode = "cGD")`).
 - ``DirectionalIsolationByGraphDistance(graph:separation:gamma:)`` — does directed dcGD with forward/reverse slopes fit better than cGD? Reports `ΔR²` and the slope ratio; no p-value (`ibgd(mode = "dcGD")`).
 - ``IsolationByGraphDistanceAnalysis`` / ``DirectionalIsolationByGraphDistanceAnalysis`` — the same two tests as `Matrix` `Analysis` conformers (the functions above delegate to them), whose outcomes also carry each pair's points and fitted lines (forward and reverse for dcGD) for plotting. A node with no finite separation to any other is left out of the fits, though paths between the others still pass through it, so a stratum with no known position can stay in the graph.
+
+- ``EdgeContortions`` / ``EdgeContortion`` — how compressed or extended each edge is in physical space, against the
+  isolation-by-graph-distance line or the graph's typical edge (``ContortionReference``; `edge_contortion()`).
+  `PopulationGenetics` adds bootstrap intervals.
+- ``GraphPaths`` / ``GraphPath`` — the shortest path between every connected pair, with its genetic and physical length
+  and contortion (`to_sf(what = "paths")`, without the geometry).
+- ``GravitySurface`` — source–sink scores spread over a map as a Matrix `Raster` for ``RasterMapView``, within each
+  component and optionally inside a coastline (``SurfaceMask``, ``SurfaceInterpolation``; `gravity_surface()`).
 
 ### Layout
 

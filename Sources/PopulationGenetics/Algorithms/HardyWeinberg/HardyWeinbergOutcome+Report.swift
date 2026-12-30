@@ -26,8 +26,9 @@ extension HardyWeinbergOutcome {
         [
             "locus": locus,
             "where": stratum.map { " in \($0)" } ?? "",
-            "statistic": AnalysisReport.number(statistic),
-            "df": AnalysisReport.count(degreesOfFreedom),
+            "estimate": degreesOfFreedom.map {
+                "χ² = \(AnalysisReport.number(statistic)), df = \(AnalysisReport.count($0)), "
+            } ?? "",
             "pValue": AnalysisReport.pValue(pValue),
             "departure": (pValue ?? 1) < 0.05 ? "departed from" : "did not depart from",
         ]

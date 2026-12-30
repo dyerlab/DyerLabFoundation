@@ -209,6 +209,20 @@ struct SimulationTests {
                 "C must receive its clamped share, not be zeroed by an earlier column's rounding overflow")
     }
 
+    @Test func applyMigrationMovesNobodyTwice() {
+        // Everyone moves one step around a ring, so each population ends up holding exactly its predecessor's.
+        let names = ["A", "B", "C"]
+        let ring = Matrix(3, 3, names, names)
+        for i in 0..<3 { for j in 0..<3 { ring[i, j] = j == (i + 1) % 3 ? 1 : 0 } }
+        let populations = Dictionary(uniqueKeysWithValues: names.map { name in
+            (name, (0..<4).map { Individual(name: "\(name)-\($0)") })
+        })
+        let result = applyMigration(populations: populations, matrix: ring)
+        for i in 0..<3 {
+            #expect(Set(result[names[(i + 1) % 3]]?.map(\.id) ?? []) == Set(populations[names[i]]?.map(\.id) ?? []))
+        }
+    }
+
     @Test func applyMigrationZeroRateChangesNothing() {
         let (_, indA) = makePopulation(
             locusFrequencies: Self.singleLocus,

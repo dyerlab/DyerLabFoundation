@@ -29,7 +29,7 @@ about graphs, charts, or genetics.
 - ``AnalysisTag`` — an open tag identifying what a `NullDistributionResult` was computed for, so one result type serves every analysis.
 - ``SplitMix64`` — a fast, seedable PRNG used wherever reproducible randomization is needed (permutation tests, simulation).
 - `MoranSpectralRandomization` — Moran spectral randomization ("singleton", Wagner & Dray 2015): null replicates of a node-level variable that keep its mean, variance and spectral power on a weight matrix (gstudio's `msr_null()`; seeded draws match R's when the Moran eigenvalues are distinct).
-- ``RMersenneTwister`` — a Mersenne-Twister that reproduces R's `set.seed()` / `runif()` / `sample()` bit-for-bit, for exact-parity testing of resampling ports against R.
+- ``RMersenneTwister`` — a Mersenne-Twister that reproduces R's `set.seed()` / `runif()` / `sample()` bit-for-bit, for exact-parity testing of resampling ports against R. ``RMersenneTwister/binomial(size:probability:)``, ``RMersenneTwister/multinomial(size:probabilities:)``, ``RMersenneTwister/normal(mean:standardDeviation:)``, ``RMersenneTwister/exponential()`` and ``RMersenneTwister/sampleIndices(size:probabilities:)`` also match R's draws; ``RMersenneTwister/gamma(shape:)`` matches in distribution only.
 
 ### Analysis framework
 

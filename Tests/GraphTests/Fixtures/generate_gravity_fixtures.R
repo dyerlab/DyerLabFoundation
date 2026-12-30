@@ -184,6 +184,24 @@ tests <- list(
     gravity = c(list(graph = "gravity"), ibgd_case(g_gravity, deme, 1, 199))
   )
 )
+# Supplied weights (gstudio >= 1.16): neighbourhood_weights(bandwidth =) / (perplexity =), and the edges, scores and test
+# computed from them in place of the kernel at gamma.
+nodes_ch <- V(g_chain)$name
+per_node <- setNames(seq(0.6, 1.5, length.out = length(nodes_ch)), nodes_ch)
+weights_case <- function(kind, W, value) {
+  ed <- gravity_edges(g_chain, x = 1:10, weights = W)
+  set.seed(21)
+  t <- source_sink_test(g_chain, x = 1:10, nperm = 99, weights = W, return_null = TRUE)
+  list(kind = kind, value = value, W = row_list(W),
+       edges = data.frame(from = ed$from, to = ed$to, w_from = ed$w_from, w_to = ed$w_to, Delta = ed$Delta),
+       S = source_sink_scores(g_chain, weights = W)$S,
+       seed = 21, nperm = 99, statistic = unname(t$statistic), p_value = t$p.value, r_null = t$r_null)
+}
+tests$weights <- list(
+  weights_case("bandwidth", neighbourhood_weights(g_chain, bandwidth = 1.2), 1.2),
+  weights_case("per_node", neighbourhood_weights(g_chain, bandwidth = per_node), as.list(per_node)),
+  weights_case("perplexity", neighbourhood_weights(g_chain, perplexity = 2), 2)
+)
 write_json(tests, file.path(fixture_dir, "gravity_tests_fixtures.json"),
            auto_unbox = TRUE, digits = 17, pretty = TRUE, na = "null")
 cat("wrote gravity_tests_fixtures.json\n")

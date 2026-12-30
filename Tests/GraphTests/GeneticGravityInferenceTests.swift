@@ -218,3 +218,84 @@ func directionalIsolationByGraphDistanceMatchesR(_ name: String) throws {
     #expect(DirectionalIsolationByGraphDistance(graph: graph,
                                                 separation: .distances(matrix(fixture.distance), forward: nil)) == nil)
 }
+
+// MARK: - Supplied weights
+
+private struct FWeights: Decodable {
+    struct FWEdge: Decodable { let from: String; let to: String; let w_from: Double; let w_to: Double; let Delta: Double }
+    enum Value: Decodable {
+        case one(Double)
+        case perNode([String: Double])
+        init(from decoder: Decoder) throws {
+            let container = try decoder.singleValueContainer()
+            if let one = try? container.decode(Double.self) { self = .one(one) } else {
+                self = .perNode(try container.decode([String: Double].self))
+            }
+        }
+    }
+    let kind: String; let value: Value; let W: [[Double?]]; let edges: [FWEdge]; let S: [Double]
+    let seed: Int; let nperm: Int; let statistic: Double; let p_value: Double; let r_null: [Double]
+}
+private struct FWeightCases: Decodable { let weights: [FWeights] }
+
+/// `neighbourhood_weights(bandwidth =)` and `(perplexity =)`, and everything computed from a supplied matrix.
+@Test func suppliedWeightsMatchR() throws {
+    let cases = try JSONDecoder().decode(FWeightCases.self,
+                                         from: Data(contentsOf: fixtureURL("gravity_tests_fixtures.json"))).weights
+    #expect(cases.count == 3)
+    let graph = try loadGraph("chain")
+    let x = Dictionary(uniqueKeysWithValues: graph.nodes.enumerated().map { ($1.name, Double($0 + 1)) })
+    for f in cases {
+        let kernel = switch f.value {
+        case .one(let value): f.kind == "perplexity" ? NeighbourhoodWeights(graph: graph, perplexity: value)
+            : NeighbourhoodWeights(graph: graph, bandwidth: value)
+        case .perNode(let values): NeighbourhoodWeights(graph: graph, bandwidths: values)
+        }
+        let W = try #require(kernel)
+        for (i, row) in f.W.enumerated() {
+            for (j, value) in row.enumerated() {
+                if let value { #expect(abs(W[i, j] - value) < 1e-9, "\(f.kind) W[\(i),\(j)]") } else {
+                    #expect(W[i, j].isNaN)
+                }
+            }
+        }
+        let edges = try #require(GravityEdges(graph: graph, x: x, weights: W))
+        for (edge, r) in zip(edges, f.edges) {
+            #expect(edge.from == r.from && edge.to == r.to)
+            #expect(abs(edge.delta - r.Delta) < 1e-9, "\(f.kind) \(r.from)-\(r.to)")
+        }
+        let scores = try #require(SourceSinkScores(graph: graph, weights: W))
+        #expect(scores.gamma.isNaN)
+        for (score, s) in zip(scores.scores, f.S) { #expect(abs(score.s - s) < 1e-9, "\(f.kind) \(score.stratum)") }
+
+        let test = try #require(SourceSinkTest(graph: graph, x: x, permutations: f.nperm, returnNull: true, weights: W,
+                                               seed: f.seed))
+        #expect(abs(test.statistic - f.statistic) < 1e-12)
+        #expect(abs(test.pValue - f.p_value) < 1e-12)
+        for (a, b) in zip(test.nullDistribution ?? [], f.r_null) { #expect(abs(a - b) < 1e-9) }
+    }
+}
+
+@Test func suppliedWeightsMustCoverTheNodes() throws {
+    let graph = try loadGraph("chain")
+    #expect(GravityEdges(graph: graph, weights: Matrix(3, 3, 0.1)) == nil)
+    let W = try #require(NeighbourhoodWeights(graph: graph))
+    // Names, when given, decide the order.
+    let reversed = Array((0..<W.rows).reversed())
+    let shuffled = W.submatrix(reversed, reversed)
+    shuffled.rowNames = reversed.map { W.rowNames[$0] }
+    shuffled.colNames = shuffled.rowNames
+    let a = try #require(SourceSinkScores(graph: graph)).scores.map(\.s)
+    let b = try #require(SourceSinkScores(graph: graph, weights: shuffled)).scores.map(\.s)
+    #expect(zip(a, b).allSatisfy { abs($0 - $1) < 1e-12 })
+    #expect(NeighbourhoodWeights(graph: graph, bandwidth: 0) == nil)
+    #expect(NeighbourhoodWeights(graph: graph, perplexity: 0) == nil)
+}
+
+@Test func noPermutationsGiveTheStatisticAlone() throws {
+    let graph = try loadGraph("chain")
+    let x = Dictionary(uniqueKeysWithValues: graph.nodes.enumerated().map { ($1.name, Double($0)) })
+    let test = try #require(SourceSinkTest(graph: graph, x: x, permutations: 0, seed: 1))
+    let full = try #require(SourceSinkTest(graph: graph, x: x, permutations: 9, seed: 1))
+    #expect(test.statistic == full.statistic && test.pValue.isNaN)
+}

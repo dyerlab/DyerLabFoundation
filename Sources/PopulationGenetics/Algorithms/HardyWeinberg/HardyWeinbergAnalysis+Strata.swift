@@ -26,18 +26,20 @@ public extension HardyWeinbergAnalysis {
     ///   - dataset: The genotypes, with strata.
     ///   - level: The strata level, or `nil` (the default) to test the adults as a whole.
     ///   - loci: The locus ordinals, or `nil` (the default) for every locus.
+    ///   - method: How to test (default ``HardyWeinbergMethod/exact``).
     /// - Returns: The tests in stratum order (first met in the data), then locus order; a locus that can't be
     ///   tested in a stratum (no genotypes, or a single allele) is left out.
-    static func tests(dataset: ImportedDataset, level: String? = nil, loci: [Int]? = nil) -> [HardyWeinbergAnalysis] {
+    static func tests(dataset: ImportedDataset, level: String? = nil, loci: [Int]? = nil,
+                      method: HardyWeinbergMethod = .exact) -> [HardyWeinbergAnalysis] {
         let used = loci ?? Array(dataset.matrix.loci.indices)
         guard let level else {
             return used.compactMap { HardyWeinbergAnalysis(matrix: dataset.matrix, locus: $0,
-                                                           over: dataset.adultOrdinals) }
+                                                           over: dataset.adultOrdinals, method: method) }
         }
         return StratumReport.strata(of: level, in: dataset).flatMap { name in
             let adults = StratumReport(dataset: dataset, level: level, name: name).adults
             return used.compactMap { HardyWeinbergAnalysis(matrix: dataset.matrix, locus: $0, over: adults,
-                                                           stratum: name) }
+                                                           stratum: name, method: method) }
         }
     }
 }
