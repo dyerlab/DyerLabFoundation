@@ -23,6 +23,11 @@ public struct RequestProblem: Error, Codable, Hashable, Sendable, LocalizedError
     /// What is wrong, and what is allowed.
     public var message: String
 
+    /// A name the request gave that the dataset doesn't have, if that is what is wrong.
+    ///
+    /// A model must not swap in another name to get past the refusal, so whoever passes the message to one can say so.
+    public var missingName: String?
+
     /// The message.
     public var errorDescription: String? { message }
 
@@ -31,8 +36,10 @@ public struct RequestProblem: Error, Codable, Hashable, Sendable, LocalizedError
     /// - Parameters:
     ///   - parameter: The option at fault (default `nil`, none in particular).
     ///   - message: What is wrong, and what is allowed.
-    public init(parameter: String? = nil, _ message: String) {
+    ///   - missingName: The name the dataset doesn't have (default `nil`, that isn't what is wrong).
+    public init(parameter: String? = nil, _ message: String, missingName: String? = nil) {
         self.parameter = parameter
         self.message = message
+        self.missingName = missingName
     }
 }

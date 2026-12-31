@@ -116,6 +116,10 @@ public extension ParameterDescription {
         var settled: [String] = []
         for text in texts {
             guard let value = match(text) else {
+                if case .names(let fact) = values {
+                    throw RequestProblem(parameter: name, "“\(text)” isn’t one of the dataset’s \(fact.title). "
+                                         + problem.message, missingName: text)
+                }
                 throw RequestProblem(parameter: name, "“\(text)” isn’t allowed. \(problem.message)")
             }
             if !settled.contains(value) { settled.append(value) }

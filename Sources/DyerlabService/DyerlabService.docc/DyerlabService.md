@@ -30,6 +30,12 @@ Write a type that conforms to `Capability`, beside the data it works on, and lis
 ``CapabilityCatalog/standard``. Its menu entry, JSON Schema, MCP tool and validation all come from its description.
 `EveryCapabilityTests` runs everything in the catalog, so give it any options the new capability needs there.
 
+### What isn't offered
+
+``UnavailableAnalysis`` lists analyses people often ask for that no capability does. An app can refuse them by their
+words, and the MCP server offers them to a model as a tool, since a model otherwise tends to run something related. When
+a capability is added for one, take it off ``UnavailableAnalysis/standard``.
+
 ### Files
 
 ``DatasetLoader`` reads `.dyerlab`, `.gstudio`, `.graphs`, `.pgraph`, `.geojson` and `.csv` files. It opens projects from a
@@ -51,6 +57,7 @@ finished file back in one step. If something else changed the file meanwhile, bo
 - ``ServiceReply``
 - ``CapabilityCatalog``
 - ``RenamedCapability``
+- ``UnavailableAnalysis``
 - ``AnyCapability``
 
 ### Datasets

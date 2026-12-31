@@ -53,7 +53,7 @@ public enum SelectGroupsCapability: Capability {
         let removes = arguments.text("action") == "remove", known = input.populationGroups(in: grouping)
         if let stranger = named.first(where: { !known.contains($0) }) {
             throw RequestProblem(parameter: "groups", "“\(stranger)” isn’t a \(grouping). These are: "
-                                 + "\(known.prefix(60).joined(separator: ", ")).")
+                                 + "\(known.prefix(60).joined(separator: ", ")).", missingName: stranger)
         }
         let populations = DiversityPlotOptions(dataset: input).populations
         var unknown = 0, partial: [String] = [], names: [String] = [], adults: [Int] = []
