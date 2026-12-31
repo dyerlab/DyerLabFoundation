@@ -48,15 +48,34 @@ extension Resampling {
     ) {
         var rng = SplitMix64(seed: seed)
         var shuffled = labels
+        concurrentStatistics(iterations: iterations, drawing: {
+            shuffled.shuffle(using: &rng)
+            return shuffled
+        }, observing: observing, statistic: statistic)
+    }
+
+    /// Computes a statistic of each of many random draws, using every core.
+    ///
+    /// The draws are made one after another on the caller's thread, so they don't depend on the number of cores.
+    ///
+    /// - Parameters:
+    ///   - iterations: Number of draws.
+    ///   - drawing: Makes the next draw.
+    ///   - observing: Called on the caller's thread for each draw, in order, with the number done and its statistic;
+    ///     return `false` to stop. Any drawn beyond that one are thrown away.
+    ///   - statistic: Computes the statistic of a draw. It is called from several threads.
+    public static func concurrentStatistics<Draw: Sendable, Value: Sendable>(
+        iterations: Int,
+        drawing: () -> Draw,
+        observing: (_ done: Int, _ value: Value) -> Bool,
+        statistic: @Sendable (Draw) -> Value
+    ) {
         let cores = max(1, ProcessInfo.processInfo.activeProcessorCount)
         let clock = ContinuousClock()
         var done = 0, size = cores
         while done < iterations {
             let start = clock.now
-            let batch = (0..<min(size, iterations - done)).map { _ in
-                shuffled.shuffle(using: &rng)
-                return shuffled
-            }
+            let batch = (0..<min(size, iterations - done)).map { _ in drawing() }
             let results = Mutex([Value?](repeating: nil, count: batch.count))
             DispatchQueue.concurrentPerform(iterations: batch.count) { index in
                 let value = statistic(batch[index])

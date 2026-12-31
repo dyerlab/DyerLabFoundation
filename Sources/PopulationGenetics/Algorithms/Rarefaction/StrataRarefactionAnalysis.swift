@@ -47,7 +47,7 @@ import Matrix
 public struct StrataRarefactionAnalysis: Sendable {
 
     /// The statistics that can be rarefied: those computed from one locus's allele counts.
-    public static let statistics = DiversityType.frequencyStatistics
+    public static let statistics = DiversityType.frequencyStatistics.filter { $0 != .MAF }
 
     /// The strata level, or `nil` for the adults as one sample (which needs a ``size``).
     public let level: String?

@@ -19,7 +19,7 @@ import Foundation
 /// Errors thrown while setting up a Kamada–Kawai layout.
 public enum KamadaKawaiError: LocalizedError, Equatable {
 
-    /// igraph requires strictly positive edge lengths; the payload is the offending weight.
+    /// Edge lengths must be positive numbers; the payload is the offending weight.
     case nonPositiveWeight(Double)
 
     /// A user-presentable description of the failure.

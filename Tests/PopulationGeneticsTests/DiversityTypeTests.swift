@@ -29,6 +29,7 @@ struct DiversityTypeTests {
         #expect(DiversityType.Ae.value(of: frequencies) == frequencies.Ae)
         #expect(DiversityType.Ho.value(of: frequencies) == frequencies.Ho)
         #expect(DiversityType.He.value(of: frequencies) == frequencies.He)
+        #expect(DiversityType.MAF.value(of: frequencies) == 0.25)
     }
 
     @Test func onlyTheStatisticsOfOneLocusHaveValues() {

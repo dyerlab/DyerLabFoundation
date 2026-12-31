@@ -148,7 +148,8 @@ public enum GeneticStructureCapability: Capability {
         }
     }
 
-    private static func column(_ name: String) -> StructureSpec.Column {
+    /// The column for a statistic, by its value in the options.
+    static func column(_ name: String) -> StructureSpec.Column {
         switch name {
         case "gst": .gst
         case "gst_prime": .gstPrime
@@ -211,7 +212,10 @@ public enum GeneticStructureCapability: Capability {
         let spec = result.spec, columns = spec.columns
         let title = "Differentiation by locus", count = input.matrix.locusCount
         let form = output ?? (count > LocusValues.tableLimit ? "density" : "table")
-        if form == "table" { return CapabilityOutput(ResultDocument(title, [table(result)], report: result.report)) }
+        let remarks = remarks(on: columns, input, level: spec.level)
+        if form == "table" {
+            return CapabilityOutput(ResultDocument(title, [table(result)], report: result.report, notes: remarks))
+        }
         // The multilocus row comes last, unless there is only one locus.
         let rows = result.locusRows.prefix(input.matrix.locusCount), all = result.locusRows.dropFirst(rows.count).last
         let byName = Dictionary(rows.map { ($0.locus, $0) }) { first, _ in first }
@@ -232,6 +236,18 @@ public enum GeneticStructureCapability: Capability {
         blocks.append(.table(values.summary(caption: columns.map(\.definition).joined(separator: "; ") + ". The multilocus "
             + "value divides each statistic’s numerator and denominator summed over loci, so it isn’t their mean.")))
         if output == nil { blocks.append(table(result)) }
-        return CapabilityOutput(ResultDocument(title, blocks, report: result.report, notes: notes))
+        return CapabilityOutput(ResultDocument(title, blocks, report: result.report, notes: notes + remarks))
+    }
+
+    /// Remarks on loci where the populations are fixed for different alleles, and on values of θ that come from small
+    /// samples. They only explain: what to do about the loci is the user's choice.
+    private static func remarks(on columns: [StructureSpec.Column], _ input: ImportedDataset, level: String) -> [String] {
+        let words: [StructureSpec.Column: String] = [.theta: "theta", .phiGeneCopies: "Phi_ST", .gst: "Gst"]
+        guard let column = columns.first(where: { words[$0] != nil }), let word = words[column],
+              let data = StructureAnalysis(spec: StructureSpec(table: .perLocus, columns: [.theta], level: level),
+                                           dataset: input)?.data else { return [] }
+        let check = LocusExtremes(data)
+        return [check.fixedRemark(symbol: column.header, word: word), columns.contains(.theta) ? check.halfRemark(
+            small: input.adultsByStratum(atLeast: LocusExtremes.enough, level: level).omitted) : nil].compactMap(\.self)
     }
 }

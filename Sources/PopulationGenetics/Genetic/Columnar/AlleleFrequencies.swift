@@ -161,6 +161,13 @@ extension AlleleFrequencies {
         return sumSq > 0.0 ? 1.0 / sumSq : 0.0
     }
 
+    /// Minor allele frequency: that of the second most common allele, so `0` with one allele, or `NaN` when empty.
+    ///
+    /// It says nothing about any other alleles, which ``Ae`` takes into account. With two alleles they are the same
+    /// thing, `Ae = 1 / (MAF² + (1 − MAF)²)`: a MAF of 0.05 is an Ae of 1.105. It is a ratio of counts, so that a locus
+    /// at exactly 0.05 isn't over it by rounding.
+    public var MAF: Double { N > 0 ? (counts.sorted(by: >).dropFirst().first ?? 0) / N : .nan }
+
     /// Observed heterozygosity: heterozygotes / genotypes, or `NaN` when empty.
     public var Ho: Double { numGenos > 0 ? numHets / numGenos : Double.nan }
 

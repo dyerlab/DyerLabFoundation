@@ -78,6 +78,15 @@ public enum DiversityCapability: Capability {
     /// - Throws: A `RequestProblem` if the grouping or plot isn't possible.
     public static func perform(_ input: ImportedDataset, _ arguments: CapabilityArguments,
                                context: CapabilityContext) throws -> CapabilityOutput {
+        var output = try estimate(input, arguments)
+        if ((arguments.list("statistics") ?? []) + [arguments.text("against")]).contains("MAF"),
+           let note = input.minorAlleleNote(loci: arguments.list("loci")) {
+            output.result.notes.append(note)
+        }
+        return output
+    }
+
+    private static func estimate(_ input: ImportedDataset, _ arguments: CapabilityArguments) throws -> CapabilityOutput {
         let dataset = arguments.list("loci") == nil ? input
             : input.subset(loci: input.locusIndices(arguments.list("loci")))
         let options = DiversityPlotOptions(dataset: dataset)

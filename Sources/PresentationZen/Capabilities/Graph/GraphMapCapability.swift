@@ -25,12 +25,24 @@ public enum GraphMapCapability: Capability {
     public static let description = CapabilityDescription(
         id: "graph_map", title: "Graph map",
         summary: "Draws the graph on a map, its nodes at their coordinates and sized by a number they carry.",
-        synonyms: ["map", "network map", "show the graph"], example: "Draw it on a map", accepts: .graph,
+        isNotFor: "Showing how the nodes are connected, without geography: use graph_plot.",
+        synonyms: ["map", "network map"], example: "Draw it on a map", accepts: .graph,
         requirements: [DataRequirement(1, .locatedNodes)],
-        parameters: [ParameterDescription("size", "What the nodes’ sizes show.", .choiceOrName([
-            ParameterChoice("node_size", "The size stored with each node; in a population graph, the genetic variance "
-                            + "within the population", synonyms: ["variance"]),
-        ], .nodeNumbers), whenOmitted: .uses(.text("node_size")))])
+        parameters: [size])
+
+    /// What the nodes' sizes show, here and in ``GraphPlotCapability``.
+    static let size = ParameterDescription("size", "What the nodes’ sizes show.", .choiceOrName([
+        ParameterChoice("node_size", "The size stored with each node; in a population graph, the genetic variance "
+                        + "within the population", synonyms: ["variance"]),
+    ], .nodeNumbers), whenOmitted: .uses(.text("node_size")))
+
+    /// What the sizes show, for a caption.
+    ///
+    /// - Parameter size: The option's value.
+    /// - Returns: The words.
+    static func sizeWords(_ size: String) -> String {
+        size == "node_size" ? "node size, which in a population graph is the genetic variance within the population" : size
+    }
 
     /// Draws the map.
     ///
@@ -53,9 +65,7 @@ public enum GraphMapCapability: Capability {
         }
         let edges = input.makeGraph().undirectedEdgeList().map { ResultMap.Edge(from: $0.from, to: $0.to) }
         let map = ResultMap(places, edges: edges, sizeName: size == "node_size" ? "node size" : size,
-                            caption: ResultMap.caption("Nodes are at their coordinates", size: size == "node_size"
-                                                       ? "node size, which in a population graph is the genetic "
-                                                       + "variance within the population" : size))
+                            caption: ResultMap.caption("Nodes are at their coordinates", size: sizeWords(size)))
         return CapabilityOutput(ResultDocument("Map of \(context.datasetName)", [.map(map)],
                                                notes: map.notes(unlocated: unlocated)))
     }

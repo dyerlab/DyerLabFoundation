@@ -40,6 +40,9 @@ struct EveryCapabilityTests {
         "select_groups": ["action": .string("keep"), "grouping": .string("Cluster"),
                           "groups": .array([.string("SON-B")])],
         "select_loci": ["action": .string("remove"), "loci": .array([.string("LTRS")])],
+        "filter_loci": ["action": .string("keep"), "quantity": .string("MAF"), "comparison": .string("greater_than"),
+                        "value": .number(0.4)],
+        "outlier_loci": ["simulations": .integer(10_000)],
         "shortest_path": ["from": .string("BaC"), "to": .string("SenBas")],
         "isolation_by_graph_distance": ["permutations": .integer(19)],
         "source_sink_gradient": ["axis": .string("latitude"), "permutations": .integer(19)],
@@ -51,10 +54,30 @@ struct EveryCapabilityTests {
         "plot_columns": ["form": .string("scatter"), "y": .string("y"), "x": .string("x")],
     ]
 
+    /// Thirty loci with two alleles, which the beetles' microsatellites don't have.
+    private static var snps: ImportedDataset {
+        var rng = SplitMix64(seed: 6)
+        let people = (0..<60).map { Individual(name: "i\($0)") }
+        let columns = (0..<30).map { _ -> BiallelicColumn in
+            let shares = (0..<4).map { _ in Double.random(in: 0.25...0.75, using: &rng) }
+            return BiallelicColumn(codebook: AlleleCodebook(alleles: ["A", "G"]), codes: people.indices.map { person in
+                let p = shares[person / 15]
+                return 1 + (0..<2).reduce(UInt8(0)) { sum, _ in sum + (Double.random(in: 0..<1, using: &rng) < p ? 1 : 0) }
+            })
+        }
+        return ImportedDataset(
+            matrix: GenotypeMatrix(individuals: people, loci: (0..<30).map { Locus(name: "S\($0)") }, columns: columns),
+            parentage: ParentageDesign(families: []),
+            strata: Dictionary(uniqueKeysWithValues: people.enumerated().map {
+                ($1.id, [StratumReference(level: "Population", name: "p\($0 / 15)")])
+            }))
+    }
+
     static func service() async throws -> AnalysisService {
         let service = AnalysisService()
         _ = try await service.open(example: .arapat)
         _ = try await service.open(example: .lopho)
+        await service.add(snps, name: "snps")
         let lopho = try await service.dataset("lopho").content as! GraphSnapshot
         await service.add(GraphSnapshot(nodes: lopho.nodes, edges: Array(lopho.edges.dropFirst(5))), name: "other")
         let x = (0..<12).map(Double.init), y = x.map { 2 * $0 + sin($0 * 3) }
@@ -76,7 +99,7 @@ struct EveryCapabilityTests {
 
     static func dataset(for description: CapabilityDescription) -> String {
         switch description.accepts {
-        case .genotypes: "arapat"
+        case .genotypes: description.id == "outlier_loci" ? "snps" : "arapat"
         case .graph: "lopho"
         default: ["mantel_test", "eigendecomposition"].contains(description.id) ? "distances a" : "table"
         }
@@ -106,7 +129,9 @@ struct EveryCapabilityTests {
         let service = try await Self.service()
         for (id, name, options) in [
             ("genetic_diversity", "arapat", ["output": JSONValue.string("plot"), "by": .string("latitude")]),
+            ("outlier_loci", "snps", ["simulations": .integer(10_000)]),
             ("population_map", "arapat", ["size": .string("He")]), ("graph_map", "lopho", [:]),
+            ("graph_plot", "lopho", [:]),
             ("plot_columns", "table", ["form": .string("scatter"), "y": .string("y"), "x": .string("x")]),
         ] {
             let result = try await service.run(id, on: name, options: options).result

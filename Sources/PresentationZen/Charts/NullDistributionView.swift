@@ -155,17 +155,25 @@ public struct NullDistributionView: View {
         .chartYAxisLabel("Count")
     }
 
+    /// P as permutations are added. A log scale keeps the small values apart, where a linear one would put 0.01 and
+    /// 0.001 both on the axis; P is never 0, so every value has a place on it.
     private var trace: some View {
         Chart {
             ForEach(tracePoints) { point in
                 LineMark(x: .value("Permutations", point.done), y: .value("P", point.p))
             }
-            RuleMark(y: .value("Floor", 1 / Double(total + 1)))
+            RuleMark(y: .value("Floor", lowest))
                 .foregroundStyle(.secondary)
                 .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
         }
         .chartXScale(domain: 0...max(total, 1))
-        .chartYScale(domain: 0...traceCeiling)
+        .chartYScale(domain: lowest * 0.8 ... 1, type: .log)
+        .chartYAxis {
+            AxisMarks(values: decades) { value in
+                AxisGridLine()
+                AxisValueLabel { if let p = value.as(Double.self) { Text(p.formatted()) } }
+            }
+        }
         .chartXAxisLabel("Permutations")
         .chartYAxisLabel("P")
     }
@@ -234,9 +242,12 @@ public struct NullDistributionView: View {
         return points
     }
 
-    /// The top of the P axis: room for the trace's largest P, at least 0.1.
-    private var traceCeiling: Double {
-        min(1, max(0.1, (tracePoints.map(\.p).max() ?? 0) * 1.1))
+    /// The smallest P the test can give.
+    private var lowest: Double { 1 / Double(total + 1) }
+
+    /// The P axis's labels: 1, 0.1 and so on, as far as the test can reach.
+    private var decades: [Double] {
+        (0...10).map { pow(10, -Double($0)) }.filter { $0 >= lowest * 0.8 }
     }
 
     private static func format(_ value: Double) -> String {

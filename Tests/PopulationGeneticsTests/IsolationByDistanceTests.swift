@@ -52,7 +52,7 @@ struct IsolationByDistanceTests {
         return (response, predictor)
     }
 
-    @Test(.disabled("MantelAnalysis is a stub"), arguments: [false, true])
+    @Test(arguments: [false, true])
     func matchesAMantelTestOfTheTransformedMatrices(log: Bool) throws {
         let (f, km) = matrices()
         let ibd = try #require(IsolationByDistanceAnalysis(differentiation: f, separation: km, logSeparation: log))
@@ -70,7 +70,7 @@ struct IsolationByDistanceTests {
         #expect(outcome.scatter.points == expected.points)
     }
 
-    @Test(.disabled("MantelAnalysis is a stub")) func separationIsMatchedByStratumName() throws {
+    @Test func separationIsMatchedByStratumName() throws {
         let (f, km) = matrices()
         let (_, shuffled) = matrices(separationOrder: ["P4", "P1", "P5", "P3", "P2"])
         let options = AnalysisOptions(iterations: 50, seed: 1)
@@ -79,7 +79,7 @@ struct IsolationByDistanceTests {
         #expect(a.distribution == b.distribution)
     }
 
-    @Test(.disabled("MantelAnalysis is a stub")) func pairsWithFOfOneAreLeftOut() throws {
+    @Test func pairsWithFOfOneAreLeftOut() throws {
         var (f, km) = matrices()
         f[0, 4] = 1
         let outcome = try #require(IsolationByDistanceAnalysis(differentiation: f, separation: km)?
@@ -88,7 +88,7 @@ struct IsolationByDistanceTests {
         #expect(!outcome.scatter.points.contains { $0.from == "P1" && $0.to == "P5" })
     }
 
-    @Test(.disabled("MantelAnalysis is a stub")) func scatterIsLabelledForTheTransform() throws {
+    @Test func scatterIsLabelledForTheTransform() throws {
         let (f, km) = matrices()
         let outcome = try #require(IsolationByDistanceAnalysis(differentiation: f, separation: km, logSeparation: true,
                                                                differentiationLabel: "θ",
@@ -110,7 +110,7 @@ struct IsolationByDistanceTests {
 
     // MARK: - Report
 
-    @Test(.disabled("MantelAnalysis is a stub")) func reportDescribesTheLinearization() throws {
+    @Test func reportDescribesTheLinearization() throws {
         let (f, km) = matrices()
         let ibd = try #require(IsolationByDistanceAnalysis(differentiation: f, separation: km, logSeparation: true,
                                                            separationLabel: "Distance (km)"))

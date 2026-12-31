@@ -29,6 +29,7 @@ extension DiversityType {
         case .Fis: ["inbreeding", "F"]
         case .Sh: ["Shannon", "Shannon diversity"]
         case .Pex: ["exclusion probability"]
+        case .MAF: ["minor allele frequency"]
         default: []
         }
         return ParameterChoice(type.rawValue, type.name, synonyms: synonyms)

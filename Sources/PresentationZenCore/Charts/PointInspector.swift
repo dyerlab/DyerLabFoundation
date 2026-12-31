@@ -55,6 +55,8 @@ struct PointInspector: View {
                 }
                 .gesture(SpatialTapGesture().onEnded { selected = nearest(to: $0.location, in: geometry) })
             if let selected {
+                // The guides run outside the main actor, so they take the size and not the geometry.
+                let size = geometry.size
                 Circle()
                     .stroke(.primary, lineWidth: 1.5)
                     .frame(width: 11, height: 11)
@@ -63,15 +65,15 @@ struct PointInspector: View {
                 tooltip(selected.row)
                     .fixedSize()
                     // Beside the point, on the side with more room.
-                    .alignmentGuide(.leading) { size in
-                        let isRight = selected.position.x > geometry.size.width / 2
-                        return isRight ? size.width - selected.position.x + 12 : -selected.position.x - 12
+                    .alignmentGuide(.leading) { tooltip in
+                        let isRight = selected.position.x > size.width / 2
+                        return isRight ? tooltip.width - selected.position.x + 12 : -selected.position.x - 12
                     }
-                    .alignmentGuide(.top) { size in
-                        let isLow = selected.position.y > geometry.size.height / 2
-                        return isLow ? size.height - selected.position.y : -selected.position.y
+                    .alignmentGuide(.top) { tooltip in
+                        let isLow = selected.position.y > size.height / 2
+                        return isLow ? tooltip.height - selected.position.y : -selected.position.y
                     }
-                    .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
+                    .frame(width: size.width, height: size.height, alignment: .topLeading)
                     .allowsHitTesting(false)
             }
         }

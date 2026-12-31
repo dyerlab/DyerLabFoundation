@@ -27,11 +27,26 @@ import simd
 @Suite("Layout Controllers")
 struct LayoutControllerTests {
 
+    /// The usual settings with the force-directed layout, whose temperature and budget most of these tests are about.
+    private var forceDirected: LayoutConfiguration {
+        var config = LayoutConfiguration.default
+        config.algorithm = .fruchtermanReingold
+        return config
+    }
+
+    @Test func kamadaKawaiIsTheDefault() {
+        #expect(LayoutOrchestrator(graph: .lophoGraph).config.algorithm == .kamadaKawai)
+        // These presets tune forces, which Kamada–Kawai hasn't got.
+        for preset in [LayoutConfiguration.smallGraph, .largeGraph, .distanceWeightedGraph()] {
+            #expect(preset.algorithm == .fruchtermanReingold)
+        }
+    }
+
     // MARK: - LayoutOrchestrator
 
     @Test func orchestratorInitialState() {
         let g = Graph.smallGraph
-        let o = LayoutOrchestrator(graph: g)
+        let o = LayoutOrchestrator(graph: g, config: forceDirected)
 
         #expect(o.isRunning == false)
         #expect(o.isSettled == false)
@@ -42,7 +57,7 @@ struct LayoutControllerTests {
     }
 
     @Test func orchestratorStepAdvancesState() {
-        let o = LayoutOrchestrator(graph: Graph.smallGraph)
+        let o = LayoutOrchestrator(graph: Graph.smallGraph, config: forceDirected)
         let startTemp = o.temperature
 
         o.step()
@@ -52,7 +67,7 @@ struct LayoutControllerTests {
     }
 
     @Test func orchestratorResetRestoresInitialState() {
-        let o = LayoutOrchestrator(graph: Graph.smallGraph)
+        let o = LayoutOrchestrator(graph: Graph.smallGraph, config: forceDirected)
         for _ in 0..<5 { o.step() }
         #expect(o.iteration == 5)
 
@@ -64,7 +79,7 @@ struct LayoutControllerTests {
     }
 
     @Test func orchestratorPinnedNodeHoldsPosition() {
-        let o = LayoutOrchestrator(graph: Graph.smallGraph)
+        let o = LayoutOrchestrator(graph: Graph.smallGraph, config: forceDirected)
         let target = SIMD3<Float>(42, -7, 0)
 
         o.pinNode(at: 0, position: target)
@@ -79,7 +94,7 @@ struct LayoutControllerTests {
     }
 
     @Test func orchestratorReheatRaisesAndCapsTemperature() {
-        let o = LayoutOrchestrator(graph: Graph.smallGraph)
+        let o = LayoutOrchestrator(graph: Graph.smallGraph, config: forceDirected)
         for _ in 0..<50 { o.step() }
         let cooled = o.temperature
 
@@ -91,7 +106,7 @@ struct LayoutControllerTests {
     }
 
     @Test func orchestratorPinIgnoresOutOfRangeIndex() {
-        let o = LayoutOrchestrator(graph: Graph.smallGraph)
+        let o = LayoutOrchestrator(graph: Graph.smallGraph, config: forceDirected)
         // Out-of-range indices are guarded no-ops (must not crash).
         o.pinNode(at: 999, position: .zero)
         o.unpinNode(at: -1)
@@ -110,7 +125,7 @@ struct LayoutControllerTests {
         let config: LayoutConfiguration = switch name {
         case "largeGraph": .largeGraph
         case "distanceWeighted": .distanceWeightedGraph()
-        default: .default
+        default: forceDirected
         }
         let o = LayoutOrchestrator(graph: Graph.lophoGraph, config: config)
         while !o.isSettled && o.iteration < config.maxIterations + 1 {
@@ -124,7 +139,7 @@ struct LayoutControllerTests {
 
     @Test("maxIterations stops a layout that never goes quiet")
     func iterationCapStops() {
-        var config = LayoutConfiguration.default
+        var config = forceDirected
         config.coolingFactor = 1.0       // never anneals
         config.settleThreshold = 0       // motion check can never pass
         config.maxIterations = 25
@@ -142,7 +157,7 @@ struct LayoutControllerTests {
 
     @Test("A held node keeps the layout running past the cap")
     func pinnedNodeBlocksSettle() {
-        var config = LayoutConfiguration.default
+        var config = forceDirected
         config.maxIterations = 5
         let o = LayoutOrchestrator(graph: Graph.smallGraph, config: config)
         o.pinNode(at: 0, position: .zero)
@@ -159,7 +174,7 @@ struct LayoutControllerTests {
 
     @Test("A budget cut-off while moving is reported, with a budget that reaches rest")
     func cutOffSuggestsBudget() throws {
-        var config = LayoutConfiguration.default
+        var config = forceDirected
         config.maxIterations = 200
         let o = LayoutOrchestrator(graph: Graph.lophoGraph, config: config)
         while !o.isSettled { o.step() }
@@ -192,12 +207,12 @@ struct LayoutControllerTests {
 
     @Test("iterationBudget edits the active algorithm's budget")
     func iterationBudgetFollowsAlgorithm() {
-        let o = LayoutOrchestrator(graph: Graph.smallGraph)
+        let o = LayoutOrchestrator(graph: Graph.smallGraph, config: forceDirected)
         o.iterationBudget = 1234
         #expect(o.config.maxIterations == 1234)
         o.setAlgorithm(.kamadaKawai)
         o.stop()
-        #expect(o.iterationBudget == 50)
+        #expect(o.iterationBudget == 500)
         o.iterationBudget = 80
         #expect(o.config.kamadaKawaiMovesPerNode == 80)
         #expect(o.config.maxIterations == 1234)

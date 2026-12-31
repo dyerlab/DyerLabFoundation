@@ -46,9 +46,10 @@ was asked; the text isn't in the file, because the app supplies it. A `result`'s
 - `blocks`, each with a `type`: `text`; `table` (`caption`, `columns`); `plot` (also `form`, `bins`, `x_label`,
   `y_label`); `pairwise` (`series`, each with `from`, `to`, `x`, `y`, `intercept` and `slope`); `permutations`
   (`statistic`, its symbol; `observed`; and `values`, a column of the permuted statistics in the order drawn; P is the
-  number of them at least `observed`, plus 1, over their number plus 1); or `map` (`caption`,
+  number of them at least `observed`, plus 1, over their number plus 1); `map` (`caption`,
   `columns` named `place`, `latitude` and `longitude`, `size`, which names a further column shown by the circles'
-  sizes, and `from` and `to`, the places each line joins).
+  sizes, and `from` and `to`, the places each line joins); or `network`, a graph laid out by its connections (as `map`,
+  but its columns are `node`, `x` and `y`, where only distances have meaning, and then the one shown by size).
 
 Missing values are `null`. Infinity is the text `Infinity` or `-Infinity`. A part with more than 500,000 values is
 shortened or replaced with a remark.

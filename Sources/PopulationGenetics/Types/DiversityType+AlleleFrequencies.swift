@@ -19,7 +19,7 @@ import Foundation
 public extension DiversityType {
 
     /// The metrics computed from one locus's allele counts, which can be read from `AlleleFrequencies`.
-    static let frequencyStatistics: [DiversityType] = [.A, .A95, .Ae, .Ho, .He, .Fis, .Pe, .Sh, .Pex]
+    static let frequencyStatistics: [DiversityType] = [.A, .A95, .Ae, .Ho, .He, .Fis, .Pe, .Sh, .Pex, .MAF]
 
     /// Computes the metric for one set of genotypes.
     ///
@@ -39,6 +39,7 @@ public extension DiversityType {
         case .Pe: return frequencies.Pe
         case .Sh: return frequencies.Sh
         case .Pex: return frequencies.Pex
+        case .MAF: return frequencies.MAF
         case .Undefined, .Ht, .Hi, .Hos, .Hes, .Dm: return nil
         }
     }

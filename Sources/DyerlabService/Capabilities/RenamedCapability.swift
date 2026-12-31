@@ -51,6 +51,6 @@ public struct RenamedCapability: Hashable, Sendable {
             "by": .text("locus"), "statistics": .list(["gst", "gst_prime", "dest"]),
         ]),
         RenamedCapability("genetic_distances", to: "genetic_distance"),
-        // REDO: put back "isolation_by_distance", to "genetic_isolation", with that capability.
+        RenamedCapability("isolation_by_distance", to: "genetic_isolation"),
     ]
 }

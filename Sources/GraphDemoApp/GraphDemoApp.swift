@@ -35,7 +35,7 @@ struct GraphDemoApp: App {
         WindowGroup {
             TabView {
                 Tab("Layout", systemImage: "point.3.connected.trianglepath.dotted") {
-                    GraphLayoutView(graph: Graph.lophoGraph, configuration: .distanceWeightedGraph())
+                    GraphLayoutView(graph: Graph.lophoGraph)
                 }
                 Tab("Elevation", systemImage: "mountain.2") {
                     ElevationDemoView()

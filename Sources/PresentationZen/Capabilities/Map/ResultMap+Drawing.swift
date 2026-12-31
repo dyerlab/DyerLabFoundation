@@ -16,35 +16,16 @@
 //  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
 //
 
-import CoreGraphics
-
 extension ResultMap {
 
-    /// The diameters of the smallest and largest circles, in points.
-    static let diameters: ClosedRange<Double> = 9...34
-    /// The diameter of every circle when they are all alike, and of a place whose number is missing.
-    static let plainDiameter = 12.0
-
-    /// The smallest and largest numbers shown, or `nil` if there are none.
-    var sizeRange: ClosedRange<Double>? {
-        let sizes = places.compactMap(\.size)
-        guard sizeName != nil, let least = sizes.min(), let most = sizes.max() else { return nil }
-        return least...most
-    }
+    /// How big the circles are.
+    var scale: CircleScale { CircleScale(sizeName == nil ? [] : places.map(\.size)) }
 
     /// The diameter of the circle that shows a number.
     ///
-    /// Areas run evenly from the smallest number to the largest. Areas in proportion to the numbers would hide
-    /// differences in statistics such as heterozygosity, and couldn't show negative ones.
-    ///
     /// - Parameter size: The number, or `nil` if it is missing.
     /// - Returns: The diameter, in points.
-    func diameter(for size: Double?) -> Double {
-        guard let size, let range = sizeRange, range.upperBound > range.lowerBound else { return Self.plainDiameter }
-        let share = (size - range.lowerBound) / (range.upperBound - range.lowerBound)
-        let least = Self.diameters.lowerBound, most = Self.diameters.upperBound
-        return (least * least + share * (most * most - least * least)).squareRoot()
-    }
+    func diameter(for size: Double?) -> Double { scale.diameter(for: size) }
 
     /// The places, largest circle first so that none hides a smaller one.
     var placesToDraw: [(offset: Int, element: Place)] {

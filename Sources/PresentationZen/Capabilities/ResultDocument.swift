@@ -31,6 +31,8 @@ public struct ResultDocument: Sendable {
         case pairwise(PairwiseScatter, caption: String)
         /// Places on a map.
         case map(ResultMap)
+        /// A graph laid out by its connections.
+        case network(ResultNetwork)
         /// A permutation test's null distribution, beside the observed statistic.
         case permutations(PermutationNull)
     }

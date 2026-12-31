@@ -123,6 +123,26 @@ struct DataLibraryTests {
         }
     }
 
+    @Test func filteringLociMakesAFileAndLeavesTheFirstAlone() async throws {
+        try await withLibrary { library, outside in
+            let session = try await library.importFile(at: ExampleSource.arapatPath(in: outside)).session
+            let reply = try await run("filter_loci", ["action": .string("keep"), "quantity": .string("MAF"),
+                "comparison": .string("greater_than"), "value": .number(0.4)], in: session)
+            #expect(reply.result.notes.contains { $0.contains("second most common") })
+            let made = try await library.makeFile(for: try #require(reply.dataset), from: session,
+                                                  request: StoredRequest(dataset: "d1", prompt: "filter")).file
+            let first = await session.file, kept = try #require(reply.dataset?.profile.names[.loci]?.count)
+            #expect(kept > 0 && kept < 8)
+            #expect(made.url != first && FileManager.default.fileExists(atPath: made.url.path))
+            try await session.close()
+            for (url, count) in [(made.url, kept), (try #require(try await library.files().first { $0.url != made.url }).url, 8)] {
+                let opened = try await library.connect(to: url), id = try #require(await opened.datasets.first).id
+                #expect(try await opened.service.dataset(id).profile.names[.loci]?.count == count)
+                try await opened.close()
+            }
+        }
+    }
+
     @Test func aSecondImportGetsItsOwnName() async throws {
         try await withLibrary { library, outside in
             let path = try write(Self.genotypes, "data.csv", in: outside)
@@ -369,9 +389,11 @@ struct DataLibraryTests {
         ])
         let map = ResultMap([.init("A", latitude: 1, longitude: -2, size: 3), .init("B", latitude: 4, longitude: 5)],
                             edges: [.init(from: "A", to: "B")], sizeName: "He", caption: "Places")
+        let network = ResultNetwork([.init("A", x: 1, y: -2, size: 3), .init("B", x: 4, y: 5)],
+                                    edges: [.init(from: "A", to: "B")], sizeName: "x", caption: "Nodes")
         var result = ResultDocument("Title", [
             .text("Words"), .table(table), .plot(ResultPlot(table, form: .histogram(bins: 7), xLabel: "x")),
-            .pairwise(scatter, caption: "Pairs"), .map(map),
+            .pairwise(scatter, caption: "Pairs"), .map(map), .network(network),
         ], methods: "How", findings: "What", notes: ["Note"])
         result.provenance = Provenance(dataset: "d1", capability: "amova", arguments: CapabilityArguments(
             values: ["n": .integer(3), "x": .number(2), "names": .list(["a"]), "on": .flag(true)], given: ["n"]))
@@ -379,7 +401,7 @@ struct DataLibraryTests {
         #expect(copy.tables == [table] && copy.provenance == result.provenance && copy.notes == ["Note"])
         #expect(copy.methods == "How" && copy.findings == "What")
         guard case .plot(let plot) = copy.blocks[2], case .pairwise(let pairs, "Pairs") = copy.blocks[3],
-              case .map(map) = copy.blocks[4] else {
+              case .map(map) = copy.blocks[4], case .network(network) = copy.blocks[5] else {
             Issue.record("blocks changed"); return
         }
         #expect(plot == ResultPlot(table, form: .histogram(bins: 7), xLabel: "x") && pairs == scatter)

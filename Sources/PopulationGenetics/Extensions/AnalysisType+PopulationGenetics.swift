@@ -18,6 +18,13 @@ import Matrix
 
 extension AnalysisType {
 
+    /// Outlier loci: loci whose differentiation among populations stands out from the rest.
+    public static let outlierLoci = AnalysisType("outlierLoci",
+                                                 displayName: "Outlier Loci",
+                                                 operands: [AnalysisOperand(role: "genotypes", kind: .genotypes),
+                                                            AnalysisOperand(role: "populations", kind: .partition)],
+                                                 usesIterations: true)
+
     /// Mating-system estimation: the posterior outcrossing rate (`t`) and
     /// inbreeding coefficient from maternal families, by MCMC.
     public static let outcrossing = AnalysisType("outcrossing",

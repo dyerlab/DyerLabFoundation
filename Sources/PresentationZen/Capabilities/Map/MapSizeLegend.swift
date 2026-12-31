@@ -18,20 +18,22 @@
 
 import SwiftUI
 
-/// The smallest and largest circles of a map with their numbers; nothing if the circles are all alike.
+/// The smallest and largest circles of a map or network with their numbers; nothing if the circles are all alike.
 struct MapSizeLegend: View {
-    /// The map.
-    let map: ResultMap
+    /// What the sizes show, or `nil` if they are all alike.
+    let name: String?
+    /// How big the circles are.
+    let scale: CircleScale
 
     var body: some View {
-        if let name = map.sizeName, let range = map.sizeRange {
+        if let name, let range = scale.range {
             HStack {
                 Text(name)
                 ForEach(range.lowerBound < range.upperBound ? [range.lowerBound, range.upperBound] : [range.lowerBound],
                         id: \.self) { size in
                     Circle()
                         .fill(.blue.opacity(0.6))
-                        .frame(width: map.diameter(for: size), height: map.diameter(for: size))
+                        .frame(width: scale.diameter(for: size), height: scale.diameter(for: size))
                     Text(size, format: .number.precision(.significantDigits(1...4)))
                 }
             }
@@ -44,7 +46,6 @@ struct MapSizeLegend: View {
 // MARK: - Previews
 
 #Preview {
-    MapSizeLegend(map: ResultMap([.init("A", latitude: 0, longitude: 0, size: 0.41),
-                                  .init("B", latitude: 1, longitude: 1, size: 0.72)], sizeName: "He"))
+    MapSizeLegend(name: "He", scale: CircleScale([0.2, 0.6]))
         .padding()
 }

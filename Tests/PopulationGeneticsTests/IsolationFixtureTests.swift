@@ -104,7 +104,7 @@ struct IsolationFixtureTests {
 
     // MARK: - gravity, along the deme axis
 
-    @Test(.disabled("MantelAnalysis is a stub")) func gravityIsolationByGraphDistanceMatchesR() throws {
+    @Test func gravityIsolationByGraphDistanceMatchesR() throws {
         let f = try fixture().gravity
         let dataset = try gravity()
         for (axis, expected) in [(f.axis, f.ibgd), (f.scrambled_axis, f.scrambled_ibgd)] {
@@ -118,7 +118,7 @@ struct IsolationFixtureTests {
         }
     }
 
-    @Test(.disabled("MantelAnalysis is a stub")) func gravityDirectionalIsolationByGraphDistanceMatchesR() throws {
+    @Test func gravityDirectionalIsolationByGraphDistanceMatchesR() throws {
         let f = try fixture().gravity
         let dataset = try gravity()
         let cases = [(f.axis, f.ibgd, f.dcgd), (f.scrambled_axis, f.scrambled_ibgd, f.scrambled_dcgd)]
@@ -139,7 +139,7 @@ struct IsolationFixtureTests {
 
     // MARK: - arapat, great-circle distance and latitude
 
-    @Test(.disabled("MantelAnalysis is a stub")) func arapatIsolationByGraphDistanceMatchesR() throws {
+    @Test func arapatIsolationByGraphDistanceMatchesR() throws {
         let f = try fixture().arapat
         let dataset = try DistanceFixtureData.completeArapat()
         let cgd = DistanceSpec(measure: .cgd, level: Self.population)
@@ -150,7 +150,7 @@ struct IsolationFixtureTests {
                                    seed: f.seed), dataset), f.ibgd_longitude)
     }
 
-    @Test(.disabled("MantelAnalysis is a stub")) func arapatDirectionalIsolationByGraphDistanceMatchesR() throws {
+    @Test func arapatDirectionalIsolationByGraphDistanceMatchesR() throws {
         let f = try fixture().arapat
         let dataset = try DistanceFixtureData.completeArapat()
         let dcgd = DistanceSpec(measure: .dcgd, level: Self.population)
@@ -204,7 +204,7 @@ struct IsolationFixtureTests {
         #expect(DistanceOptions(dataset: dataset).measures(at: Self.population).contains(.dcgd))
     }
 
-    @Test(.disabled("MantelAnalysis is a stub")) func aDirectionalSpecSurvivesItsJSON() throws {
+    @Test func aDirectionalSpecSurvivesItsJSON() throws {
         let f = try fixture().gravity
         let spec = IBDSpec(genetic: DistanceSpec(measure: .dcgd, level: Self.population),
                            axis: IBDSpec.Axis(source: .positions, name: "Deme", positions: f.axis), gamma: 1)
@@ -223,7 +223,7 @@ struct IsolationFixtureTests {
         #expect(!legacy.json.contains("gamma") && !legacy.json.contains("axis"))
     }
 
-    @Test(.disabled("MantelAnalysis is a stub")) func aSavedDirectionalAnalysisKeepsBothDirections() async throws {
+    @Test func aSavedDirectionalAnalysisKeepsBothDirections() async throws {
         let f = try fixture().gravity
         let spec = IBDSpec(genetic: DistanceSpec(measure: .dcgd, level: Self.population),
                            axis: IBDSpec.Axis(source: .positions, name: "Deme", positions: f.axis),

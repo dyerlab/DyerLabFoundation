@@ -79,7 +79,7 @@ struct AnalysisReportTests {
 
     // MARK: - Analyses
 
-    @Test(.disabled("MantelAnalysis is a stub")) func performMatchesRunAndReportsTheEstimates() throws {
+    @Test func performMatchesRunAndReportsTheEstimates() throws {
         var mantel = try #require(MantelAnalysis(response: response, predictor: predictor))
         mantel.responseLabel = "genetic distance"
         mantel.predictorLabel = "geographic distance"
@@ -99,7 +99,7 @@ struct AnalysisReportTests {
         #expect(run.report.results.hasPrefix("Genetic distance was positively associated with geographic distance"))
     }
 
-    @Test(.disabled("MantelAnalysis is a stub")) func aCustomTemplateIsFilledWithTheSameValues() throws {
+    @Test func aCustomTemplateIsFilledWithTheSameValues() throws {
         let mantel = try #require(MantelAnalysis(response: response, predictor: predictor))
         let template = AnalysisReportTemplate(methods: "{analysis}, {iterations} permutations",
                                               results: "r={r} {pValue} [{statistic}]")

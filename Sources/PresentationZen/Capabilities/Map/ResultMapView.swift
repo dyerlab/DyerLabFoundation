@@ -51,7 +51,7 @@ public struct ResultMapView: View {
             .frame(maxWidth: .infinity, minHeight: 480, maxHeight: 480)
             .clipShape(.rect(cornerRadius: 10))
             HStack {
-                MapSizeLegend(map: map)
+                MapSizeLegend(name: map.sizeName, scale: map.scale)
                 Spacer()
                 Picker("Background", selection: $background) {
                     ForEach(Background.allCases) { Text($0.rawValue).tag($0) }

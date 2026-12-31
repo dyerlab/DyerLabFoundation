@@ -23,8 +23,8 @@ public enum LayoutAlgorithm: String, CaseIterable, Identifiable, Sendable {
     case fruchtermanReingold
 
     /// Stress layout: springs between every pair, sized to their
-    /// shortest-path distance. Not implemented: ``KamadaKawaiSolver`` is a
-    /// stub that leaves the nodes around a circle.
+    /// shortest-path distance (``KamadaKawaiSolver``). Separate components
+    /// are laid out side by side.
     case kamadaKawai
 
     public var id: Self { self }
@@ -33,7 +33,7 @@ public enum LayoutAlgorithm: String, CaseIterable, Identifiable, Sendable {
     public var displayName: String {
         switch self {
         case .fruchtermanReingold: "Fruchterman–Reingold"
-        case .kamadaKawai: "Kamada–Kawai (not available)"
+        case .kamadaKawai: "Kamada–Kawai"
         }
     }
 }

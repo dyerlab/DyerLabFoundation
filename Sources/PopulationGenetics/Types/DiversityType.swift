@@ -36,6 +36,9 @@ public enum DiversityType: String, Sendable, Equatable, Hashable, CaseIterable, 
     /// Effective number of alleles: diversity accounting for allele frequency distribution (1/Σp²).
     case Ae = "Ae"
 
+    /// Minor allele frequency: that of the second most common allele.
+    case MAF = "MAF"
+
     // MARK: - Genotypic Diversity Metrics
 
     /// Observed heterozygosity: proportion of heterozygous genotypes.
@@ -82,6 +85,7 @@ public enum DiversityType: String, Sendable, Equatable, Hashable, CaseIterable, 
         case .A: "Allelic richness"
         case .A95: "Number of common alleles"
         case .Ae: "Effective number of alleles"
+        case .MAF: "Minor allele frequency"
         case .Ho: "Observed heterozygosity"
         case .Ht: "Total heterozygosity"
         case .He: "Expected heterozygosity"
@@ -101,11 +105,11 @@ public enum DiversityType: String, Sendable, Equatable, Hashable, CaseIterable, 
 
     /// Returns the measurement level for this diversity metric.
     ///
-    /// - Allelic metrics: A, A95, Ae
+    /// - Allelic metrics: A, A95, Ae, MAF
     /// - Genotypic metrics: All others (Ho, He, Ht, etc.)
     public var level: DiversityLevel {
         switch self {
-        case .A, .A95, .Ae:
+        case .A, .A95, .Ae, .MAF:
             return .Allelic
         default:
             return .Genotypic

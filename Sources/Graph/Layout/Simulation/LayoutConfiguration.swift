@@ -34,6 +34,7 @@ import AppKit
 /// ## Example
 /// ```swift
 /// var config = LayoutConfiguration()
+/// config.algorithm = .fruchtermanReingold  // The default is Kamada–Kawai
 /// config.k = 150.0  // Increase ideal spring length
 /// config.coolingFactor = 0.98  // Slower cooling for smoother convergence
 /// config.bounds = CGRect(x: 0, y: 0, width: 800, height: 600)
@@ -50,8 +51,10 @@ public struct LayoutConfiguration {
     /// ``LayoutOrchestrator/reset()``; use ``LayoutOrchestrator/setAlgorithm(_:)``
     /// to switch and restart in one call.
     ///
-    /// Default: `.fruchtermanReingold`
-    public var algorithm: LayoutAlgorithm = .fruchtermanReingold
+    /// Kamada–Kawai lays a graph out in two dimensions only. With ``mode2D`` off, choose `.fruchtermanReingold`.
+    ///
+    /// Default: `.kamadaKawai`
+    public var algorithm: LayoutAlgorithm = .kamadaKawai
 
     /// How edge weights become distances under `.kamadaKawai`.
     ///
@@ -63,14 +66,14 @@ public struct LayoutConfiguration {
     /// Default: `.flooredEdgeWeights(medianFraction: 0.25)`
     public var kamadaKawaiWeighting: KamadaKawaiWeighting = .flooredEdgeWeights()
 
-    /// Kamada–Kawai move budget per node: a run takes this many × n
-    /// single-node moves (n per animation frame, so this is also the frame
-    /// count). igraph's and gstudio's default is 50. Larger graphs, or ones with
-    /// several components, may need more to come to rest — the orchestrator's
-    /// ``LayoutOrchestrator/settleOutcome`` suggests a value when they do.
+    /// Kamada–Kawai move budget per node: a run takes at most this many × n
+    /// single-node moves (n per animation frame, so this is also the most frames),
+    /// and stops as soon as it comes to rest. gstudio's default of 50 is a little
+    /// short for some population graphs (arapat's 39 populations take 90). If a run
+    /// is cut off, the orchestrator's ``LayoutOrchestrator/settleOutcome`` suggests a value.
     ///
-    /// Default: 50
-    public var kamadaKawaiMovesPerNode: Int = 50
+    /// Default: 500
+    public var kamadaKawaiMovesPerNode: Int = 500
 
     // MARK: - Algorithm Parameters
 
@@ -124,8 +127,8 @@ public struct LayoutConfiguration {
     ///
     /// A backstop: layouts normally settle earlier, when motion falls below
     /// ``settleThreshold``. Counted from the last start, reset or resume, and
-    /// only enforced when ``autoSettle`` is on. Kamada–Kawai uses its own
-    /// 50·n-move budget instead.
+    /// only enforced when ``autoSettle`` is on. Kamada–Kawai uses
+    /// ``kamadaKawaiMovesPerNode`` instead.
     ///
     /// Default: 1000
     public var maxIterations: Int = 1000
@@ -294,9 +297,10 @@ public struct LayoutConfiguration {
         return LayoutConfiguration()
     }
 
-    /// Configuration preset optimized for small graphs (< 20 nodes).
+    /// Fruchterman–Reingold tuned for small graphs (< 20 nodes).
     public static var smallGraph: LayoutConfiguration {
         var config = LayoutConfiguration()
+        config.algorithm = .fruchtermanReingold
         config.k = 250.0  // Larger spacing
         config.initialTemperature = 600.0  // Higher starting temperature
         config.damping = 0.85  // More damping for stability
@@ -305,9 +309,10 @@ public struct LayoutConfiguration {
         return config
     }
 
-    /// Configuration preset optimized for large graphs (> 100 nodes).
+    /// Fruchterman–Reingold tuned for large graphs (> 100 nodes).
     public static var largeGraph: LayoutConfiguration {
         var config = LayoutConfiguration()
+        config.algorithm = .fruchtermanReingold
         config.k = 150.0  // Moderate spacing (was too tight)
         config.initialTemperature = 400.0  // Lower for faster convergence
         config.maxIterations = 2000  // Slower cooling settles later (lopho: ~830 steps)
@@ -316,7 +321,7 @@ public struct LayoutConfiguration {
         return config
     }
 
-    /// Configuration preset for graphs whose edge weights are real distances
+    /// Fruchterman–Reingold tuned for graphs whose edge weights are real distances
     /// (e.g. a population graph's genetic-distance-weighted edges), rather than
     /// generic unit weights.
     ///
@@ -342,6 +347,7 @@ public struct LayoutConfiguration {
     /// - Returns: A configuration tuned for distance-weighted edges.
     public static func distanceWeightedGraph(k: Double = 30.0) -> LayoutConfiguration {
         var config = LayoutConfiguration()
+        config.algorithm = .fruchtermanReingold
         config.k = k
         config.initialTemperature = 500.0
         config.coolingFactor = 0.998  // Slower cooling — gives the system time to resolve disagreements before freezing

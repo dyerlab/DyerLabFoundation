@@ -49,9 +49,9 @@ struct MantelAnalysisTests {
     private let line: [[Double]] = (0..<5).map { i in (0..<5).map { j in Double(abs(i - j)) } }
     private var squared: [[Double]] { line.map { $0.map { $0 * $0 } } }
 
-    // MARK: - vegan parity
+    // MARK: - Agreement with vegan's results
 
-    @Test(.disabled("MantelAnalysis is a stub"), arguments: ["pearson_n12", "spearman_n12", "pearson_n25"])
+    @Test(arguments: ["pearson_n12", "spearman_n12", "pearson_n25"])
     func matchesVeganPermutationByPermutation(_ name: String) throws {
         let fixture = try #require(try loadFixtures()[name])
         let method = try #require(CorrelationMethod(rawValue: fixture.method))
@@ -69,7 +69,7 @@ struct MantelAnalysisTests {
 
     // MARK: - Pairs
 
-    @Test(.disabled("MantelAnalysis is a stub")) func nonFiniteResponsePairsAreLeftOut() throws {
+    @Test func nonFiniteResponsePairsAreLeftOut() throws {
         var response = squared
         response[0][4] = .infinity
         response[4][0] = .infinity
@@ -83,13 +83,13 @@ struct MantelAnalysisTests {
         #expect(outcome.distribution == nil)
     }
 
-    @Test(.disabled("MantelAnalysis is a stub")) func spearmanIsOneForAMonotoneRelation() throws {
+    @Test func spearmanIsOneForAMonotoneRelation() throws {
         let analysis = try #require(MantelAnalysis(response: squared, predictor: line, method: .spearman))
         let outcome = try #require(analysis.run(options: AnalysisOptions(iterations: 0)))
         #expect(abs(outcome.r - 1) < 1e-12)
     }
 
-    @Test(.disabled("MantelAnalysis is a stub")) func sameSeedGivesTheSameNullDistribution() throws {
+    @Test func sameSeedGivesTheSameNullDistribution() throws {
         let analysis = try #require(MantelAnalysis(response: squared, predictor: line))
         let first = analysis.run(options: AnalysisOptions(iterations: 50, seed: 11))?.distribution
         let second = analysis.run(options: AnalysisOptions(iterations: 50, seed: 11))?.distribution
@@ -99,7 +99,7 @@ struct MantelAnalysisTests {
 
     // MARK: - Named matrices
 
-    @Test(.disabled("MantelAnalysis is a stub")) func namedMatricesAreMatchedByName() throws {
+    @Test func namedMatricesAreMatchedByName() throws {
         let names = ["a", "b", "c", "d", "e"]
         var response = DistanceMatrix<TestMeasure>(groupNames: names)
         var predictor = DistanceMatrix<TestMeasure>(groupNames: names.reversed())
@@ -121,7 +121,55 @@ struct MantelAnalysisTests {
         #expect(MantelAnalysis(response: response, predictor: predictor) == nil)
     }
 
+    // MARK: - Error rate
+
+    /// Distances of independent random points: P ≤ 0.05 should happen one time in twenty.
+    @Test(arguments: CorrelationMethod.allCases)
+    func falsePositiveRateIsNominal(_ method: CorrelationMethod) throws {
+        var rng = RMersenneTwister(seed: 20261231)
+        func distances() -> [[Double]] {
+            let points = (0..<12).map { _ in (rng.unifRand(), rng.unifRand()) }
+            return points.map { a in points.map { b in hypot(a.0 - b.0, a.1 - b.1) } }
+        }
+        let trials = 600
+        var rejected = 0
+        for trial in 0..<trials {
+            var response = distances()
+            // Some pairs missing, always in the same place.
+            for (i, j) in [(0, 1), (2, 5), (7, 9)] { response[i][j] = .infinity; response[j][i] = .infinity }
+            let analysis = try #require(MantelAnalysis(response: response, predictor: distances(), method: method))
+            let outcome = try #require(analysis.run(options: AnalysisOptions(iterations: 99, seed: UInt64(trial))))
+            if try #require(outcome.pValue) <= 0.05 { rejected += 1 }
+        }
+        // Four standard errors either side of 0.05.
+        #expect(abs(Double(rejected) / Double(trials) - 0.05) < 0.036)
+    }
+
+    /// Relabelling the ends of a line leaves its distances as they were, so 2 of the 120 orders tie with the observed.
+    @Test func permutationsThatChangeNothingAreTies() throws {
+        let outcome = try #require(MantelAnalysis(response: line, predictor: line)?
+            .run(options: AnalysisOptions(iterations: 4000, seed: 5)))
+        #expect(abs(try #require(outcome.pValue) - 2.0 / 120) < 0.009)
+    }
+
+    @Test func constantMatricesHaveNoCorrelation() throws {
+        let constant = (0..<5).map { i in (0..<5).map { $0 == i ? 0.0 : 0.3 } }
+        #expect(MantelAnalysis(response: line, predictor: constant)?.run(options: AnalysisOptions()) == nil)
+        #expect(MantelAnalysis(response: constant, predictor: line)?.run(options: AnalysisOptions()) == nil)
+    }
+
     // MARK: - Unusable input
+
+    /// A missing predictor could be moved onto any pair, even if its own pair isn't used.
+    @Test func thePredictorMustBeCompleteAndBothSymmetric() {
+        var response = squared, predictor = line
+        response[1][2] = .infinity; response[2][1] = .infinity
+        predictor[1][2] = .nan; predictor[2][1] = .nan
+        #expect(MantelAnalysis(response: response, predictor: predictor) == nil)
+        predictor = line
+        predictor[1][2] = 4
+        #expect(MantelAnalysis(response: squared, predictor: predictor) == nil)
+    }
 
     @Test func unusableMatricesGiveNil() {
         var badPredictor = line

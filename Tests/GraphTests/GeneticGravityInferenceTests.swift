@@ -183,7 +183,7 @@ func sourceSinkTestMatchesR(_ name: String) throws {
 
 // MARK: - ibgd
 
-@Test(.disabled("MantelAnalysis is a stub"), arguments: ["chain", "gravity"])
+@Test(arguments: ["chain", "gravity"])
 func isolationByGraphDistanceMatchesR(_ name: String) throws {
     let fixture = try #require(loadTests().ibgd[name])
     let graph = try loadGraph(fixture.graph)

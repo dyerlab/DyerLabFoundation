@@ -47,6 +47,9 @@ extension ResultDocument {
             case .map(let map):
                 guard map.places.count * 4 + map.edges.count * 2 > limit else { return block }
                 return .text("This map has too many places to save. Run the request again to see it.")
+            case .network(let network):
+                guard network.nodes.count * 4 + network.edges.count * 2 > limit else { return block }
+                return .text("This graph is too large to save. Run the request again to see it.")
             case .permutations(let null):
                 return null.values.count > limit ? .text(null.summary) : block
             case .pairwise(let scatter, _):

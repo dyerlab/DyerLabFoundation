@@ -154,19 +154,47 @@ travel between workstations, so they're repeated here.
   app doesn't know is refused. "Fst ~ He" and
   other differentiation against diversity aren't done. Options left out that mean
   "none" aren't listed on the card.
-- **REDO from first principles (user, 2026-12-31): outlier loci, Kamada–Kawai and the Mantel test.** Each was written
-  after reading another program's source, so each is now a stub marked `REDO`. Write them again from the published
-  algorithms and this package's tools. Don't read the original programs, or the old versions in the git history.
-  `RMersenneTwister` and `RandomizeGraph` stay: they keep results in parity with R and gstudio.
-  - `KamadaKawaiSolver` leaves nodes on a circle; its label says it isn't available. pgraph opens graphs with it.
-  - `MantelAnalysis.run` returns `nil`, and so do `IsolationByDistanceAnalysis`, `IsolationByGraphDistanceAnalysis` and
-    `IBDAnalysis`. `mantel_test`, `genetic_isolation` and `isolation_by_graph_distance` are out of the catalog and on
-    `UnavailableAnalysis.standard`. Tests that need it are disabled with "MantelAnalysis is a stub". What this file says
-    elsewhere about these three describes what was there, and the fixtures from R remain as comparisons.
-- **Outlier loci: removed (user, 2026-12-31).** All of the analysis, its tests, help and q-values were deleted, because
-  FDIST2's, LOSITAN's and OutFLANK's source and the R package qvalue had been read while it was written. `OutlierCapability`
-  is a stub that refuses; the catalog doesn't list it, and `UnavailableAnalysis.standard` does. Don't restore the old code.
-  Series, `lower` and `upper` columns draw kinds of points and limits in `NamedPointPlot`.
+- **Rewritten from first principles (2026-12-31): outlier loci, Kamada–Kawai and the Mantel test.** The user removed
+  the first versions because other programs' source had been read while writing them. These were derived from the
+  published algorithms and checked by simulation. Don't read the original programs, or the old versions in the git
+  history. `RMersenneTwister` and `RandomizeGraph` were kept: they keep results in parity with R and gstudio.
+  - `MantelAnalysis` needs square, symmetric matrices and a complete predictor. It gives vegan's stored permutations and
+    the same P. Its false positive rate is 0.05 for independent data but about 0.13 when both variables are spatially
+    autocorrelated, so `mantel_test`'s result carries a note.
+  - `KamadaKawaiSolver` moves one node at a time by Newton steps that always lower the energy. There is no velocity, so
+    nothing drifts, and each component is solved alone, then set side by side (user: they must not flow apart).
+  - `graph_plot` (block `network`, `ResultNetworkView`) draws a graph in its own space with it, with `size` as in
+    `graph_map`; `ComponentPacking` turns the separate parts and packs them into the page. On a graph, "plot" or "show" means `graph_plot`, and "map" means `graph_map`.
+  - It is the default 2-D layout (user, 2026-12-31: much better than Fruchterman–Reingold), with up to 500 moves per
+    node, stopping at rest. The presets `smallGraph`, `largeGraph` and `distanceWeightedGraph` tune forces, so they choose
+    Fruchterman–Reingold.
+  - The spectral randomization (`MoranSpectralRandomization`) and BORICE stay as they are (user).
+- **Outlier loci (2026-12-31):** `OutlierAnalysis` (`Algorithms/Outliers/`) has two methods, both run by default, and its
+  results are always worded as **suggestions** (user: neither is definitive). Biallelic loci only.
+  - `chi_square` (OutFLANK's idea): a chi-square fitted by truncated maximum likelihood to the middle 90% of Fst; upper tail
+    only; 100 loci or more. `island_model` (FDIST's idea): loci drawn from Wright's stationary beta distribution at the
+    estimated Fst, with the data's sample sizes, compared at like He; 10 loci or more.
+  - Measured on forward-simulated neutral loci (10 populations of 30, 1,770 loci): at 0.01, 0.011 and 0.010 among islands,
+    but 0.028 and 0.054 in a stepping stone, where 1.7 and 25.7 neutral loci a scan are called at FDR 0.05. Fitted degrees
+    of freedom under 0.75 of (populations − 1) add a warning.
+  - Defaults, confirmed by the user, each an option: 5 adults per population (`minimum_adults`), 90% of populations
+    (`populations_genotyped`), He ≥ 0.1 (`minimum_he`). Also 5% trimmed, 0.75 and 200,000 simulated loci (Claude's). P for
+    low Fst is only counted, so with thousands of loci it needs more simulations.
+- **Compute what is asked, explain it in a note, and never filter for the user** (user, 2026-12-31). What looks like a
+  bad value may be the point: loci with θ = 1 can map a suture zone. The aim is a comprehensive set of tools to filter and
+  partition data. A note says why a value is as it is and gives the words that would leave it out.
+- **Filtering loci (user, 2026-12-31):** `filter_loci` keeps or removes loci by any per-locus diversity statistic, `theta`,
+  `phi_st`, `gst`, `gst_prime` or `dest`, including `between`. A filter always makes a new dataset in its own file. "Filter"
+  keeps, as in R, and "filter out" or "remove" removes (Claude's reading).
+- **MAF is the second most common allele's frequency** (user, 2026-12-31), with a note when a locus has more than two
+  (`minorAlleleNote`). The user prefers Ae as the filter, but people default to MAF, so the help gives equivalents for two
+  alleles: MAF 0.01, 0.05, 0.1 = Ae 1.020, 1.105, 1.220. Rarefaction leaves MAF out, and gstudio has none.
+- **θ of 1 and 0.5 (user, 2026-12-31):** `LocusExtremes` gives `genetic_structure` by locus two notes. θ, Φ_ST or Gst of 1
+  is a fixed difference ("filter loci where theta < 1"). θ near 0.5 (0.49–0.56) is noted when 3 or more loci owe it to a
+  population with under 5 genotypes: a lone heterozygote gives 1 / (2 − Σ(n/N)²) ("filter populations where N > 4").
+- **P while permuting** is on a log scale in `NullDistributionView` (user's suggestion, 2026-12-31).
+- **Named point plots:**
+  `series`, `lower` and `upper` columns draw kinds of points and limits in `NamedPointPlot`.
 - **Cards (user, 2026-12-31):** `FoldingCard` has a shaded title band with the analysis's symbol, so people learn it, and
   clicking the symbol folds the card. “Collapse all”,
   “expand help” and the like (`FoldCommand`) and the View menu (⌥⌘← and ⌥⌘→) do it too; they aren't kept in the thread, nor is what is folded saved.
@@ -191,6 +219,8 @@ travel between workstations, so they're repeated here.
   first 20 rows of a table over 25 and copies them all (user, 2026-12-30). `locus_summary` describes the kinds of loci.
   Say **contig**, not chromosome, in names and text (user, 2026-12-30); "chromosome", "scaffold" and "linkage group"
   are still understood when typed or as a column heading.
+- **pgraph and the point-and-click GeneticStudio may be retired** (user, 2026-12-31, not decided): the chat app may make
+  them unnecessary. Other apps that link to this package are to be dealt with later.
 - **The iPad version is paused** (user, 2026-12-30): don't build or check it until they say so.
 - **Matrices schema v2 (2026-11-08):** the `matrices` table gained a nullable `spec` TEXT column (app-defined JSON,
   like a figure's `spec`); v1 files read with no spec and migrate in place when opened read-write — the first
@@ -203,7 +233,7 @@ travel between workstations, so they're repeated here.
   `euclidean`, `phi_st`, `cgd`, `dcgd` (directed; 2026-11-21, see below) among strata (`GeneticDistances`). Unlike gstudio (zero-fills missing genotypes),
   each locus uses only units genotyped there, so the R parity fixtures use arapat's complete-data individuals.
   Isolation by distance (`IBDSpec`/`IBDAnalysis`/`IBDResult`, 2026-11-08): genetic vs great-circle among the same
-  units, `MantelAnalysis` (vegan port; `run(options:observing:)` streams permutations), Rousset via
+  units, `MantelAnalysis` (`run(options:observing:)` streams permutations), Rousset via
   `IsolationByDistanceAnalysis`; saved as ONE figure (user's choice): form `scatter`, generator `ibd_analysis`, spec =
   `IBDSpec` JSON with inputs *and* `result` (r, p, slope, intercept, r2, pairs; axes and dcGD added 2026-11-21); the page shows `IBDDisplay` (scatter
   + table from `resultsTable`). Format in `FigureStorage.md`. The `matrices`
@@ -302,8 +332,8 @@ Everything is committed and pushed: DyerlabFoundation `main`, DyerLabMCP `main`,
 `main` is still the document app). The user works on two machines with the same `~/Coding` layout. `git log` has the
 history, so don't record here what is or isn't committed.
 
-`swift test list` counts test functions: Matrix 231, Graph 124, PresentationZen 166, PopulationGenetics 616,
-DyerlabService 70, DyerlabCore 17, Documentation 7, umbrella 1. The app has 126 and DyerLabMCP 12. PopulationGenetics
+`swift test list` counts test functions: Matrix 237, Graph 133, PresentationZen 171, PopulationGenetics 631,
+DyerlabService 71, DyerlabCore 17, Documentation 7, umbrella 1. The app has 127 and DyerLabMCP 12. PopulationGenetics
 takes about 70 s; run the targets side by side with `--skip-build --filter`.
 
 **Next: move the log out of this file into Obsidian** (user, 2026-12-30; to be done on the laptop). This file keeps the
@@ -421,12 +451,10 @@ Sources/
                                     within a repeated eigenvalue. gravity_field()/plotting are R-only so far
                                     (GravityFieldPlan.md); the surface is GravitySurface.
                      Layout/{Camera,Core,Simulation}/
-                             Core/KamadaKawai.swift ← a STUB, to redo (see Working conventions). It was (LayoutAlgorithm.kamadaKawai,
+                             Core/KamadaKawai.swift ← rewritten 2026-12-31 (LayoutAlgorithm.kamadaKawai,
                              selectable alongside Fruchterman–Reingold; gstudio's layout = "kk" is the default
-                             weighting). Exact R parity for the first 100 moves; on graphs still moving at 50·n
-                             moves, igraph's C FMA rounding sends it down a different but equally good path, so
-                             arapat is tested functionally (energy + per-component Procrustes). Fixtures:
-                             Tests/GraphTests/Fixtures/generate_layout_fixtures.R.
+                             weighting). It reaches R's energy or close to it on the fixtures
+                             (Tests/GraphTests/KamadaKawaiTests.swift), not R's coordinates.
                      Views/  ← GraphLayoutView (composition root), GraphCanvasView, GraphControlPanel,
                                GraphInspectorPanel, GraphLayoutOptions, MapView, NodeInspectorForm
                                Reality/  ← RealityGraphView, RealityGraphEntityBuilder, RealityGraphOptions
@@ -512,7 +540,7 @@ Analyses share one interface, defined in `Sources/Matrix/Analysis/`, because eve
     `CorrelatedPaternityAnalysis`, `IsolationByDistanceAnalysis`
   - Graph: `IsolationByGraphDistanceAnalysis`, `DirectionalIsolationByGraphDistanceAnalysis`. The legacy
     `IsolationByGraphDistance(...)`/`DirectionalIsolationByGraphDistance(...)` functions now delegate to these.
-- `MantelAnalysis` is a STUB, to redo (see Working conventions). It was a port of vegan's `mantel()`: it permuted the *predictor* (vegan's first argument) using
+- `MantelAnalysis` (rewritten 2026-12-31) permutes the *predictor* (vegan's first argument) using
   `RMersenneTwister`, so it matches vegan permutation by permutation for n ≥ 8 (smaller n is fully enumerated by
   vegan). It skips pairs whose response isn't finite (`Inf` cGD between disconnected nodes). Fixtures:
   `Tests/MatrixTests/Fixtures/generate_mantel_fixtures.R`.

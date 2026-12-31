@@ -54,6 +54,41 @@ extension HelpTopic {
                     + "large there however different the populations are."),
             Passage("What it assumes", "The populations were chosen before looking at the genotypes, individuals were "
                     + "sampled at random within them, and the loci are codominant and independent of one another."),
+            Passage("When θ is 1 at some loci", "They have fixed differences: no population has more than one allele, and they "
+                    + "don’t all have the same one. A map of them can show where populations have been separated. Otherwise "
+                    + "they say little, and “filter loci where theta < 1” makes a dataset without them."),
+            Passage("When θ is 0.5 at many loci", "It usually comes from small samples. If one adult is genotyped in a "
+                    + "population and it is the only heterozygote, θ is 0.5 with many populations and 0.56 with five. "
+                    + "“Filter populations where N > 4” makes a dataset without the small samples."),
+        ],
+        "outlier_loci": [
+            Passage("What it finds", "Suggestions. A locus under selection for different alleles in different places, or "
+                    + "close to one, has a higher Fst than the rest. So can a neutral locus, by chance or because of "
+                    + "the populations’ history. Look for other evidence before calling it selection."),
+            Passage("The two methods", "The chi-square method learns how much neutral loci vary from the loci themselves, "
+                    + "leaving out the highest and lowest 5%. It needs at least 100 loci and finds only high Fst. The "
+                    + "island model simulates neutral loci with the same Fst and sample sizes. It works with fewer loci "
+                    + "and finds low Fst too, but takes every pair of populations to be equally related. With thousands "
+                    + "of loci, finding low Fst takes more simulations, such as 2,000,000."),
+            Passage("When populations are related unequally", "Populations along a coast, or from two regions, make "
+                    + "neutral loci vary more than the island model expects, so it suggests too many. In simulated "
+                    + "populations that exchange migrants only with their neighbors, it suggested about 26 of 1,770 "
+                    + "neutral loci, and the chi-square method about 2. A note says when the data look like this."),
+            Passage("Which loci are tested", "Those with two alleles, an expected heterozygosity of at least 0.1, and 5 or "
+                    + "more adults genotyped in at least 90% of the populations. Each limit can be changed, as in “find "
+                    + "outlier loci with 75% of populations genotyped”."),
+            Passage("The Fst it uses", "It is the variance in allele frequency among populations over p(1 − p), not corrected "
+                    + "for sample size, so it is higher than θ. It is for comparing loci with one another."),
+        ],
+        "filter_loci": [
+            Passage("Keep or remove", "“Filter loci by MAF > 0.05” keeps the loci that meet the condition, as in R. “Remove "
+                    + "loci where theta is between 0.499 and 0.501” takes them out."),
+            Passage("MAF or Ae", "MAF is the usual filter, and with two alleles Ae says the same: a MAF of 0.01 is an Ae of "
+                    + "1.020, 0.05 is 1.105 and 0.1 is 1.220. With more alleles, MAF looks only at the second most common, "
+                    + "and Ae at all of them, so Ae is the better filter there."),
+            Passage("What it makes", "A new notebook in a file of its own. The one you started from doesn’t change."),
+            Passage("Filtering before looking for outliers", "Removing loci by θ removes the evidence that outliers are "
+                    + "found from, so filter by MAF or sample size for that instead."),
         ],
     ]
 
@@ -62,6 +97,8 @@ extension HelpTopic {
         "genetic_diversity": ["Plot Fis ~ Ho", "Plot Fis ~ Ho by population",
                               "Plot the distribution of Fis across populations"],
         "genetic_structure": ["Estimate theta", "Plot the density of G'st", "Phi_ST by locus"],
+        "outlier_loci": ["Outlier loci with OutFLANK", "Outlier loci by position"],
+        "filter_loci": ["Remove loci where theta is between 0.499 and 0.501", "Filter loci by Ae > 1.105", "Plot MAF by locus"],
     ]
 }
 

@@ -73,7 +73,7 @@ struct DiversityFixtureTests {
     }
 
     private func check(_ expected: LocusValues, _ frequencies: AlleleFrequencies, _ context: String) {
-        for type in DiversityType.frequencyStatistics {
+        for type in DiversityType.frequencyStatistics where type != .MAF {  // gstudio has no MAF
             let swift = type.value(of: frequencies)
             if let r = expected.value(type) {
                 #expect(swift.map { abs($0 - r) < 1e-12 } == true, "\(context) \(expected.locus) \(type)")

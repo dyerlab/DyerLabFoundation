@@ -225,8 +225,6 @@ public class LayoutOrchestrator {
 
     /// Switches layout algorithm and restarts the layout from scratch.
     ///
-    /// Kamada–Kawai isn't implemented, and only puts the nodes around a circle.
-    ///
     /// - Parameter algorithm: The algorithm to switch to; selecting the current one does nothing.
     public func setAlgorithm(_ algorithm: LayoutAlgorithm) {
         guard algorithm != config.algorithm else { return }
@@ -324,7 +322,7 @@ public class LayoutOrchestrator {
     }
 
     /// Advances Kamada–Kawai by one frame's worth of moves (one per node, so a
-    /// default 50·n-move run animates over about 50 frames).
+    /// run that rests after 50·n moves animates over 50 frames).
     private func stepKamadaKawai() {
         guard kamadaKawai != nil else { return }
 
@@ -359,8 +357,8 @@ public class LayoutOrchestrator {
         motionTrend.record(motion)
         iteration += 1
 
-        // Kamada–Kawai always runs its full budget; the motion
-        // in the final frame says whether it had come to rest.
+        // Kamada–Kawai stops at rest or when its moves run out; the motion
+        // in the final frame says which.
         if config.autoSettle, !isSettled, kamadaKawai?.isFinished == true {
             settle(motion < config.settleThreshold ? .atRest : outcome(finalMotion: motion))
         }

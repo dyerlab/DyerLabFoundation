@@ -35,7 +35,7 @@ about graphs, charts, or genetics.
 
 - ``Analysis`` / ``AnalysisOutcome`` — the common interface for every analysis: a `Sendable` value holding its validated operands, run with ``AnalysisOptions`` (iterations and seed) to give an outcome that reports its statistic, comparison distribution, interval and p-value the same way across techniques.
 - ``AnalysisType`` — an open catalogue of techniques, each listing its ``AnalysisOperand``s by role and ``AnalysisOperandKind``. Matrix defines `mantel`, `amova` and `rarefaction`; other modules add their own.
-- ``MantelAnalysis`` / ``MantelOutcome`` — a stub, to be written again from the published test. It checks its input, Pearson or Spearman (``CorrelationMethod``), but its `run` returns `nil`, as do the isolation-by-distance analyses built on it. Named ``PairwiseMatrix`` operands are matched by group name.
+- ``MantelAnalysis`` / ``MantelOutcome`` — the permutation test of association between two distance matrices, with Pearson or Spearman correlation (``CorrelationMethod``). Pairs with a non-finite response are left out. Named ``PairwiseMatrix`` operands are matched by group name.
 - ``RarefactionAnalysis`` / ``RarefactionOutcome`` — rarefaction of any statistic over subsamples of a fixed size.
 - ``PairwiseScatter`` / ``PairwiseSeries`` / ``PairwisePoint`` / ``RegressionLine`` — plot-ready pairwise points with fitted lines, produced by any ``PairwiseScatterRepresentable`` outcome (Mantel and the isolation-by-distance family) and drawn by PresentationZen's `PairwiseScatterPlot`.
 - ``VarianceDecompositionAnalysis`` / ``VarianceDecompositionOutcome`` — ``DistanceVarianceDecomposition`` as an analysis (AMOVA, single-locus θ, 2Gener's Φ_FT differ only in the distances and tag).

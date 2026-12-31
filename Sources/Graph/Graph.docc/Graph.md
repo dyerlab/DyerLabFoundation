@@ -36,7 +36,7 @@ Ports of gstudio's genetic-gravity core (≥ 1.15), one sign convention througho
 - ``SourceSinkScores(graph:gamma:x:weights:)`` — each population's gravity, source-sink balance and least-squares source-sink score `S`, with the degree diagnostics to report alongside any directional analysis (`source_sink_scores()`).
 - ``DirectionalConditionalGeneticDistanceGraph(graph:gamma:)`` / ``DirectionalConditionalGeneticDistance(graph:gamma:)`` — each edge's conditional genetic distance split into directed shares, as a directed graph or all-pairs directed distance matrix (`dcgd()`; directional conditional genetic distance, dcGD, from Dyer RJ, Genetic Gravity: Extracting Directional Gene Flow from Population Graphs, *Molecular Ecology*, in review).
 - ``SourceSinkTest(graph:x:gamma:permutations:null:interior:edgeMargin:returnNull:weights:seed:)`` — Spearman `r(S, x)` between source-sink scores and a covariate, against a Moran spectral randomization null on the graph (default), a permutation of `S`, or a supplied adjacency (`source_sink_test()`).
-- ``IsolationByGraphDistance(graph:separation:permutations:seed:)`` — cGD against separation with a Mantel permutation test (`ibgd(mode = "cGD")`). Returns `nil` until Matrix's `MantelAnalysis` is written again.
+- ``IsolationByGraphDistance(graph:separation:permutations:seed:)`` — cGD against separation with a Mantel permutation test (`ibgd(mode = "cGD")`).
 - ``DirectionalIsolationByGraphDistance(graph:separation:gamma:)`` — does directed dcGD with forward/reverse slopes fit better than cGD? Reports `ΔR²` and the slope ratio; no p-value (`ibgd(mode = "dcGD")`).
 - ``IsolationByGraphDistanceAnalysis`` / ``DirectionalIsolationByGraphDistanceAnalysis`` — the same two tests as `Matrix` `Analysis` conformers (the functions above delegate to them), whose outcomes also carry each pair's points and fitted lines (forward and reverse for dcGD) for plotting. A node with no finite separation to any other is left out of the fits, though paths between the others still pass through it, so a stratum with no known position can stay in the graph.
 
@@ -50,10 +50,10 @@ Ports of gstudio's genetic-gravity core (≥ 1.15), one sign convention througho
 
 ### Layout
 
-- ``LayoutAlgorithm`` — Fruchterman–Reingold (force-directed) or Kamada–Kawai (a stub), selected via
+- ``LayoutAlgorithm`` — Kamada–Kawai (springs between every pair a path joins; the default) or Fruchterman–Reingold (force-directed), selected via
   ``LayoutConfiguration/algorithm`` or switched live with ``LayoutOrchestrator/setAlgorithm(_:)``.
-- ``KamadaKawaiSolver`` / ``KamadaKawaiWeighting`` — a stub, to be written again from the published algorithm. It leaves the
-  nodes around a circle. ``KamadaKawaiError`` is for non-positive edge lengths.
+- ``KamadaKawaiSolver`` / ``KamadaKawaiWeighting`` — the Kamada–Kawai layout, one node at a time, with each component
+  laid out beside the others. ``KamadaKawaiError`` is for non-positive edge lengths.
 - ``LayoutConfiguration`` — selects the algorithm and configures the force-directed simulation.
 - ``LayoutOrchestrator`` / ``LayoutState`` — drives the simulation loop and holds its running state.
 - ``SettleDetector`` — detects when a layout has stopped visibly moving (largest per-node move per frame below

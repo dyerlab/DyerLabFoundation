@@ -27,9 +27,24 @@ extension HelpTopic {
                 Passage("Reading it", "It runs from 1, when there is one allele, to the number of alleles, when all "
                         + "are equally common. Rare alleles add little to it, so it depends less on sample size than "
                         + "the number of alleles does."),
+                Passage("As a filter", "It does what a MAF filter does, using every allele: with two alleles, a MAF of 0.05 "
+                        + "is an Ae of 1.105."),
                 Passage("Not to be confused", "Ae isn’t Ne, the effective population size."),
             ],
             examples: ["Estimate Ae", "Ae by population", "Plot Ae against latitude"]),
+        HelpTopic(
+            id: "statistic.MAF", title: "MAF, the minor allele frequency",
+            synonyms: ["MAF", "minor allele frequency", "minor allele"],
+            summary: "The frequency of the second most common allele at a locus, from all adults.",
+            passages: [
+                Passage("Reading it", "It runs from 0, when there is one allele, to 0.5. A rare allele says little about "
+                        + "populations, and one adult can decide what it says, so loci with a MAF under 0.05 or 0.01 are "
+                        + "often left out first."),
+                Passage("Ae instead", "With two alleles, Ae = 1 / (MAF² + (1 − MAF)²), so a MAF of 0.01 is an Ae of 1.020, "
+                        + "0.05 is 1.105 and 0.1 is 1.220. With more alleles, MAF ignores all but two of them and Ae uses "
+                        + "them all, so filter by Ae."),
+            ],
+            examples: ["Plot MAF by locus", "Filter loci by MAF > 0.05", "MAF ~ Ae"], related: ["statistic.Ae"]),
         HelpTopic(
             id: "statistic.phi_st", title: "Φ_ST", synonyms: ["Φ_ST", "PhiST", "Phi", "Phi_ST"],
             summary: "The share of all the genetic variance that is among populations, from an analysis of molecular "

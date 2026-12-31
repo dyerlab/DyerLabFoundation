@@ -36,6 +36,9 @@ public extension ResultDocument {
                     .filter { !$0.isEmpty }.joined(separator: " "))
             case .map(let map):
                 parts.append("*Map:* \(map.places.count) places. \(map.caption)")
+            case .network(let network):
+                parts.append("*Plot:* a graph of \(network.nodes.count) nodes and \(network.edges.count) edges. "
+                             + network.caption)
             case .permutations(let null): parts.append("*Plot:* the null distribution. \(null.summary)")
             case .pairwise(let scatter, let caption):
                 let summary = "*Plot:* \(scatter.yLabel) against \(scatter.xLabel), \(scatter.points.count) pairs."
@@ -62,6 +65,9 @@ public extension ResultDocument {
             case .map(let map):
                 return .object(["x_label": .string("longitude"), "y_label": .string("latitude"),
                                 "data": map.table.json(limit: rowLimit)])
+            case .network(let network):
+                return .object(["x_label": .string("layout x"), "y_label": .string("layout y"),
+                                "data": network.table.json(limit: rowLimit)])
             case .permutations(let null):
                 let values = ResultTable([FigureColumn(name: "permuted", values: .numbers(null.values))],
                                          caption: null.summary)
@@ -96,9 +102,11 @@ public extension ResultDocument {
             case .map(let map):
                 return VStack(alignment: .leading) {
                     PlainMap(map: map)
-                    MapSizeLegend(map: map)
+                    MapSizeLegend(name: map.sizeName, scale: map.scale)
                 }
                 .pngData(format)
+            case .network(let network):
+                return ResultNetworkView(network, isPicture: true).padding(8).pngData(format)
             case .pairwise(let scatter, _): return PairwiseScatterPlot(scatter).pngData(format)
             case .permutations(let null):
                 return NullDistributionView(null).padding().pngData(format)

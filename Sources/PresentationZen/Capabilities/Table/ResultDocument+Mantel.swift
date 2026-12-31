@@ -33,6 +33,10 @@ extension ResultDocument {
         var analysis = analysis
         analysis.responseLabel = "response distance"
         analysis.predictorLabel = "predictor distance"
+        analysis.notes = count == 0 ? [] : [
+            AnalysisNote(.assumption, "The test assumes the units are exchangeable. If both matrices come from variables "
+                         + "that are each spatially autocorrelated, such as two climate variables, P is too small."),
+        ]
         guard let outcome = analysis.run(options: options, observing: { done, _ in
             context.shouldContinue(done, of: count)
         }), !outcome.r.isNaN else { throw RequestProblem("The correlation is undefined: one matrix is constant.") }

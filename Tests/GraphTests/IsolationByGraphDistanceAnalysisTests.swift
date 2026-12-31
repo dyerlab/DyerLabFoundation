@@ -31,7 +31,7 @@ struct IsolationByGraphDistanceAnalysisTests {
         })
     }
 
-    @Test(.disabled("MantelAnalysis is a stub")) func cgdScatterHasOnePointPerConnectedPair() throws {
+    @Test func cgdScatterHasOnePointPerConnectedPair() throws {
         let graph = Graph.lophoGraph
         let analysis = try #require(IsolationByGraphDistanceAnalysis(graph: graph,
                                                                      separation: .positions(latitudes(graph))))
@@ -72,7 +72,7 @@ struct IsolationByGraphDistanceAnalysisTests {
 
     // MARK: - Reports
 
-    @Test(.disabled("MantelAnalysis is a stub")) func reportsNameTheDistancesAndFillEveryPlaceholder() throws {
+    @Test func reportsNameTheDistancesAndFillEveryPlaceholder() throws {
         let graph = Graph.lophoGraph
         let separation = GraphSeparation.positions(latitudes(graph))
         let cgd = try #require(IsolationByGraphDistanceAnalysis(graph: graph, separation: separation,

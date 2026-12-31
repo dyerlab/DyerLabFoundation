@@ -118,6 +118,12 @@ extension ResultDocument.Block: Codable {
             self = ResultMap(try table(), edges: zip(from, to).map { ResultMap.Edge(from: $0, to: $1) },
                              sizeName: try container.decodeIfPresent(String.self, forKey: .size)).map(Self.map)
                 ?? .text("This map has no coordinates.")
+        case "network":
+            let from = try container.decodeIfPresent([String].self, forKey: .from) ?? []
+            let to = try container.decodeIfPresent([String].self, forKey: .to) ?? []
+            self = ResultNetwork(try table(), edges: zip(from, to).map { ResultNetwork.Edge(from: $0, to: $1) },
+                                 sizeName: try container.decodeIfPresent(String.self, forKey: .size)).map(Self.network)
+                ?? .text("This graph’s nodes have no positions.")
         case "permutations":
             guard case .numbers(let values) = try container.decode(FigureColumn.self, forKey: .values).values else {
                 throw DecodingError.dataCorruptedError(forKey: .values, in: container,
@@ -160,6 +166,13 @@ extension ResultDocument.Block: Codable {
             try container.encodeIfPresent(map.sizeName, forKey: .size)
             try container.encode(map.edges.map(\.from), forKey: .from)
             try container.encode(map.edges.map(\.to), forKey: .to)
+        case .network(let network):
+            try container.encode("network", forKey: .type)
+            try container.encode(network.caption, forKey: .caption)
+            try container.encode(network.table.columns, forKey: .columns)
+            try container.encodeIfPresent(network.sizeName, forKey: .size)
+            try container.encode(network.edges.map(\.from), forKey: .from)
+            try container.encode(network.edges.map(\.to), forKey: .to)
         case .permutations(let null):
             try container.encode("permutations", forKey: .type)
             try container.encode(null.statisticLabel, forKey: .statistic)

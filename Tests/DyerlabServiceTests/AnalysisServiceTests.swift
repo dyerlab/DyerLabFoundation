@@ -239,7 +239,7 @@ struct AnalysisServiceTests {
         #expect(await service.datasets.map(\.id) == ["d1", "d3"])
     }
 
-    @Test(.disabled("MantelAnalysis is a stub")) func distanceMatricesFeedTheMantelTest() async throws {
+    @Test func distanceMatricesFeedTheMantelTest() async throws {
         let service = AnalysisService()
         _ = try await service.open(example: .arapat)
         let genetic = try #require(try await service.run("genetic_distance", on: "d1",
