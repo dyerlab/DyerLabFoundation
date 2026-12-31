@@ -47,21 +47,25 @@ travel between workstations, so they're repeated here.
   from a different subset of loci, so each graph needs its own list of SNP reference names, and a table rather than
   JSON lists at that scale. Expected shape: shared nodes, a `graphs` table, and `graph_schema_version` 2, with
   existing files migrating so their edges become graph 1. All apps keep using `ProjectStore`'s schemes.
-- **Middle layer, built 2026-12-30** (uncommitted; design and open items in `DyerlabServiceDesign.md`). An analysis
+- **Middle layer, built 2026-12-30** (design and open items in `DyerlabServiceDesign.md`). An analysis
   describes itself with `Capability` (`PresentationZen/Capabilities/`; the genetic ones in
   `PopulationGenetics/Capabilities/`), `DyerlabService`'s `CapabilityCatalog.standard` lists it, and `AnalysisService`
   checks and runs requests. `~/Coding/DyerLabMCP` (its own package, MCP Swift SDK) turns every capability into an MCP
   tool. The user's requirements: it must be a valid MCP server for any model, and **GeneticStudio is a shell on the
   service** (its chat workspace, on branch `develop`, since 2026-12-30; the document app on `main` isn't).
   - To add an analysis: conform to `Capability`, add it to the catalog, and give `EveryCapabilityTests` its options.
-  - The descriptions are what a model reads. After changing one, run `DyerLabMCP/Evaluation/score.py local:default` (a model
-    served by Rapid-MLX, which the user runs instead of Ollama; Haiku costs the user money, so
-    not without asking; user, 2026-12-30): turning the
-    user's words into the right settings is the part that matters most.
+  - The descriptions are what a model reads, and turning the user's words into the right settings is the part that
+    matters most. After changing one, score it: `python3 Evaluation/score.py local:default` in `DyerLabMCP`, against a
+    model the user is serving with Rapid-MLX (their choice over Ollama). **Don't score with Haiku or any paid model
+    without asking** (user, 2026-12-30). Haiku got 58–61 of 66; no local model is scored yet (`qwen3.5-9b-4bit` is
+    first, then smaller ones). `DyerLabMCP/README.md` "Choose a model" holds the results table.
+  - A small model misreports what it is given, so don't send it half of anything: plots with more than 50 values go
+    without them, and `--text-only` leaves out pictures (Rapid-MLX's chat passes them to the model as raw data).
+    P-values under 0.001 are written "P < 0.001" (`AnalysisReport.pValue`).
   - The MCP server only reads, only in `--allow` folders, and refuses projects whose `local_only` metadata is `"true"`.
   - `BetweennessCentrality` counts one arbitrary path when several tie, so it can change between runs; capabilities use
     `GraphSnapshot.normalizedBetweenness()` (matches igraph) instead.
-- **Data library (2026-12-30, uncommitted):** `DyerlabService/Library/` (`DataLibrary`, `DataSession`) and the `.requests`
+- **Data library (2026-12-30):** `DyerlabService/Library/` (`DataLibrary`, `DataSession`) and the `.requests`
   component (`datasets`, `dataset_columns`, `requests`, `request_results`; format in `RequestStorage.md`, a public format
   R reads, so a schema change updates it and `requests_schema_version`). Files are `.dyerlab`. iCloud ignores SQLite
   locks, so sessions work on a copy outside the folder and replace the file on disconnect; never open a library file for
@@ -83,7 +87,7 @@ travel between workstations, so they're repeated here.
     with several datasets inside still open.
   - The user is considering a `graphset` kind: many edge sets on one node set, for congruence across them (the
     chromosome walk). It would extend the `columns` parts with a graph column on `edges`.
-- **Maps and diversity without a partition (2026-12-30, uncommitted):** `ResultDocument.Block.map(ResultMap)`
+- **Maps and diversity without a partition (2026-12-30):** `ResultDocument.Block.map(ResultMap)`
   (`PresentationZen/Capabilities/Map/`; format in `RequestStorage.md`) comes from `population_map` (genotypes) and
   `graph_map`, with `size` naming what the circles show. `ResultMapView` fetches Apple's tiles for Standard and
   Satellite; its Plain background (`PlainMap`, also used for pictures) uses no network. `genetic_diversity` defaults to
@@ -93,7 +97,7 @@ travel between workstations, so they're repeated here.
   for a category with one value each (`N ~ population`, one locus, or "mean Ae"), and violins (`PlotForm.violins`,
   `ViolinPlot`; boxes over 40 groups) for a category with a value per locus: population, any grouping, contig
   (`LocusSpread`). "Across contigs" with a position gives a panel for each.
-- **Loci as a whole (2026-12-30, uncommitted):** `LocusValues` shows any per-locus statistic as a density, a summary or
+- **Loci as a whole (2026-12-30):** `LocusValues` shows any per-locus statistic as a density, a summary or
   along contigs (`PlotForm.positions`, `PositionPlot`); `genetic_diversity` (`by: none`/`position`) and
   `differentiation_by_locus` (`output: density`/`position`) use it. Positions are `Locus.contig`/`location`, usually
   from decorating with a loci CSV; 0 means unknown. Over `LocusValues.tableLimit` (20) loci, per-locus results (also
@@ -129,7 +133,7 @@ travel between workstations, so they're repeated here.
 
 ## gstudio 1.17.0 parity pass (2026-12-30)
 
-Uncommitted. Decisions confirmed with the user: remove the asymmetry tests, and port every new analysis below.
+Decisions confirmed with the user: remove the asymmetry tests, and port every new analysis below.
 - **Removed, following R:** `AsymmetryBandwidthTest`, `AsymmetryNetworkTest`, `AsymmetrySignificance`,
   `AsymmetryPermutationTest`, `AsymmetryCI`. `GraphAsymmetries` is internal. `PopulationGraphConditionalDistanceMatrix`
   is gone; use the graph's `weightedDistanceMatrix()`.
@@ -151,7 +155,7 @@ Uncommitted. Decisions confirmed with the user: remove the asymmetry tests, and 
 
 ## dcGD and `genetic_isolation()` parity (2026-11-21)
 
-Uncommitted. gstudio 1.15.7 (`af79c0c`) renamed partitioned conditional genetic distance (pGD) to **directional
+gstudio 1.15.7 (`af79c0c`) renamed partitioned conditional genetic distance (pGD) to **directional
 conditional genetic distance (dcGD)**, the Genetic Gravity manuscript's name; cite it as "Dyer, in review" (Dyer RJ,
 Genetic Gravity: Extracting Directional Gene Flow from Population Graphs, *Molecular Ecology*, in review). Decisions
 confirmed with the user:
@@ -182,16 +186,16 @@ confirmed with the user:
 
 ## gstudio 1.15.5 parity pass (2026-11-16)
 
-Uncommitted. Divergences that remain, with what would close each, are in `~/Coding/gstudio/SWIFT_PARITY.md`
+Divergences that remain, with what would close each, are in `~/Coding/gstudio/SWIFT_PARITY.md`
 (excluded from the R build). Decisions confirmed with the user:
 - **Gst, G′st and Dest follow mmod/hierfstat:** the multilocus value applies the formula to the mean Hs and Ht.
-  gstudio's working tree matches per locus and with `multilocus = "average"`, but its default is still `"harmonic"`.
+  gstudio matches per locus and with `multilocus = "average"`, now its default.
 - **PhiFT reconstructs a missing mother** (gstudio's `.infer_maternal`, `MaternalInference`; used when the
   likelihood ratio is ≥ 20). The genotype carries `Genotype.isEstimated`, and each reconstruction is an
   `AnalysisNote`.
 - **Rarefaction among strata is without replacement:** `StrataRarefactionAnalysis` ports `rarefaction.test()` draw
-  for draw. `distributionTable(for:locus:)` holds the per-stratum distributions; a per-stratum distribution
-  `PlotForm` is still to design.
+  for draw. `distributionTable(for:locus:)` holds the per-stratum distributions, not yet drawn
+  as violins.
 - Also added: Sh, Pex, Dm and Fis; `HardyWeinbergAnalysis` (`hwe.test`); `GravityCongruenceAnalysis` (it merges
   near-ties in S before ranking, unlike gstudio); `CongruenceTopology` keeps both graphs' attributes; and
   `TransitionProbability` (including `freqs =`). Each has an R fixture.
@@ -199,33 +203,22 @@ Uncommitted. Divergences that remain, with what would close each, are in `~/Codi
   at their stratum's mean.
 - Pedigree tools and Bruvo distance are deferred.
 
-**Next steps (queued by the user, 2026-11-16):**
-1. Design a per-stratum distribution `PlotForm` (violin, box or ridgeline: the user's choice) for the rarefaction
-   distributions.
+**Next steps (queued by the user, 2026-11-16; checked 2026-12-30):**
+1. Draw the rarefaction distributions by stratum. `PlotForm.violins` now exists; what's left is a table for it and
+   the user's agreement on the form.
 2. Choose one PhiFT rule for both packages in each of the four situations in `SWIFT_PARITY.md` §6.
-3. Make the gstudio fixes in `SWIFT_PARITY.md` §1–5. The first is defaulting to `multilocus = "average"`.
+3. Make the gstudio fixes left in `SWIFT_PARITY.md`: §4, §5 and §7 (§1–3 were resolved in 1.17.0).
 4. mmod's `Gst_Hedrick()` is G″st, not G′st. Correct any docs or tests that compare `Gst_prime()` with it.
 
-## Current state and next steps (handoff, 2026-11-04)
+## Current state and next steps (2026-12-30)
 
-**Everything since commit `fb7b8b9` is uncommitted.** That covers four pieces of work:
-- the GeoTIFF reader and `Raster` (2026-11-03);
-- the `.rasters` ProjectStore component;
-- `RasterMapView`, the Baja elevation demo tab and `RasterOpacitySlider`;
-- native UTM/Albers projections and the RSP work (2026-11-04).
+Everything is committed and pushed: DyerlabFoundation `main`, DyerLabMCP `main`, GeneticStudio `develop` (the chat app;
+`main` is still the document app). The user works on two machines with the same `~/Coding` layout. `git log` has the
+history, so don't record here what is or isn't committed.
 
-`git status` lists all of it. The full suite passed, with 866 tests:
-
-| Target | Tests |
-|---|---|
-| DyerlabFoundation | 101 |
-| Matrix | 398 |
-| Graph | 221 |
-| PresentationZen | 129 |
-| (one-test bundle) | 1 |
-| PopulationGenetics | 16 |
-
-Matrix built for the iOS and visionOS simulators, and DocC had 0 diagnostics.
+`swift test list` counts test functions: Matrix 230, Graph 137, PresentationZen 166, PopulationGenetics 609,
+DyerlabService 44, DyerlabCore 17, Documentation 7, umbrella 1. The app has 97 and DyerLabMCP 10. PopulationGenetics
+takes about 70 s; run the targets side by side with `--skip-build --filter`.
 
 **Environment notes for a new machine**
 - R fixture scripts need `terra`, `jsonlite` and, for `generate_rsp_fixtures.R`, `gdistance` (1.6.5 was used).
