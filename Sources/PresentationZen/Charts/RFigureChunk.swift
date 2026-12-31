@@ -82,8 +82,16 @@ public struct RFigureChunk: Equatable, Sendable {
             }
         case .scatter, .positions:
             guard let xColumn = table.column(for: .x) else { return nil }
+            // Named points are colored by kind, as they are in the app.
+            let kind = table.column(for: .label) == nil ? nil : table.column(for: .series)
             mapping = "\(RLiteral.name(xColumn)), \(y)"
-            layers = [form == .positions ? "geom_point( size = 0.8, alpha = 0.5 )" : "geom_point()"]
+            layers = [DataColumnRole.lower, .upper].compactMap { table.column(for: $0) }.map {
+                "geom_line( aes( y = \(RLiteral.name($0)) ), linetype = \"dashed\", colour = \"grey50\" )"
+            }
+            let point = kind.map { "aes( colour = \(RLiteral.name($0)) )" }
+            let size = form == .positions ? "size = 0.8, alpha = 0.5" : nil
+            let options = [point, size].compactMap(\.self).joined(separator: ", ")
+            layers.append(options.isEmpty ? "geom_point()" : "geom_point( \(options) )")
         case .violins:
             guard let xColumn = table.column(for: .x) else { return nil }
             let x = RLiteral.name(xColumn)

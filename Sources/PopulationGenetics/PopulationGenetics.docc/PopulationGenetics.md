@@ -39,7 +39,7 @@ logic lives.
 - ``CorrelatedPaternity`` — Ritland's moment estimator for correlated paternity (`r_p`) and the effective number of pollen donors (`1/r_p`), via `GenotypeMatrix.correlatedPaternity(design:)` and `GenotypeMatrix.correlatedPaternityPerFamily(design:)`.
 - ``AMOVAAnalysis`` / ``DiversityRarefactionAnalysis`` / ``OutcrossingAnalysis`` / ``CorrelatedPaternityAnalysis`` — these techniques as `Matrix` `Analysis` conformers, adding `AnalysisType.outcrossing` and `.correlatedPaternity`. ``Outcrossing/Result`` and ``CorrelatedPaternity`` conform to `AnalysisOutcome`; diversity rarefaction returns `Matrix`'s `RarefactionOutcome`; ``WeirCockerhamAnalysis`` estimates Weir & Cockerham's θ (tag `.weirCockerhamTheta`), which is not a single-locus AMOVA.
 - ``TwoGenerAnalysis`` / ``TwoGenerOutcome`` — two-generation analysis of pollen pool structure (Smouse et al. 2001): paternal gametes recovered from mother–offspring pairs, ambiguous ones weighted by study-wide pollen-pool frequencies (``PollenPoolFrequencyMethod``: expectation–maximization by default, or the original paternal average), missing genotypes imputed from those frequencies and incompatible offspring dropped, then AMOVA among mothers for Φ_FT. Every such decision is recorded as an `AnalysisNote`, and the report gives the effective number of pollen donors, 1 / (2 Φ_FT).
-- ``IsolationByDistanceAnalysis`` / ``IsolationByDistanceOutcome`` — Rousset's isolation by distance: pairwise `F / (1 − F)` (Φ_ST or single-locus θ from `PairwisePhiST`) against separation (e.g. `pairwiseGreatCircleDistance`), optionally log-transformed, with a Mantel test and plot-ready points.
+- ``IsolationByDistanceAnalysis`` / ``IsolationByDistanceOutcome`` — Rousset's isolation by distance: pairwise `F / (1 − F)` (Φ_ST or single-locus θ from `PairwisePhiST`) against separation (e.g. `pairwiseGreatCircleDistance`), optionally log-transformed, with a Mantel test and plot-ready points. It gives no outcome until Matrix's `MantelAnalysis`, now a stub, is written again.
 
 - ``HardyWeinbergAnalysis`` — Hardy–Weinberg tests per locus and stratum: exact by default, or chi-square with a
   continuity correction (``HardyWeinbergMethod``; `hwe.test()`).
@@ -93,6 +93,10 @@ logic lives.
   or ``StructureLocusRow``s with a `Multilocus` row and a `P_` column per tested statistic.
 - ``StructureControls`` — the options under the table. PresentationZen's `TabularOutputView` draws the table.
 
+### Outlier loci
+
+- ``OutlierCapability`` — a stub that holds the place of a test for outlier loci. It does no analysis.
+
 ### Distance matrices
 
 - ``DistanceSpec`` — what a pairwise distance matrix holds: its ``DistanceSpec/Measure`` (great-circle in km, or a
@@ -106,7 +110,7 @@ logic lives.
   directed (``DistanceResult/directed``, read from row to column). Computed when needed, never stored.
 - ``IBDSpec`` / ``IBDAnalysis`` / ``IBDResult`` — gstudio's `genetic_isolation()`: a genetic matrix against
   great-circle distance, another genetic matrix, or the difference along an ``IBDSpec/Axis`` (latitude, longitude or
-  given positions), among the same units by a Mantel test (vegan's permutations), with Rousset's Φ_ST / (1 − Φ_ST) and
+  given positions), among the same units by a Mantel test (a stub for now, so there is no result), with Rousset's Φ_ST / (1 − Φ_ST) and
   ln distance as options. cGD against geographic separation is isolation by graph distance (`mode = "IBGD"`), and dcGD
   is directional isolation by graph distance (`mode = "dcGD"`): the Mantel test of cGD, then dcGD regressed on
   separation with forward and reverse slopes, whose ΔR² says whether direction improves the fit, the axis giving

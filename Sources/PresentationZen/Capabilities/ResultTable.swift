@@ -60,7 +60,7 @@ public struct ResultTable: Equatable, Sendable {
     /// - Returns: The shorter table.
     public func rows(_ range: Range<Int>) -> ResultTable {
         let range = range.clamped(to: 0..<rowCount)
-        return ResultTable(columns.map { column in
+        var table = ResultTable(columns.map { column in
             var column = column
             column.values = switch column.values {
             case .numbers(let values): .numbers(Array(values[range]))
@@ -69,6 +69,8 @@ public struct ResultTable: Equatable, Sendable {
             }
             return column
         }, caption: caption)
+        table.hasMixedUnits = hasMixedUnits
+        return table
     }
 
     /// The table as Markdown.

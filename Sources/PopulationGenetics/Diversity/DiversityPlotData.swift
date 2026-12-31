@@ -151,7 +151,7 @@ public struct DiversityPlotData: Equatable, Sendable {
                     content = .categories(present.map { Category(name: $0.group.name, value: $0.value) })
                 case .scatter:
                     let located = present.map { row in
-                        (row: row, x: calculator.predictorValue(spec.predictor, for: row.group))
+                        (row: row, x: calculator.predictorValue(spec.predictor, for: row.group, locus: spec.locus))
                     }
                     omitted += located.filter { $0.x == nil }.map(\.row.group.name)
                     content = .points(located.compactMap { item in

@@ -29,6 +29,31 @@ struct ResamplingTests {
 
     private let testTag = AnalysisTag("test.resampling")
 
+    // MARK: - concurrentPermutations
+
+    @Test func concurrentPermutationsAreTheSerialOnes() {
+        let labels = Array(0..<50)
+        let statistic: @Sendable ([Int]) -> Double = {
+            $0.enumerated().reduce(0) { $0 + Double($1.offset * $1.element) }
+        }
+        let serial = Resampling.permutationTest(labels: labels, iterations: 1_000, seed: 4, tag: testTag,
+                                                statistic: statistic)
+        var values: [Double] = []
+        Resampling.concurrentPermutations(labels: labels, iterations: 1_000, seed: 4, observing: { done, value in
+            values.append(value)
+            return done == values.count
+        }, statistic: statistic)
+        #expect(values == serial.values)
+
+        // One that is stopped has the first of them.
+        values = []
+        Resampling.concurrentPermutations(labels: labels, iterations: 1_000, seed: 4, observing: { done, value in
+            values.append(value)
+            return done < 23
+        }, statistic: statistic)
+        #expect(values == Array(serial.values.prefix(23)))
+    }
+
     // MARK: - permutationTest
 
     @Test func permutationTestObservedIsUnshuffledStatistic() async throws {

@@ -23,7 +23,7 @@ public enum LinearRegressionCapability: Capability {
     public static let description = CapabilityDescription(
         id: "linear_regression", title: "Linear regression",
         summary: "Fits one numeric column on one or more others by least squares.",
-        isNotFor: "Distance matrices, whose values aren’t independent: use mantel_test.",
+        isNotFor: "Distance matrices, whose values aren’t independent.",
         synonyms: ["linear model", "least squares", "multiple regression"],
         example: "Regress He on latitude and longitude",
         accepts: .table, requirements: [DataRequirement(2, .numericColumns), DataRequirement(3, .rows)],

@@ -189,7 +189,7 @@ public class LayoutOrchestrator {
     ///
     /// Fruchterman–Reingold keeps its temperature and step count, so the result
     /// is the same as one uninterrupted run; Kamada–Kawai takes the remaining
-    /// moves, matching `layout_with_kk(maxiter = budget × n)`.
+    /// moves.
     ///
     /// - Parameter budget: The new iteration budget.
     public func continueRun(toBudget budget: Int) {
@@ -225,8 +225,7 @@ public class LayoutOrchestrator {
 
     /// Switches layout algorithm and restarts the layout from scratch.
     ///
-    /// Kamada–Kawai restarts from igraph's circle, so the result matches R's
-    /// `layout_with_kk()` for the same graph and weighting.
+    /// Kamada–Kawai isn't implemented, and only puts the nodes around a circle.
     ///
     /// - Parameter algorithm: The algorithm to switch to; selecting the current one does nothing.
     public func setAlgorithm(_ algorithm: LayoutAlgorithm) {
@@ -294,7 +293,7 @@ public class LayoutOrchestrator {
 
     // MARK: - Kamada–Kawai
 
-    /// Builds the solver from igraph's circle start and sizes it to world units.
+    /// Builds the solver from its circle start and sizes it to world units.
     private func startKamadaKawai() {
         let solver: KamadaKawaiSolver
         do {
@@ -360,7 +359,7 @@ public class LayoutOrchestrator {
         motionTrend.record(motion)
         iteration += 1
 
-        // Kamada–Kawai always runs its full budget, as igraph does; the motion
+        // Kamada–Kawai always runs its full budget; the motion
         // in the final frame says whether it had come to rest.
         if config.autoSettle, !isSettled, kamadaKawai?.isFinished == true {
             settle(motion < config.settleThreshold ? .atRest : outcome(finalMotion: motion))

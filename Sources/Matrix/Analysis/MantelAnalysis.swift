@@ -10,144 +10,89 @@
 //  MantelAnalysis.swift
 //  Matrix
 //
-//  A port of vegan's `mantel()`. The predictor's rows and columns are
-//  permuted together, as vegan permutes its first argument, with draws from
-//  `RMersenneTwister`: `MantelAnalysis(response: y, predictor: x)` run with
-//  seed `s` reproduces `set.seed(s); mantel(x, y)` permutation by
-//  permutation, for `n ≥ 8` units (below that, vegan enumerates every
-//  permutation instead of sampling).
+//  REDO FROM FIRST PRINCIPLES. This is a stub: it tests nothing.
 //
-//  Pairs whose response is not finite are left out, so a conditional genetic
-//  distance matrix with `Inf` between disconnected populations can be used
-//  directly; this is how gstudio's `ibgd(mode = "cgd")` restricts its test.
+//  The code that was here followed vegan's source, so it was removed. Write it again from the published test
+//  (Mantel 1967, Cancer Research 27: 209–220) and this package's own tools, drawing permutations with
+//  `RMersenneTwister` so that results can match gstudio's. Don't read or copy vegan's source, or the version of this
+//  file in the git history. Check it by simulation: its false positive rate should be the nominal one.
 //
-//  Created by Rodney Dyer on 2026.11.02.
+//  Created by Rodney Dyer on 2026.12.31.
 //  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
 //
 
-/// A Mantel test between two square matrices over the same units
-/// (``AnalysisType/mantel``).
+/// The place of a Mantel test of two distance matrices, which isn't implemented.
 ///
-/// The statistic is the correlation between the matrices' entries over the
-/// unit pairs `i < j`; both matrices are taken to be symmetric. Its
-/// significance is the one-sided proportion of permutations, plus one, whose
-/// correlation is at least the observed value.
+/// It checks and holds its input, but ``run(options:)`` returns `nil`. So do the analyses built on it: isolation by
+/// distance and by graph distance.
 public struct MantelAnalysis: Analysis {
-
-    /// ``AnalysisType/mantel``.
+    /// Always ``AnalysisType/mantel``.
     public static let analysisType: AnalysisType = .mantel
 
-    /// The response matrix, e.g. genetic distance.
+    /// The response distances, by row.
     public let response: [[Double]]
-
-    /// The predictor matrix, e.g. spatial separation; this one is permuted.
+    /// The predictor distances, by row.
     public let predictor: [[Double]]
-
-    /// The units' names, in matrix order.
+    /// The units' names.
     public let names: [String]
-
     /// The correlation coefficient.
     public let method: CorrelationMethod
-
-    /// The label for the outcome.
+    /// The outcome's label.
     public let tag: AnalysisTag
-
-    /// What the response matrix holds, for the report (e.g. "genetic distance").
+    /// What the response is called in a report.
     public var responseLabel = "the response distances"
-
-    /// What the predictor matrix holds, for the report (e.g. "geographic distance").
+    /// What the predictor is called in a report.
     public var predictorLabel = "the predictor distances"
-
-    /// What the units are, plural, for the report (e.g. "populations").
+    /// What the units are called in a report.
     public var unitLabel = "units"
+    /// The number of pairs of units whose response is finite.
+    public let pairCount: Int
 
-    /// The pairs `(i, j)`, `i < j`, with a finite response.
-    private let pairs: [(Int, Int)]
-
-    /// The number of pairs the test uses (pairs with a finite response).
-    public var pairCount: Int { pairs.count }
-
-    /// Creates the analysis.
+    /// Creates the test.
     ///
     /// - Parameters:
-    ///   - response: An `n × n` matrix; pairs with a non-finite value are left out.
-    ///   - predictor: An `n × n` matrix in the same unit order, finite off the diagonal.
-    ///   - names: The units' names, in matrix order, or `nil` (default) to
-    ///     number them from `1`.
+    ///   - response: The response distances, a square matrix. Pairs that aren't finite are to be left out.
+    ///   - predictor: The predictor distances among the same units, in the same order.
+    ///   - names: The units' names (default `nil`, their numbers from 1).
     ///   - method: The correlation coefficient (default `.pearson`).
     ///   - tag: The outcome's label (default `AnalysisType.mantel.tag`).
-    /// - Returns: `nil` if the matrices are not square and the same size, the
-    ///   predictor has a non-finite off-diagonal entry, `names` is the wrong
-    ///   length, or fewer than three pairs have a finite response.
+    /// - Returns: `nil` if the matrices aren't square and of one size, there isn't a name for each unit, fewer than
+    ///   three pairs have a finite response, or one of those pairs has no finite predictor.
     public init?(response: [[Double]],
                  predictor: [[Double]],
                  names: [String]? = nil,
                  method: CorrelationMethod = .pearson,
                  tag: AnalysisTag = AnalysisType.mantel.tag) {
-        let n = response.count
-        guard predictor.count == n, names.map({ $0.count == n }) ?? true,
-              response.allSatisfy({ $0.count == n }),
-              predictor.allSatisfy({ $0.count == n }) else { return nil }
-
-        var pairs: [(Int, Int)] = []
-        for j in 0..<n {
-            for i in 0..<j {
-                guard predictor[i][j].isFinite, predictor[j][i].isFinite else { return nil }
-                if response[i][j].isFinite { pairs.append((i, j)) }
+        let count = response.count
+        guard predictor.count == count, (response + predictor).allSatisfy({ $0.count == count }),
+              names == nil || names?.count == count else { return nil }
+        var pairs = 0
+        for row in 0..<count {
+            for column in 0..<count where column != row && response[row][column].isFinite {
+                guard predictor[row][column].isFinite else { return nil }
+                if column < row { pairs += 1 }
             }
         }
-        guard pairs.count >= 3 else { return nil }
-
+        guard pairs >= 3 else { return nil }
         self.response = response
         self.predictor = predictor
-        self.names = names ?? (1...n).map(String.init)        // n ≥ 3 here
+        self.names = names ?? (0..<count).map { String($0 + 1) }
         self.method = method
         self.tag = tag
-        self.pairs = pairs
+        pairCount = pairs
     }
 
-    /// Correlates the matrices and, if `options.iterations > 0`, tests the
-    /// correlation by permuting the predictor's units.
+    /// Tests nothing yet.
     ///
-    /// - Parameter options: Permutation count and seed (R's `set.seed()` value).
-    /// - Returns: The statistic and its null distribution; never `nil`.
-    public func run(options: AnalysisOptions) -> MantelOutcome? {
-        run(options: options) { _, _ in true }
-    }
+    /// - Parameter options: The permutations and seed, which aren't used.
+    /// - Returns: `nil`.
+    public func run(options: AnalysisOptions) -> MantelOutcome? { nil }
 
-    /// Correlates the matrices and tests the correlation, reporting each permuted value as it is drawn.
-    ///
-    /// The permutations are the same as ``run(options:)`` draws for the same seed.
+    /// Tests nothing yet.
     ///
     /// - Parameters:
-    ///   - options: Permutation count and seed (R's `set.seed()` value).
-    ///   - observing: Called after each permutation with the number done and the permuted correlation; return
-    ///     `false` to stop, which finishes the test with the permutations drawn so far.
-    /// - Returns: The statistic and its null distribution (of fewer values than asked if `observing` stopped the
-    ///   test).
-    public func run(options: AnalysisOptions, observing: (_ done: Int, _ value: Double) -> Bool) -> MantelOutcome? {
-        let y = pairs.map { response[$0.0][$0.1] }
-        let x = pairs.map { predictor[$0.0][$0.1] }
-        let observed = method.correlation(x, y)
-
-        var distribution: NullDistributionResult?
-        if options.iterations > 0 {
-            var rng = RMersenneTwister(seed: Int(truncatingIfNeeded: options.seed))
-            var values: [Double] = []
-            values.reserveCapacity(options.iterations)
-            for done in 1...options.iterations {
-                let order = rng.sampleIndicesNoReplacement(n: response.count)     // R: sample.int(n)
-                let value = method.correlation(pairs.map { predictor[order[$0.0]][order[$0.1]] }, y)
-                values.append(value)
-                guard observing(done, value) else { break }
-            }
-            distribution = NullDistributionResult(analysisType: tag, observed: observed,
-                                                  values: values, seed: options.seed)
-        }
-        let points = zip(pairs, zip(x, y)).map { pair, value in
-            PairwisePoint(from: names[pair.0], to: names[pair.1], x: value.0, y: value.1)
-        }
-        return MantelOutcome(tag: tag, method: method, r: observed, points: points,
-                             line: RegressionLine(leastSquaresOf: y, on: x), distribution: distribution)
-    }
+    ///   - options: The permutations and seed, which aren't used.
+    ///   - observing: To be called after each permutation. It isn't called yet.
+    /// - Returns: `nil`.
+    public func run(options: AnalysisOptions, observing: (_ done: Int, _ value: Double) -> Bool) -> MantelOutcome? { nil }
 }

@@ -20,6 +20,8 @@ import Charts
 import SwiftUI
 
 /// A point for each row at its position along a line, such as a contig, with the positions in bases, kb or Mb.
+///
+/// If names are bound to `label`, pointing at a point gives its name and values.
 public struct PositionPlot: View {
     /// The values: a quantitative `x`, the position in bases, and a quantitative `y`.
     public var table: DataTable
@@ -52,14 +54,24 @@ public struct PositionPlot: View {
     public var body: some View {
         let rows = table.plotRows.filter { $0.xDouble.isFinite && $0.y.isFinite }
         let first = rows.map(\.xDouble).min() ?? 0, last = rows.map(\.xDouble).max() ?? 0
-        let unit = Self.unit(for: last), margin = max((last - first) * 0.01, 1)
+        let unit = Self.unit(for: last), margin = max((last - first) * 0.01, 1), kinds = PointKinds(rows)
+        VStack(alignment: .leading, spacing: 8) {
+            kinds.legend
+            chart(rows, kinds, unit: unit, domain: first - margin ... last + margin)
+        }
+    }
+
+    private func chart(_ rows: [PlotRow], _ kinds: PointKinds, unit: (name: String, bases: Double),
+                       domain: ClosedRange<Double>) -> some View {
         Chart {
             // One mark for all the points keeps thousands of loci quick to draw.
-            PointPlot(rows, x: .value("Position", \.xDouble), y: .value("Value", \.y))
-                .symbolSize(rows.count > 1000 ? 8 : rows.count > 200 ? 16 : 36)
-                .foregroundStyle(.blue.opacity(rows.count > 200 ? 0.5 : 0.8))
+            ForEach(kinds.groups, id: \.name) { group in
+                PointPlot(group.rows, x: .value("Position", \.xDouble), y: .value("Value", \.y))
+                    .symbolSize(group.rows.count > 1000 ? 8 : group.rows.count > 200 ? 16 : 36)
+                    .foregroundStyle(group.color.opacity(group.rows.count > 200 ? 0.5 : 0.8))
+            }
         }
-        .chartXScale(domain: first - margin ... last + margin)
+        .chartXScale(domain: domain)
         .chartXAxis {
             AxisMarks { value in
                 AxisGridLine()
@@ -70,6 +82,7 @@ public struct PositionPlot: View {
             Text("\(xLabel) (\(unit.name))").font(.headline)
         }
         .chartYAxisLabel(position: .trailing, alignment: .center) { Text(yLabel).font(.title3) }
+        .chartOverlay { PointInspector(rows: rows, xLabel: "Position", yLabel: yLabel, proxy: $0) }
     }
 }
 

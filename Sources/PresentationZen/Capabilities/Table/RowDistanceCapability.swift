@@ -22,8 +22,7 @@ public enum RowDistanceCapability: Capability {
     /// What it is, what it needs and its options.
     public static let description = CapabilityDescription(
         id: "row_distances", title: "Row distances",
-        summary: "Euclidean distances between the rows of a table, as a new distance-matrix dataset that mantel_test "
-            + "can use.",
+        summary: "Euclidean distances between the rows of a table, as a new distance-matrix dataset.",
         isNotFor: "Genetic or geographic distances between populations: use genetic_distance.",
         synonyms: ["distance matrix", "environmental distance", "dissimilarity"],
         example: "Make a distance matrix from the climate columns",

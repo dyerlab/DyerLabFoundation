@@ -14,6 +14,8 @@
 //  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
 //
 
+import Matrix
+
 /// What a capability may need besides its dataset and options.
 public struct CapabilityContext: Sendable {
     /// The dataset's name.
@@ -21,18 +23,59 @@ public struct CapabilityContext: Sendable {
     /// Other datasets the request names, by option.
     public let others: [String: any CapabilityDataset]
     private let progress: @Sendable (Double) -> Void
+    private let updates: @Sendable (CapabilityUpdate) -> Void
+    private let stop: StopSignal?
+
+    /// How often a test's permuted values are handed over.
+    private static let interval = Duration.milliseconds(100)
 
     /// Creates a context.
     ///
     /// - Parameters:
     ///   - datasetName: The dataset's name.
     ///   - others: Other datasets the request names, by option (default none).
+    ///   - stop: Asks a permutation test to finish with the permutations it has drawn (default never).
     ///   - progress: Told the share done, from 0 to 1 (default ignored).
-    public init(datasetName: String, others: [String: any CapabilityDataset] = [:],
-                progress: @escaping @Sendable (Double) -> Void = { _ in }) {
+    ///   - updates: Given what there is to show before the end (default ignored).
+    public init(datasetName: String, others: [String: any CapabilityDataset] = [:], stop: StopSignal? = nil,
+                progress: @escaping @Sendable (Double) -> Void = { _ in },
+                updates: @escaping @Sendable (CapabilityUpdate) -> Void = { _ in }) {
         self.datasetName = datasetName
         self.others = others
+        self.stop = stop
         self.progress = progress
+        self.updates = updates
+    }
+
+    /// Shows estimates while they are tested.
+    ///
+    /// - Parameters:
+    ///   - result: The estimates.
+    ///   - test: The test that is starting.
+    public func show(_ result: ResultDocument, testing test: PermutationNull) {
+        updates(.estimated(result, test: test))
+    }
+
+    /// What to call after each permutation of a test whose estimates were shown. It reports progress and hands over
+    /// the values a few times a second.
+    ///
+    /// - Parameter total: The permutations in all.
+    /// - Returns: A function of the number done and the permuted statistic. It gives `false` once the request is
+    ///   cancelled, or asked to finish with the permutations it has.
+    public func observer(of total: Int) -> (_ done: Int, _ value: Double) -> Bool {
+        let clock = ContinuousClock()
+        var batch: [Double] = [], last: ContinuousClock.Instant?
+        return { done, value in
+            batch.append(value)
+            let goesOn = !Task.isCancelled && stop?.isStopped != true
+            if done == total || !goesOn || last.map({ clock.now - $0 >= Self.interval }) ?? true {
+                updates(.permuted(batch))
+                progress(total > 0 ? Double(done) / Double(total) : 0)
+                batch.removeAll(keepingCapacity: true)
+                last = clock.now
+            }
+            return goesOn
+        }
     }
 
     /// Reports progress, and says whether to go on.

@@ -23,6 +23,9 @@ public struct CapabilityOutput: Sendable {
     /// The values used for options that were left out and whose defaults depend on the others, by name. The request
     /// line shows them in place of the default's description.
     public var used: [String: ParameterValue]
+    /// Options that ended up different from what was asked for, by name, such as the permutations of a test that was
+    /// stopped. They replace what was asked for.
+    public var changed: [String: ParameterValue] = [:]
 
     /// Creates an output.
     ///

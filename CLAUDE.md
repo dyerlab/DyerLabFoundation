@@ -29,6 +29,13 @@ travel between workstations, so they're repeated here.
   gating is needed.
 - **Thoroughness over speed.** Ground every claim in the code you've read. Raise genuine judgment calls as
   questions, bundled together rather than one at a time. Architecture discussion counts as part of the work.
+- **No code from other people's programs.** The license isn't decided, and other people's code and
+  even published equations have errors: the user found an R package's comparison routine with a very high false
+  positive rate and misestimated components, and a wrong variance coefficient in the published AMOVA paper. So
+  understand the mathematics, derive it, and build it from DyerlabFoundation's own tools. Don't read a third-party
+  program's source, or port it. Check a published formula by deriving it again and by simulating data with known
+  parameters: estimates should be unbiased and the false positive rate should be the nominal one. Another program's
+  output is a comparison, not the truth. gstudio is the user's own and can be ported.
 - **R parity:** R parity is checked with fixtures that R scripts write to `Tests/*/Fixtures/`.
   - Where the R code is gstudio's own (with `RMersenneTwister`), parity is bit-exact.
   - Where exact parity would mean porting a third-party library's internals (igraph, for example), functional
@@ -37,7 +44,7 @@ travel between workstations, so they're repeated here.
   closed enums.
 - **SwiftUI:** keep views shallow. Avoid single-child wrapper containers, and extract blocks repeated 3+ times into
   small subviews, so Xcode previews keep working.
-- **Swift Coding Protocol** (the user's Bear note): a file header, one declaration per file, DocC on every public
+- **Swift Coding Protocol** : a file header, one declaration per file, DocC on every public
   symbol, Swift Testing, `LocalizedError`, and previews for views. Analyses return `nil` from a failable init;
   they don't throw.
 - **Plans not finished:** the gravity-field plot (`GravityFieldPlan.md` in the repo root, rewritten 2026-12-30: the
@@ -100,6 +107,72 @@ travel between workstations, so they're repeated here.
     with several datasets inside still open.
   - The user is considering a `graphset` kind: many edge sets on one node set, for congruence across them (the
     chromosome walk). It would extend the `columns` parts with a graph column on `edges`.
+- **Help (user, 2026-12-31):** a leading `?` asks for help, as in R (`?` or `help` alone shows what can be asked); without
+  it, words are a request, so "? What is Ae" explains Ae and "What is Ae?" estimates it. Help is a card in the thread;
+  the "…" menu on a result opens the same topic in a popover. The file keeps only `HelpReference` (topic id and words,
+  `kind` `help`), so the text can change without touching notebooks.
+  - `DyerlabService/Help/`: `HelpLibrary` writes each analysis's topic from its description. Written by hand:
+    `HelpTopic+Statistics` (so far Ae and those of `genetic_structure`; add the analysis to `everyStatisticIsExplained`
+    when its statistics are done), and `guidance` and `furtherExamples` in `HelpTopic+Capability`.
+  - **Definitions and assumptions belong to the analyses, not the app** (user, 2026-12-31): work on them here and in
+    gstudio's documentation, so both say the same.
+  - A "What is…" question that would make a new notebook gets help on it instead. Follow-ups skip help.
+  - The Help window (`Documentation`, `Help/help.json`) still describes the document app. Whether Background uses the
+    user's *Applied Population Genetics* book, the course modules or both is undecided.
+- **Sidebar (user, 2026-12-31):** as in Xcode's navigators, a sliding selector above the list shows one kind (all,
+  adults, families, network, landscape; nothing makes landscape data yet) and the (+) and a filter field are at the
+  bottom. The field searches names and `project_metadata`, which `LibraryFile.metadata` and the library's index hold,
+  so no file is opened. The selector (`LibraryFilterBar`) is
+  the system's `.pickerStyle(.tabs)` (macOS 27), the segmented control for choosing what a pane shows. The (i) button, the row's context menu and every import (but not the example) open it to edit
+  (`NotebookInfo`, `DataSession.updateMetadata`); `MetadataKey.structural` keys are never shown. Files made from
+  others inherit `local_only` and `species`.
+- **N in plots (user, 2026-12-31):** `N ~ population`, latitude or a grouping is `population_summary` (everyone sampled);
+  `N ~ locus position`, contig or locus is `locus_summary` with `by` (adults genotyped at each locus); `He ~ N` is
+  `genetic_diversity` with `by: sample_size`, where N counts adults genotyped at one or more of the loci used, exactly at
+  one locus, with a note if it varies among loci. The document app's sample-size axis counts the same way.
+- **Permutation tests (user, 2026-12-31):** `StructureAnalysis` draws the shuffles from one generator and evaluates them
+  on every core (`Resampling.concurrentPermutations`), so a seed still gives the same P. `StructureShares` computes only
+  the statistic tested: from `SharedAlleles`, the loci added up into one matrix among individuals, when the genotypes are
+  complete, at least a million, and from at most 5,000 individuals (Φ only); otherwise by counting alleles at each locus,
+  which rounds exactly as `StructureLoci` does. Filling in missing genotypes to use the matrix was rejected, as it would
+  change Φ. Capabilities call `context.show(_:testing:)` with the estimates, then `context.observer(of:)`; the app draws
+  them with P forming (`RunningResultView`), and Stop gives a `StopSignal`, which keeps the permutations drawn. So far
+  only `genetic_structure` does. The finished card keeps the graphs (user: they help students), saved whole as the block
+  `permutations` (`PermutationNull`; format in `RequestStorage.md`). Mantel tests still give only a percentage. Debug builds are about 100 times slower than
+  release here, so time things in release.
+- **F_IS and the AMOVA (user, 2026-12-31):** the default Φ_ST is of gene copies with no level for individuals, so its
+  permuted values center on about F_IT / 2n, not 0; P is sound. `InbreedingCheck` adds a warning note when F_IS is at
+  least 0.05 either way and over 2 jackknife standard errors (5 or more loci; the thresholds are Claude's, not yet
+  confirmed). gstudio's `PhiST` uses genotype distances, so the same name gives different values. **Undecided:** whether
+  the default becomes an AMOVA with individuals within populations (its Φ_ST is θ) or gstudio's genotype distances.
+- **Distributions across populations (user, 2026-12-31):** "the distribution of Fis across populations" is
+  `genetic_diversity` with `by: population`, `output: density`: one value for each population in one density
+  (`ValueSpread`). "Density of He by population" is still violins over the loci of each.
+- **One statistic against another (user, 2026-12-31):** "Fis ~ Ho" is `genetic_diversity` with `against: Ho`, a point for
+  each locus (from all adults pooled), or for each population or group in `by` (`DiversityCapability+Relation`). A
+  scatter or position plot whose table binds `label` names the point under the pointer (`PointInspector`). An x-axis the
+  app doesn't know is refused. "Fst ~ He" and
+  other differentiation against diversity aren't done. Options left out that mean
+  "none" aren't listed on the card.
+- **REDO from first principles (user, 2026-12-31): outlier loci, Kamada–Kawai and the Mantel test.** Each was written
+  after reading another program's source, so each is now a stub marked `REDO`. Write them again from the published
+  algorithms and this package's tools. Don't read the original programs, or the old versions in the git history.
+  `RMersenneTwister` and `RandomizeGraph` stay: they keep results in parity with R and gstudio.
+  - `KamadaKawaiSolver` leaves nodes on a circle; its label says it isn't available. pgraph opens graphs with it.
+  - `MantelAnalysis.run` returns `nil`, and so do `IsolationByDistanceAnalysis`, `IsolationByGraphDistanceAnalysis` and
+    `IBDAnalysis`. `mantel_test`, `genetic_isolation` and `isolation_by_graph_distance` are out of the catalog and on
+    `UnavailableAnalysis.standard`. Tests that need it are disabled with "MantelAnalysis is a stub". What this file says
+    elsewhere about these three describes what was there, and the fixtures from R remain as comparisons.
+- **Outlier loci: removed (user, 2026-12-31).** All of the analysis, its tests, help and q-values were deleted, because
+  FDIST2's, LOSITAN's and OutFLANK's source and the R package qvalue had been read while it was written. `OutlierCapability`
+  is a stub that refuses; the catalog doesn't list it, and `UnavailableAnalysis.standard` does. Don't restore the old code.
+  Series, `lower` and `upper` columns draw kinds of points and limits in `NamedPointPlot`.
+- **Cards (user, 2026-12-31):** `FoldingCard` has a shaded title band with the analysis's symbol, so people learn it, and
+  clicking the symbol folds the card. “Collapse all”,
+  “expand help” and the like (`FoldCommand`) and the View menu (⌥⌘← and ⌥⌘→) do it too; they aren't kept in the thread, nor is what is folded saved.
+  Help's band and (?) are purple (`HelpCardView.color`). Add a symbol to
+  `AnalysisSymbol.names` (app) for each new capability; a test checks. Cards from before today show the date, not the
+  time.
 - **Maps and diversity without a partition (2026-12-30):** `ResultDocument.Block.map(ResultMap)`
   (`PresentationZen/Capabilities/Map/`; format in `RequestStorage.md`) comes from `population_map` (genotypes) and
   `graph_map`, with `size` naming what the circles show. `ResultMapView` fetches Apple's tiles for Standard and
@@ -229,8 +302,8 @@ Everything is committed and pushed: DyerlabFoundation `main`, DyerLabMCP `main`,
 `main` is still the document app). The user works on two machines with the same `~/Coding` layout. `git log` has the
 history, so don't record here what is or isn't committed.
 
-`swift test list` counts test functions: Matrix 230, Graph 137, PresentationZen 166, PopulationGenetics 609,
-DyerlabService 56, DyerlabCore 17, Documentation 7, umbrella 1. The app has 97 and DyerLabMCP 12. PopulationGenetics
+`swift test list` counts test functions: Matrix 231, Graph 124, PresentationZen 166, PopulationGenetics 616,
+DyerlabService 70, DyerlabCore 17, Documentation 7, umbrella 1. The app has 126 and DyerLabMCP 12. PopulationGenetics
 takes about 70 s; run the targets side by side with `--skip-build --filter`.
 
 **Next: move the log out of this file into Obsidian** (user, 2026-12-30; to be done on the laptop). This file keeps the
@@ -348,7 +421,7 @@ Sources/
                                     within a repeated eigenvalue. gravity_field()/plotting are R-only so far
                                     (GravityFieldPlan.md); the surface is GravitySurface.
                      Layout/{Camera,Core,Simulation}/
-                             Core/KamadaKawai.swift ← igraph layout_with_kk() port (LayoutAlgorithm.kamadaKawai,
+                             Core/KamadaKawai.swift ← a STUB, to redo (see Working conventions). It was (LayoutAlgorithm.kamadaKawai,
                              selectable alongside Fruchterman–Reingold; gstudio's layout = "kk" is the default
                              weighting). Exact R parity for the first 100 moves; on graphs still moving at 50·n
                              moves, igraph's C FMA rounding sends it down a different but equally good path, so
@@ -439,7 +512,7 @@ Analyses share one interface, defined in `Sources/Matrix/Analysis/`, because eve
     `CorrelatedPaternityAnalysis`, `IsolationByDistanceAnalysis`
   - Graph: `IsolationByGraphDistanceAnalysis`, `DirectionalIsolationByGraphDistanceAnalysis`. The legacy
     `IsolationByGraphDistance(...)`/`DirectionalIsolationByGraphDistance(...)` functions now delegate to these.
-- `MantelAnalysis` is a port of vegan's `mantel()`. It permutes the *predictor* (vegan's first argument) using
+- `MantelAnalysis` is a STUB, to redo (see Working conventions). It was a port of vegan's `mantel()`: it permuted the *predictor* (vegan's first argument) using
   `RMersenneTwister`, so it matches vegan permutation by permutation for n ≥ 8 (smaller n is fully enumerated by
   vegan). It skips pairs whose response isn't finite (`Inf` cGD between disconnected nodes). Fixtures:
   `Tests/MatrixTests/Fixtures/generate_mantel_fixtures.R`.

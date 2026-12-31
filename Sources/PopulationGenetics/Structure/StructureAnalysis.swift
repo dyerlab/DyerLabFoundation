@@ -161,12 +161,23 @@ public struct StructureAnalysis: Sendable {
     /// Runs the analysis and its test, if the spec asks for one, handing over each permuted value of the followed
     /// statistic as it is drawn so the null distribution and P can be shown forming.
     ///
-    /// - Parameter observing: Called after each permutation with the number done and its statistic; return
-    ///   `false` to stop.
+    /// The permutations are drawn from one generator and evaluated on every core, so a seed gives the same P on any
+    /// computer.
+    ///
+    /// - Parameters:
+    ///   - estimated: Called once before a test with the table and report as they are without it.
+    ///   - observing: Called after each permutation, in order, with the number done and its statistic; return
+    ///     `false` to stop.
     /// - Returns: The table and report; a test that `observing` stopped is finished with the permutations it drew,
     ///   which its spec, P and report state.
-    public func run(observing: (_ done: Int, _ value: Double) -> Bool) -> StructureResult? {
-        switch spec.table {
+    public func run(estimated: (StructureResult) -> Void = { _ in },
+                    observing: (_ done: Int, _ value: Double) -> Bool) -> StructureResult? {
+        if spec.isTested {
+            var untested = self
+            untested.spec.permutations = 0
+            if let result = untested.run() { estimated(result) }
+        }
+        return switch spec.table {
         case .amova: varianceComponents(observing: observing)
         case .perLocus: byLocus(observing: observing)
         }
@@ -192,20 +203,36 @@ public struct StructureAnalysis: Sendable {
     private func varianceComponents(observing: (Int, Double) -> Bool) -> StructureResult? {
         let statistic = spec.statistic
         var workspace = data.makeWorkspace()
-        guard let parts = evaluate(data.partition, workspace: &workspace).total?.parts(statistic) else { return nil }
+        let observed = evaluate(data.partition, workspace: &workspace)
+        guard let parts = observed.total?.parts(statistic) else { return nil }
         var null: NullDistributionResult?
         if spec.isTested {
-            null = Resampling.permutationTest(labels: data.partition, iterations: spec.permutations,
-                                              seed: options.seed, tag: tag, observing: observing) { labels in
-                evaluate(labels, workspace: &workspace).total?.parts(statistic)?.amongShare ?? .nan
-            }
+            let shares = StructureShares(data, statistic: statistic)
+            var values: [Double] = []
+            values.reserveCapacity(spec.permutations)
+            Resampling.concurrentPermutations(labels: data.partition, iterations: spec.permutations,
+                                              seed: options.seed, observing: { done, value in
+                values.append(value)
+                return observing(done, value)
+            }, statistic: shares.share)
+            // The observed value comes from the same sums as the permuted ones, so that they round alike.
+            null = NullDistributionResult(analysisType: tag, observed: shares.share(data.partition), values: values,
+                                          seed: options.seed)
         }
         // A stopped test is finished with the permutations it drew, and says so.
         let finished = stopped(after: null?.values.count)
         let p = null?.pValue(direction: .greaterOrEqual)
         let rows = finished.tableRows(parts, p: p)
         return StructureResult(spec: finished.spec, rows: rows, statistic: parts.amongShare, pValue: p,
-                               report: finished.report(rows: rows, parts: parts, p: p), distribution: null)
+                               report: finished.report(rows: rows, parts: parts, p: p, remark: remark(on: observed)),
+                               distribution: null)
+    }
+
+    /// A remark on F_IS, if it is worth a look. Pollen pools have none.
+    private func remark(on observed: (loci: [LocusComponents?], total: LocusComponents?)) -> AnalysisNote? {
+        guard let check = InbreedingCheck(observed.loci), check.isNotable else { return nil }
+        let theta = spec.statistic == .phiGeneCopies ? observed.total?.weirCockerham?.amongShare : nil
+        return AnalysisNote(.warning, check.remark(theta: theta))
     }
 
     /// This analysis as it finished: with the permutations drawn, if a test stopped short of its count.
@@ -255,6 +282,14 @@ public struct StructureAnalysis: Sendable {
 
     // MARK: - By locus
 
+    /// A by-locus table's tested values under one permutation.
+    private struct PermutedCells: Sendable {
+        /// Every cell, loci first and the multilocus row last.
+        let cells: [Double]
+        /// The multilocus value of the first statistic.
+        let followed: Double
+    }
+
     private func byLocus(observing: (Int, Double) -> Bool) -> StructureResult? {
         var workspace = data.makeWorkspace()
         let observed = evaluate(data.partition, workspace: &workspace)
@@ -264,7 +299,7 @@ public struct StructureAnalysis: Sendable {
         let multilocus = data.loci.count > 1
 
         // The tested cells, loci first and the multilocus row last.
-        func cells(_ evaluation: (loci: [LocusComponents?], total: LocusComponents?)) -> [Double] {
+        @Sendable func cells(_ evaluation: (loci: [LocusComponents?], total: LocusComponents?)) -> [Double] {
             var values: [Double] = []
             for locus in evaluation.loci { for column in tested { values.append(locus?.value(column) ?? .nan) } }
             if multilocus { for column in tested { values.append(evaluation.total?.value(column) ?? .nan) } }
@@ -277,16 +312,16 @@ public struct StructureAnalysis: Sendable {
             var extreme = [Int](repeating: 0, count: target.count)
             var values: [Double] = []
             values.reserveCapacity(spec.permutations)
-            var rng = SplitMix64(seed: options.seed)
-            var shuffled = data.partition
-            for iteration in 0..<spec.permutations {
-                shuffled.shuffle(using: &rng)
-                let evaluation = evaluate(shuffled, workspace: &workspace)
-                for (i, value) in cells(evaluation).enumerated() where value >= target[i] { extreme[i] += 1 }
-                let value = evaluation.total?.value(followed) ?? .nan
-                values.append(value)
-                guard observing(iteration + 1, value) else { break }
-            }
+            Resampling.concurrentPermutations(labels: data.partition, iterations: spec.permutations,
+                                              seed: options.seed, observing: { (done, drawn: PermutedCells) in
+                for (i, value) in drawn.cells.enumerated() where value >= target[i] { extreme[i] += 1 }
+                values.append(drawn.followed)
+                return observing(done, drawn.followed)
+            }, statistic: { labels in
+                var workspace = data.makeWorkspace()
+                let evaluation = evaluate(labels, workspace: &workspace)
+                return PermutedCells(cells: cells(evaluation), followed: evaluation.total?.value(followed) ?? .nan)
+            })
             // A stopped test is finished with the permutations it drew.
             p = zip(target, extreme).map { observed, count in
                 observed.isFinite ? Double(count + 1) / Double(values.count + 1) : nil

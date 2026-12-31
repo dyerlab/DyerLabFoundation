@@ -56,6 +56,8 @@ public struct DataPlot: View {
         case .bars:
             BarPlot(table, xLabel: xLabel, yLabel: yLabel,
                     rotateLabels: table.rowCount > PlotForm.horizontalLabelLimit)
+        case .scatter where table.column(for: .label) != nil:
+            NamedPointPlot(table, xLabel: xLabel, yLabel: yLabel)
         case .scatter:
             ScatterPlot(table, xLabel: xLabel, yLabel: yLabel)
                 // Values far from zero, such as latitudes, would otherwise be squeezed against the axis.

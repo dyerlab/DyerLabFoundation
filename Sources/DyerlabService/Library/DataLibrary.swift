@@ -59,13 +59,15 @@ public struct DataLibrary: Sendable {
             guard let state = FileState(of: url) else { continue }
             let entry = known[url.lastPathComponent]
             var file = LibraryFile(url: url, datasets: entry?.datasets ?? [], isDownloaded: state.isDownloaded)
-            (file.fileID, file.parentID) = (entry?.fileID, entry?.parentID)
-            if state.isDownloaded, entry?.state.matches(state) != true {
+            (file.fileID, file.parentID, file.metadata) = (entry?.fileID, entry?.parentID, entry?.metadata ?? [:])
+            // An index written before metadata was kept in it has none, so the file is read again.
+            if state.isDownloaded, entry?.state.matches(state) != true || entry?.metadata == nil {
                 do {
                     let metadata: [String: String]
                     (file.datasets, metadata) = try await Self.outline(of: url)
                     file.fileID = metadata[ProjectStore.MetadataKey.fileID]
                     file.parentID = metadata[ProjectStore.MetadataKey.parentFileID]
+                    file.metadata = metadata
                 } catch {
                     file.datasets = []
                     file.problem = error.localizedDescription
@@ -73,7 +75,8 @@ public struct DataLibrary: Sendable {
             }
             if file.problem == nil, state.isDownloaded || entry != nil {
                 index[file.id] = IndexEntry(state: state.isDownloaded ? state : entry?.state ?? state,
-                                            datasets: file.datasets, fileID: file.fileID, parentID: file.parentID)
+                                            datasets: file.datasets, fileID: file.fileID, parentID: file.parentID,
+                                            metadata: file.metadata)
             }
             files.append(file)
         }
@@ -87,6 +90,7 @@ public struct DataLibrary: Sendable {
         var datasets: [StoredDataset]
         var fileID: String?
         var parentID: String?
+        var metadata: [String: String]?
     }
 
     private var indexURL: URL { workspace.appendingPathComponent("index.json") }
@@ -266,6 +270,11 @@ public struct DataLibrary: Sendable {
         -> (file: LibraryFile, dataset: String) {
         let parentID = try await parent.fileID()
         var provenance = record.provenance, metadata = [ProjectStore.MetadataKey.parentFileID: parentID]
+        // What must stay on this Mac still must when part of it, or a graph of it, is in another file.
+        let inherited = try await parent.metadata()
+        for key in [ProjectStore.MetadataKey.localOnly, ProjectStore.MetadataKey.species] {
+            metadata[key] = inherited[key]
+        }
         if let source = provenance?.dataset {
             provenance?.dataset = "\(parentID)/\(source)"
             if record.profile.kind == .graph, let loci = try await parent.service.dataset(source).profile.names[.loci] {
@@ -292,6 +301,7 @@ public struct DataLibrary: Sendable {
             var file = LibraryFile(url: url, datasets: [made], isDownloaded: true)
             file.fileID = try await session.fileID()
             file.parentID = parentID
+            file.metadata = try await session.metadata()
             try await session.close()
             file.url = await session.file
             return (file, made.id)

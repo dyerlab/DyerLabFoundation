@@ -78,15 +78,18 @@ public struct CapabilityDescription: Codable, Hashable, Sendable, Identifiable {
     }
 
     /// The request in one line, with the options the caller left out marked, so a misreading shows.
+    /// Those left out that mean “none” aren't listed.
     ///
     /// - Parameters:
     ///   - arguments: The settled options.
     ///   - dataset: The dataset's name.
     /// - Returns: Such as `Diversity of Arapat · statistics: He · by: population (default)`.
     public func requestLine(_ arguments: CapabilityArguments, dataset: String) -> String {
-        let options = parameters.map { parameter in
+        let options = parameters.compactMap { parameter -> String? in
             let value = arguments.values[parameter.name]?.description
             let isDefault = arguments.given.contains(parameter.name) ? "" : " (default)"
+            // An extra that wasn't asked for would only lengthen the line.
+            if case .means("none") = parameter.whenOmitted, value == nil { return nil }
             if case .means(let meaning) = parameter.whenOmitted, value == nil {
                 return "\(parameter.name): \(meaning)\(isDefault)"
             }

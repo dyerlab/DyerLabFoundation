@@ -36,6 +36,7 @@ public extension ResultDocument {
                     .filter { !$0.isEmpty }.joined(separator: " "))
             case .map(let map):
                 parts.append("*Map:* \(map.places.count) places. \(map.caption)")
+            case .permutations(let null): parts.append("*Plot:* the null distribution. \(null.summary)")
             case .pairwise(let scatter, let caption):
                 let summary = "*Plot:* \(scatter.yLabel) against \(scatter.xLabel), \(scatter.points.count) pairs."
                 parts.append([summary, caption]
@@ -61,6 +62,11 @@ public extension ResultDocument {
             case .map(let map):
                 return .object(["x_label": .string("longitude"), "y_label": .string("latitude"),
                                 "data": map.table.json(limit: rowLimit)])
+            case .permutations(let null):
+                let values = ResultTable([FigureColumn(name: "permuted", values: .numbers(null.values))],
+                                         caption: null.summary)
+                return .object(["x_label": .string("Permuted \(null.statisticLabel)"), "y_label": .string("Count"),
+                                "data": values.json(limit: rowLimit)])
             case .pairwise(let scatter, let caption):
                 return .object(["x_label": .string(scatter.xLabel), "y_label": .string(scatter.yLabel),
                                 "data": Self.table(of: scatter, caption: caption).json(limit: rowLimit)])
@@ -94,6 +100,8 @@ public extension ResultDocument {
                 }
                 .pngData(format)
             case .pairwise(let scatter, _): return PairwiseScatterPlot(scatter).pngData(format)
+            case .permutations(let null):
+                return NullDistributionView(null).padding().pngData(format)
             case .text, .table: return nil
             }
         }

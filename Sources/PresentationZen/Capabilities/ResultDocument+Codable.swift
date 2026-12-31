@@ -56,7 +56,7 @@ extension ResultDocument: Codable {
 extension ResultDocument.Block: Codable {
 
     private enum Key: String, CodingKey {
-        case type, text, caption, columns, form, bins, series, size, from, to
+        case type, text, caption, columns, form, bins, series, size, from, to, observed, statistic, values
         case hasMixedUnits = "mixed_units", xLabel = "x_label", yLabel = "y_label"
     }
 
@@ -118,6 +118,14 @@ extension ResultDocument.Block: Codable {
             self = ResultMap(try table(), edges: zip(from, to).map { ResultMap.Edge(from: $0, to: $1) },
                              sizeName: try container.decodeIfPresent(String.self, forKey: .size)).map(Self.map)
                 ?? .text("This map has no coordinates.")
+        case "permutations":
+            guard case .numbers(let values) = try container.decode(FigureColumn.self, forKey: .values).values else {
+                throw DecodingError.dataCorruptedError(forKey: .values, in: container,
+                                                       debugDescription: "The permuted values aren’t numbers.")
+            }
+            self = .permutations(PermutationNull(observed: try container.decode(Double.self, forKey: .observed),
+                                                 statisticLabel: try text(.statistic), total: values.count,
+                                                 values: values.map { $0 ?? .nan }))
         case let type: self = .text("This version can’t show a “\(type)”.")
         }
     }
@@ -152,6 +160,11 @@ extension ResultDocument.Block: Codable {
             try container.encodeIfPresent(map.sizeName, forKey: .size)
             try container.encode(map.edges.map(\.from), forKey: .from)
             try container.encode(map.edges.map(\.to), forKey: .to)
+        case .permutations(let null):
+            try container.encode("permutations", forKey: .type)
+            try container.encode(null.statisticLabel, forKey: .statistic)
+            try container.encode(null.observed, forKey: .observed)
+            try container.encode(FigureColumn(name: null.statisticLabel, values: .numbers(null.values)), forKey: .values)
         case .pairwise(let scatter, let caption):
             try container.encode("pairwise", forKey: .type)
             try container.encode(scatter.xLabel, forKey: .xLabel)

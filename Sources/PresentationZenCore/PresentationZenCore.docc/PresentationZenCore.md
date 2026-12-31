@@ -32,6 +32,7 @@ model. Code that imports `PresentationZen` sees everything here without a second
   as a distribution, and along a line.
 - ``SequencePlot`` — values in order (game 1, 2, 3, ...) with a trend line, ``SequenceBand`` shading for the stretches
   that belong together, and ``SequenceMarker`` rules for what happened between two positions.
+- ``NamedPointPlot`` — a scatter of named points, in a color for each kind, with optional limits as lines.
 - ``PositionPlot`` — values along a contig, with positions in bases, kb or Mb.
 - ``PlotForm`` — the standard ways a table is drawn (`histogram`, `density`, `bars`, `scatter`, ...), with their
   stored names.

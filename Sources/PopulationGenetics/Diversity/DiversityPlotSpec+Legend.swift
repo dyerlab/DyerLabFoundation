@@ -52,7 +52,7 @@ extension DiversityPlotSpec {
         case .sampleSize:
             let group = unit == .family ? "family" : "population"
             return "\(statistic.capitalizedFirst) for each \(group), \(basis), "
-                + "plotted against the number of individuals sampled."
+                + "plotted against the number of individuals genotyped" + (locus == nil ? "." : " there.")
         }
     }
 

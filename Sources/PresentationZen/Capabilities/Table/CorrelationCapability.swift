@@ -23,7 +23,7 @@ public enum CorrelationCapability: Capability {
     public static let description = CapabilityDescription(
         id: "correlation", title: "Correlation",
         summary: "Correlates every pair of the chosen numeric columns, with a two-sided test.",
-        isNotFor: "Distance matrices, whose values aren’t independent: use mantel_test.",
+        isNotFor: "Distance matrices, whose values aren’t independent.",
         synonyms: ["Pearson", "Spearman", "association between columns"],
         example: "Is latitude correlated with He?",
         accepts: .table, requirements: [DataRequirement(2, .numericColumns), DataRequirement(3, .rows)],

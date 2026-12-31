@@ -19,6 +19,7 @@ import Graph
 import Matrix
 import PopulationGenetics
 import PresentationZen
+import Synchronization
 import Testing
 @testable import DyerlabService
 
@@ -238,7 +239,7 @@ struct AnalysisServiceTests {
         #expect(await service.datasets.map(\.id) == ["d1", "d3"])
     }
 
-    @Test func distanceMatricesFeedTheMantelTest() async throws {
+    @Test(.disabled("MantelAnalysis is a stub")) func distanceMatricesFeedTheMantelTest() async throws {
         let service = AnalysisService()
         _ = try await service.open(example: .arapat)
         let genetic = try #require(try await service.run("genetic_distance", on: "d1",
@@ -258,13 +259,91 @@ struct AnalysisServiceTests {
         #expect(await refusal(service, "mantel_test", on: genetic.id, ["predictor": .string("d1")]).contains("table"))
     }
 
+    /// One value for each population, seen together.
+    @Test func diversityCanBeADensityAcrossPopulations() async throws {
+        let service = AnalysisService()
+        _ = try await service.open(example: .arapat)
+        func run(_ output: String?, by: String = "population") async throws -> ResultDocument {
+            var options: [String: JSONValue] = ["statistics": .string("Fis"), "by": .string(by)]
+            options["output"] = output.map(JSONValue.string)
+            return try await service.run("genetic_diversity", on: "d1", options: options).result
+        }
+        let table = try #require(try await run("table").tables.first)
+        guard case .numbers(let expected)? = table.columns.last?.values else { throw RequestProblem("No Fis") }
+        for output in ["density", "distribution"] {
+            let result = try await run(output)
+            guard case .plot(let plot)? = result.blocks.first, case .numbers(let drawn)? = plot.table.columns.last?.values
+            else { throw RequestProblem("No density") }
+            #expect(plot.form == .density && drawn == expected.filter { $0?.isFinite == true })
+            #expect(result.tables.first?.columns.contains { $0.name == "populations" } == true)
+        }
+        // Without a partition, it is across loci, with a plot too.
+        guard case .plot? = try await run(nil, by: "none").blocks.first else { throw RequestProblem("No density") }
+        await #expect(throws: RequestProblem.self) { try await run("density", by: "latitude") }
+    }
+
+    /// "Fis ~ Ho" has a point for each locus, or each population, that agrees with the tables.
+    @Test(arguments: [nil, "locus", "population", "Species"] as [String?])
+    func oneStatisticCanBePlottedAgainstAnother(by: String?) async throws {
+        let service = AnalysisService()
+        _ = try await service.open(example: .arapat)
+        func run(_ options: [String: JSONValue]) async throws -> ResultDocument {
+            let by = by.map { ["by": JSONValue.string($0)] } ?? [:]
+            return try await service.run("genetic_diversity", on: "d1", options: options.merging(by) { $1 }).result
+        }
+        func numbers(_ column: FigureColumn?) throws -> [Double?] {
+            guard case .numbers(let values)? = column?.values else { throw RequestProblem("No numbers") }
+            return values
+        }
+        let result = try await run(["statistics": .string("Fis"), "against": .string("Ho")])
+        guard case .plot(let plot)? = result.blocks.first else { throw RequestProblem("No plot") }
+        #expect(result.blocks.count == 1 && plot.form == .scatter && plot.table.columns.map(\.role) == [.label, .x, .y])
+        #expect(plot.xLabel == DiversityType.Ho.name && plot.yLabel == DiversityType.Fis.name)
+        let table = try #require(try await run(["statistics": .string("Fis"), "against": .string("Ho"),
+                                                "output": .string("table")]).tables.first)
+        let ho = try numbers(table.columns[1]), fis = try numbers(table.columns[2])
+        let kept = ho.indices.filter { ho[$0]?.isFinite == true && fis[$0]?.isFinite == true }
+        #expect(try numbers(plot.table.columns[1]) == kept.map { ho[$0] })
+        #expect(try numbers(plot.table.columns[2]) == kept.map { fis[$0] })
+        #expect(result.notes.isEmpty == (kept.count == ho.count))
+        if by != nil {
+            // The same values as when each is asked for alone.
+            let alone = try #require(try await run(["statistics": .array([.string("Ho"), .string("Fis")]),
+                                                    "output": .string("table")]).tables.last)
+            #expect(try numbers(alone.columns.first { $0.name == "Fis" }) == fis)
+        }
+        for bad: [String: JSONValue] in [["statistics": .string("Ho")], ["output": .string("density")]] {
+            await #expect(throws: RequestProblem.self) { try await run(["against": .string("Ho")].merging(bad) { $1 }) }
+        }
+        await #expect(throws: RequestProblem.self) {
+            try await service.run("genetic_diversity", on: "d1", options: [
+                "statistics": .string("Fis"), "against": .string("Ho"), "by": .string("latitude")])
+        }
+    }
+
+    /// The null distribution stays with the result, and survives saving.
+    @Test func testedStructureKeepsItsNullDistribution() async throws {
+        let service = AnalysisService()
+        _ = try await service.open(example: .arapat)
+        let result = try await service.run("genetic_structure", on: "d1", options: ["permutations": .integer(99)]).result
+        guard case .permutations(let null)? = result.blocks.last else { throw RequestProblem("No null distribution") }
+        #expect(null.values.count == 99 && null.total == 99 && null.statisticLabel == "Φ_ST")
+        let read = try JSONDecoder().decode(ResultDocument.self, from: JSONEncoder().encode(result))
+        guard case .permutations(let saved)? = read.blocks.last else { throw RequestProblem("Not saved") }
+        #expect(saved == null)
+        #expect(result.markdown().contains("of 99 permutations"))
+        guard case .text? = result.limited(toValues: 50).blocks.last else { throw RequestProblem("Not shortened") }
+        let untested = try await service.run("genetic_structure", on: "d1", options: ["permutations": .integer(0)]).result
+        #expect(untested.blocks.count == 1)
+    }
+
     // MARK: - Running
 
     @Test func requestsReportProgressAndStop() async throws {
         let service = AnalysisService()
         _ = try await service.open(example: .arapat)
         let progress = Progress()
-        _ = try await service.run("genetic_isolation", on: "d1", options: ["permutations": .integer(99)]) {
+        _ = try await service.run("genetic_structure", on: "d1", options: ["permutations": .integer(99)]) {
             progress.add($0)
         }
         #expect(!progress.values.isEmpty && progress.values.allSatisfy { (0...1).contains($0) })
@@ -277,6 +356,28 @@ struct AnalysisServiceTests {
         #expect(await service.datasets.count == 1)
         request.cancel()
         await #expect(throws: CancellationError.self) { try await request.value }
+    }
+
+    @Test func structureIsShownBeforeItIsTestedAndCanFinishEarly() async throws {
+        let service = AnalysisService()
+        _ = try await service.open(example: .arapat)
+        let updates = Mutex<[CapabilityUpdate]>([]), stop = StopSignal()
+        let reply = try await service.run("genetic_structure", on: "d1", options: ["permutations": .integer(99_999)],
+                                          stop: stop, updates: { update in
+            updates.withLock { $0.append(update) }
+            if case .permuted = update { stop.stop() }
+        })
+        let shown = updates.withLock { $0 }
+        guard case .estimated(let estimate, let test)? = shown.first else { throw RequestProblem("No estimates") }
+        let values = shown.dropFirst().flatMap { if case .permuted(let values) = $0 { values } else { [Double]() } }
+        #expect(test.total == 99_999 && test.statisticLabel == "Φ_ST" && test.values.isEmpty)
+        #expect(estimate.tables.first?.columns.first { $0.name == "statistic" }
+                == reply.result.tables.first?.columns.first { $0.name == "statistic" })
+        // The result says how many permutations it is really based on.
+        #expect(!values.isEmpty && values.count < 99_999)
+        #expect(reply.result.provenance?.arguments.integer("permutations") == values.count)
+        #expect(reply.result.notes.contains { $0.contains("of 99,999 permutations") })
+        #expect(reply.result.methods.contains(values.count.formatted()))
     }
 
     /// Analyses that report no progress stop too, rather than running on unseen.

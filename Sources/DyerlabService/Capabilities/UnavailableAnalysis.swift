@@ -45,12 +45,18 @@ public struct UnavailableAnalysis: Hashable, Sendable {
         UnavailableAnalysis("effective population size (Ne)", terms: #"\beffective population size\b"#,
                             note: "Ae, the effective number of alleles, isn’t Ne."),
         UnavailableAnalysis("tests for bottlenecks", terms: #"\bbottlenecked?\b"#),
-        UnavailableAnalysis("tests for selection or outlier loci", terms: #"\bselection\b"#),
+        UnavailableAnalysis("tests for outlier loci or loci under selection",
+                            terms: #"\boutliers?\b|\boutflank\b|\bfdist2?\b|\blositan\b|"#
+                                + #"\b(?:under|natural|balancing|divergent|directional|diversifying) selection\b"#,
+                            note: "Fst at each locus is an estimate, not a test of selection."),
+        UnavailableAnalysis("Mantel tests and isolation by distance",
+                            terms: #"\bmantel\b|\bibg?d\b|\bisolat(?:ion|ed) by\b"#,
+                            note: "Genetic and geographic distances can be computed, but not tested against each other."),
         UnavailableAnalysis("linkage disequilibrium", terms: #"\blinkage\b"#),
         UnavailableAnalysis("relatedness or kinship of individuals", terms: #"\brelatedness\b|\bkinship\b"#),
         UnavailableAnalysis("parentage, paternity or outcrossing rates",
                             terms: #"\bpaternity\b|\bparentage\b|\boutcrossing\b"#),
         UnavailableAnalysis("spatial autocorrelation", terms: #"\bautocorrelation\b"#),
-        UnavailableAnalysis("simulated populations", terms: #"\bsimulat\w*"#),
+        UnavailableAnalysis("simulated populations", terms: #"\bsimulat(?:e|ed|es|ing|ion of)\b(?! (?:neutral )?loci)"#),
     ]
 }

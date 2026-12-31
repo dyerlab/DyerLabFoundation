@@ -106,7 +106,6 @@ struct EveryCapabilityTests {
         let service = try await Self.service()
         for (id, name, options) in [
             ("genetic_diversity", "arapat", ["output": JSONValue.string("plot"), "by": .string("latitude")]),
-            ("genetic_isolation", "arapat", ["permutations": .integer(19)]),
             ("population_map", "arapat", ["size": .string("He")]), ("graph_map", "lopho", [:]),
             ("plot_columns", "table", ["form": .string("scatter"), "y": .string("y"), "x": .string("x")]),
         ] {

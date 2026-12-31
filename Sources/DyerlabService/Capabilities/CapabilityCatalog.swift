@@ -80,13 +80,16 @@ public struct CapabilityCatalog: Sendable {
     }
 
     /// Everything DyerlabFoundation offers: genetic, then graph, then numeric.
+    // REDO: put back `OutlierCapability` once it has a method, and `GeneticIsolationCapability`,
+    // `GraphIsolationCapability` and `MantelCapability` once `MantelAnalysis` does. Then take them off
+    // `UnavailableAnalysis.standard`.
     public static let standard = CapabilityCatalog([
         AnyCapability(PopulationSummaryCapability.self), AnyCapability(PopulationMapCapability.self),
         AnyCapability(LocusSummaryCapability.self),
         AnyCapability(DiversityCapability.self),
         AnyCapability(AlleleFrequencyCapability.self), AnyCapability(RarefactionCapability.self),
         AnyCapability(HardyWeinbergCapability.self), AnyCapability(GeneticStructureCapability.self),
-        AnyCapability(GeneticDistanceCapability.self), AnyCapability(GeneticIsolationCapability.self),
+        AnyCapability(GeneticDistanceCapability.self),
         AnyCapability(AssignmentCapability.self),
         AnyCapability(AdmixtureCapability.self), AnyCapability(GenotypeComponentsCapability.self),
         AnyCapability(PopulationGraphCapability.self), AnyCapability(PopulationGraphDiagnosticsCapability.self),
@@ -97,7 +100,7 @@ public struct CapabilityCatalog: Sendable {
         AnyCapability(GraphSummaryCapability.self), AnyCapability(GraphMapCapability.self),
         AnyCapability(GraphCentralityCapability.self),
         AnyCapability(GraphEdgesCapability.self), AnyCapability(GraphDistancesCapability.self),
-        AnyCapability(ShortestPathCapability.self), AnyCapability(GraphIsolationCapability.self),
+        AnyCapability(ShortestPathCapability.self),
         AnyCapability(EdgeContortionCapability.self), AnyCapability(GraphSourceSinkCapability.self),
         AnyCapability(SourceSinkGradientCapability.self), AnyCapability(GraphCongruenceCapability.self),
         AnyCapability(RandomizeGraphCapability.self),
@@ -105,7 +108,7 @@ public struct CapabilityCatalog: Sendable {
         AnyCapability(TableRowsCapability.self), AnyCapability(ColumnSummaryCapability.self),
         AnyCapability(CorrelationCapability.self), AnyCapability(LinearRegressionCapability.self),
         AnyCapability(PrincipalComponentsCapability.self), AnyCapability(RowDistanceCapability.self),
-        AnyCapability(MantelCapability.self), AnyCapability(PlotColumnsCapability.self),
+        AnyCapability(PlotColumnsCapability.self),
         AnyCapability(EigenCapability.self),
     ], renamed: RenamedCapability.standard)
 }

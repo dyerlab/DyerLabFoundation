@@ -45,8 +45,6 @@ struct LocusValues {
 
     /// The most loci shown as a table alone. With more, their density and a summary come before it.
     static let tableLimit = 20
-    /// The fewest loci whose values are drawn as a density.
-    private static let fewestForDensity = 5
     /// The most contigs that get a plot each.
     private static let mostContigs = 40
 
@@ -54,6 +52,8 @@ struct LocusValues {
     var loci: [Locus]
     /// The statistics.
     var statistics: [Statistic]
+    /// What kind of locus each is, which colors it along the contigs; empty for no kinds.
+    var kinds: [String] = []
 
     /// The contigs some loci are on.
     ///
@@ -65,61 +65,21 @@ struct LocusValues {
 
     // MARK: - Across loci
 
+    /// The values without where the loci are.
+    private var spread: ValueSpread {
+        ValueSpread(names: loci.map(\.name), unit: "locus", units: "loci", statistics: statistics)
+    }
+
     /// A density plot of each statistic.
     ///
     /// - Returns: The plots, and a note for each statistic that has none.
-    func densities() -> (blocks: [ResultDocument.Block], notes: [String]) {
-        var blocks: [ResultDocument.Block] = [], notes: [String] = []
-        for statistic in statistics {
-            let values = statistic.sorted
-            guard values.count >= Self.fewestForDensity, values.first != values.last else {
-                notes.append(values.count < Self.fewestForDensity
-                             ? "\(statistic.symbol) has values at \(values.count) loci, too few for a density."
-                             : "\(statistic.symbol) is the same at every locus, so there is no density to draw.")
-                continue
-            }
-            // The names aren't drawn, but copying the values is of little use without them.
-            let indices = statistic.values.indices.filter { statistic.values[$0]?.isFinite == true }
-            let columns = [
-                FigureColumn(name: "locus", values: .text(indices.map { loci[$0].name })),
-                FigureColumn(name: statistic.symbol, role: .y, values: .numbers(indices.map { statistic.values[$0] })),
-            ]
-            let caption = "Density of \(statistic.symbol) across \(values.count.formatted()) loci. The curve is smoothed, "
-                + "so it runs a little past the lowest and highest values."
-            blocks.append(.plot(ResultPlot(ResultTable(columns, caption: caption), form: .density,
-                                           xLabel: statistic.name, yLabel: "Density")))
-        }
-        return (blocks, notes)
-    }
+    func densities() -> (blocks: [ResultDocument.Block], notes: [String]) { spread.densities() }
 
     /// Each statistic's mean, spread and range over the loci.
     ///
     /// - Parameter caption: What the table shows.
     /// - Returns: A row for each statistic, with its multilocus value if it has one.
-    func summary(caption: String) -> ResultTable {
-        let sorted = statistics.map(\.sorted)
-        func column(_ name: String, _ value: ([Double]) -> Double) -> FigureColumn {
-            FigureColumn(name: name, values: .numbers(sorted.map { $0.isEmpty ? nil : value($0) }))
-        }
-        var columns = [
-            FigureColumn(name: "statistic", values: .text(statistics.map(\.symbol))),
-            FigureColumn(name: "loci", values: .numbers(sorted.map { Double($0.count) })),
-            column("mean") { $0.mean() },
-            FigureColumn(name: "SD", values: .numbers(sorted.map { $0.count > 1 ? $0.sd() : nil })),
-            column("lowest") { $0[0] }, column("25%") { $0.quantile(0.25) }, column("median") { $0.quantile(0.5) },
-            column("75%") { $0.quantile(0.75) }, column("highest") { $0[$0.count - 1] },
-        ]
-        if statistics.contains(where: { $0.multilocus != nil }) {
-            columns.insert(FigureColumn(name: "multilocus", values: .numbers(statistics.map(\.multilocus))), at: 1)
-        }
-        if statistics.contains(where: { !$0.pValues.isEmpty }) {
-            columns.append(FigureColumn(name: "multilocus P", values: .numbers(statistics.map(\.multilocusP))))
-            columns.append(FigureColumn(name: "loci with P < 0.05", values: .numbers(statistics.map { statistic in
-                statistic.pValues.isEmpty ? nil : Double(statistic.pValues.count { ($0 ?? 1) < 0.05 })
-            })))
-        }
-        return ResultTable(columns, caption: caption)
-    }
+    func summary(caption: String) -> ResultTable { spread.summary(caption: caption) }
 
     /// A note on loci without a value, if there are any.
     var missing: String? {
@@ -202,10 +162,12 @@ struct LocusValues {
                 guard !indices.isEmpty else { return nil }
                 let place = group.name.isEmpty ? "Position" : Self.title(group.name)
                 return .plot(ResultPlot(ResultTable([
-                    FigureColumn(name: "locus", values: .text(indices.map { loci[$0].name })),
+                    FigureColumn(name: "locus", role: .label, values: .text(indices.map { loci[$0].name })),
                     FigureColumn(name: "position", role: .x, values: .numbers(indices.map { Double(loci[$0].location) })),
                     FigureColumn(name: statistic.symbol, role: .y, values: .numbers(indices.map { statistic.values[$0] })),
-                ], caption: "\(statistic.symbol) at \(indices.count.formatted()) loci by position"
+                ] + (kinds.isEmpty ? [] : [
+                    FigureColumn(name: "kind", role: .series, values: .text(indices.map { kinds[$0] })),
+                ]), caption: "\(statistic.symbol) at \(indices.count.formatted()) loci by position"
                     + (group.name.isEmpty ? "." : " on \(Self.title(group.name).lowercasedFirst)."))
                     , form: .positions, xLabel: place, yLabel: statistic.symbol))
             }

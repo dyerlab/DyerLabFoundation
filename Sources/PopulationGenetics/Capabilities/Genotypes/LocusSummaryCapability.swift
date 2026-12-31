@@ -29,23 +29,44 @@ public enum LocusSummaryCapability: Capability {
     public static let description = CapabilityDescription(
         id: "locus_summary", title: "Locus summary",
         summary: "What the loci are like: whether they have map positions, how many are on each contig, how many are "
-            + "monomorphic, biallelic or multiallelic, their diversity, and how complete their genotypes are.",
+            + "monomorphic, biallelic or multiallelic, their diversity, and how complete their genotypes are. Also N, "
+            + "the number of adults genotyped at each locus, by position, contig or locus.",
         isNotFor: "Who was sampled: use population_summary. A statistic at each locus or by locus "
             + "position: use genetic_diversity or genetic_structure directly; they say if positions are missing.",
         synonyms: ["marker summary", "kinds of loci", "how many loci", "missing data by locus",
-                                                           "loci per contig", "loci per chromosome", "map positions"],
-        example: "Summarize the loci", accepts: .genotypes, requirements: [DataRequirement(1, .loci)])
+                   "loci per contig", "loci per chromosome", "map positions", "genotypes assayed"],
+        example: "Summarize the loci", accepts: .genotypes, requirements: [DataRequirement(1, .loci)],
+        parameters: [
+            ParameterDescription("by", "Leave it out to describe the loci. The others give N, the number of adults "
+                                 + "genotyped, at each locus.", .choice([
+                ParameterChoice("kind", "Describe the loci by kind"),
+                ParameterChoice("locus", "N at every locus", synonyms: ["loci", "marker", "markers"]),
+                ParameterChoice("position", "N by position on the contig, as in N ~ locus position",
+                                synonyms: ["along the contig", "along the chromosome", "map position",
+                                           "locus position"]),
+                ParameterChoice("contig", "N at the loci on each contig",
+                                synonyms: ["contigs", "chromosomes", "scaffolds", "linkage group"]),
+            ]), whenOmitted: .uses(.text("kind"))),
+            ParameterDescription("output", "A table, or a plot of N. By kind, the plot is the density of N across loci.",
+                                 .choice([
+                ParameterChoice("table", "Table"),
+                ParameterChoice("plot", "Plot of N", synonyms: ["chart", "figure", "graph", "density"]),
+            ]), whenOmitted: .means("a plot by position, otherwise a table")),
+        ])
 
     /// Describes the loci.
     ///
     /// - Parameters:
     ///   - input: The genotypes.
-    ///   - arguments: None.
+    ///   - arguments: What N is shown by, if it is N that is wanted, and the form.
     ///   - context: The dataset's name.
     /// - Returns: Where the loci are, tables of their kinds and of all of them, and one of the contigs if there
-    ///   are several.
+    ///   are several; or the number of adults genotyped at each locus.
+    /// - Throws: A `RequestProblem` if the loci have no contigs or positions to show N by.
     public static func perform(_ input: ImportedDataset, _ arguments: CapabilityArguments,
-                               context: CapabilityContext) -> CapabilityOutput {
+                               context: CapabilityContext) throws -> CapabilityOutput {
+        let by = arguments.text("by") ?? "kind", output = arguments.text("output")
+        if by != "kind" || output == "plot" { return try genotyped(input, by: by, output: output) }
         let adults = input.adultOrdinals, loci = input.matrix.loci
         let found = input.matrix.columns.map { column in
             (frequencies: column.frequencies(over: adults),
@@ -94,6 +115,49 @@ public enum LocusSummaryCapability: Capability {
         blocks += [.table(table), .table(ResultTable(statistics: statistics))]
         return CapabilityOutput(ResultDocument("Loci", blocks, notes: loci.contains { $0.location > 0 }
             ? [] : ["Decorate the genotypes with a table of loci to add their contigs and positions."]))
+    }
+
+    /// The number of adults genotyped at each locus.
+    private static func genotyped(_ input: ImportedDataset, by: String, output: String?) throws -> CapabilityOutput {
+        let adults = input.adultOrdinals, loci = input.matrix.loci
+        let counts = input.matrix.columns.map { column in adults.count { !column.isEmpty(at: $0) } }
+        let values = LocusValues(loci: loci, statistics: [
+            LocusValues.Statistic(symbol: "N", name: "N, adults genotyped", values: counts.map(Double.init)),
+        ])
+        let caption = "N is the number of adults genotyped at a locus, of \(adults.count.formatted())"
+        var blocks: [ResultDocument.Block] = [], notes: [String] = []
+        switch by {
+        case "position" where output == "table":
+            let (table, found) = try values.positionTable(caption: caption + ".")
+            (blocks, notes) = ([.table(table)], found)
+        case "position": (blocks, notes) = try values.alongContigs()
+        case "contig" where output == "plot": (blocks, notes) = try values.spreadByContig()
+        case "contig":
+            let (table, found) = try values.contigTable(caption: caption + ", averaged over the loci on each contig.")
+            (blocks, notes) = ([.table(table)], found)
+        default:
+            let columns = [FigureColumn(name: "locus", role: .x, values: .text(loci.map(\.name))),
+                           FigureColumn(name: "N", role: .y, values: .numbers(counts.map(Double.init)))]
+            let isLong = loci.count > LocusValues.tableLimit
+            if by == "locus", output == "plot", !isLong {
+                blocks = [.plot(ResultPlot(ResultTable(columns, caption: caption + "."), form: .bars, xLabel: "locus",
+                                           yLabel: "N, adults genotyped"))]
+                return CapabilityOutput(ResultDocument("Genotypes at each locus", blocks))
+            }
+            if output == "plot" || output == nil && isLong { blocks = values.densities().blocks }
+            if output != "plot" || blocks.isEmpty {
+                blocks.append(.table(by == "locus" ? ResultTable(columns, caption: caption + ".")
+                                     : values.summary(caption: caption + ", summarized across loci.")))
+            }
+        }
+        // These plots' captions don't say what N is.
+        if output != "table", blocks.contains(where: { if case .table = $0 { false } else { true } }) {
+            notes.insert(caption + ".", at: 0)
+        }
+        if let first = counts.first, counts.allSatisfy({ $0 == first }) {
+            notes.append("N is \(first.formatted()) at every locus.")
+        }
+        return CapabilityOutput(ResultDocument("Genotypes at each locus", blocks, notes: notes))
     }
 
     /// Whether the loci have contigs and map positions, in words.

@@ -28,6 +28,8 @@ public struct StoredCard: Sendable, Identifiable {
         case map
         /// Something this version can't read. It stays in the file.
         case unreadable
+        /// Help on something, which the app writes when it shows it.
+        case help(HelpReference)
     }
 
     /// Its identity.

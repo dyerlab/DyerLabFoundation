@@ -14,6 +14,7 @@
 //  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
 //
 
+import Foundation
 import PresentationZen
 
 /// Estimates how different populations are, by any of the usual statistics: one door to all of them, as gstudio's
@@ -110,10 +111,17 @@ public enum GeneticStructureCapability: Capability {
             "output": .text(isOverall || !isLong ? "table" : "density, then a table"),
         ]
         if isOverall, let partitioned {
-            let result = try result(StructureSpec(statistic: partitioned, level: level, permutations: permutations,
-                                                  seed: arguments.seed), input, context)
-            return CapabilityOutput(ResultDocument("Differentiation", [table(result)], report: result.report),
-                                    used: used)
+            let spec = StructureSpec(statistic: partitioned, level: level, permutations: permutations,
+                                     seed: arguments.seed)
+            return try tested(spec, input, context, used: used) { result in
+                var blocks = [table(result)]
+                if let null = result.distribution {
+                    blocks.append(.permutations(PermutationNull(observed: null.observed,
+                                                                statisticLabel: spec.statisticLabel,
+                                                                total: null.values.count, values: null.values)))
+                }
+                return CapabilityOutput(ResultDocument("Differentiation", blocks, report: result.report))
+            }
         }
         let heterozygosity: StructureSpec.Heterozygosity = switch arguments.text("heterozygosity") {
         case "jost": .jost
@@ -125,10 +133,9 @@ public enum GeneticStructureCapability: Capability {
         if columns.contains(where: [.gst, .gstPrime, .dest].contains) {
             used["heterozygosity"] = .text(arguments.text("heterozygosity") ?? "nei_chesser")
         }
-        let result = try result(spec, input, context)
-        var made = isOverall ? overall(result) : try byLocus(result, input, output: output)
-        made.used = used
-        return made
+        return try tested(spec, input, context, used: used) { result in
+            isOverall ? overall(result) : try byLocus(result, input, output: output)
+        }
     }
 
     /// The statistic whose variance components can be shown, or `nil` for one that has none.
@@ -154,13 +161,28 @@ public enum GeneticStructureCapability: Capability {
         }
     }
 
-    /// Runs a structure analysis, telling its progress.
-    private static func result(_ spec: StructureSpec, _ input: ImportedDataset, _ context: CapabilityContext) throws
-        -> StructureResult {
-        guard let result = StructureAnalysis(spec: spec, dataset: input)?.run(progress: { done in
-            context.shouldContinue(done, of: spec.permutations)
-        }) else { throw RequestProblem("Differentiation can’t be estimated from these genotypes.") }
-        return result
+    /// Runs a structure analysis, showing its estimates before testing them.
+    ///
+    /// - Parameter made: Writes up a result, tested or not.
+    /// - Returns: The output, which says so if the test was stopped early.
+    private static func tested(_ spec: StructureSpec, _ input: ImportedDataset, _ context: CapabilityContext,
+                               used: [String: ParameterValue], made: (StructureResult) throws -> CapabilityOutput)
+        throws -> CapabilityOutput {
+        let result = StructureAnalysis(spec: spec, dataset: input)?.run(estimated: { result in
+            guard let observed = result.statistic, let output = try? made(result) else { return }
+            context.show(output.result, testing: PermutationNull(observed: observed, statisticLabel: spec.statisticLabel,
+                                                             total: spec.permutations))
+        }, observing: context.observer(of: spec.permutations))
+        guard let result else { throw RequestProblem("Differentiation can’t be estimated from these genotypes.") }
+        var output = try made(result)
+        output.used = used
+        let drawn = result.spec.permutations
+        if drawn < spec.permutations {
+            output.changed["permutations"] = .integer(drawn)
+            output.result.notes.append("The test was stopped after \(drawn.formatted()) of "
+                                       + "\(spec.permutations.formatted()) permutations, which P is based on.")
+        }
+        return output
     }
 
     private static func table(_ result: StructureResult) -> ResultDocument.Block {

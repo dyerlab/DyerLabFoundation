@@ -102,8 +102,6 @@ struct GeneticStructureTests {
         for name in ["Gst", "G′st", "Dest"] { #expect(try numbers(name, in: table).count == 9) }
         let distances = try await run("genetic_distances", options: ["measure": .string("nei")])
         #expect(distances.provenance?.capability == "genetic_distance")
-        let isolation = try await run("isolation_by_distance", options: ["permutations": .integer(19)])
-        #expect(isolation.provenance?.capability == "genetic_isolation")
     }
 
     @Test func savedRecordsReadInCurrentTerms() throws {

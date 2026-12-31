@@ -32,6 +32,8 @@ public struct LibraryFile: Sendable, Identifiable, Equatable {
     public var fileID: String?
     /// The ``fileID`` of the file this one was made from, if it was.
     public var parentID: String?
+    /// What has been noted about the project, by key, such as `species`. See `ProjectStore.MetadataKey`.
+    public var metadata: [String: String] = [:]
 
     /// Creates an entry.
     ///

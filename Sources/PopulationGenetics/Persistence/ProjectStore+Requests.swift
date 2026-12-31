@@ -170,6 +170,7 @@ extension ProjectStore {
             switch card.content {
             case .result(let result): ("result", result.title, try Self.json(result))
             case .map: ("map", "Map", nil)
+            case .help(let help): ("help", "Help", try Self.json(help))
             case .unreadable: ("unreadable", "", nil)
             }
         }
@@ -247,6 +248,9 @@ extension ProjectStore {
             case "result":
                 let result: ResultDocument? = try? Self.value(results.columnText(at: 4), "a result")
                 content = result.map(StoredCard.Content.result) ?? .unreadable
+            case "help":
+                let help: HelpReference? = try? Self.value(results.columnText(at: 4), "a help topic")
+                content = help.map(StoredCard.Content.help) ?? .unreadable
             default: content = .unreadable
             }
             cards[results.columnText(at: 1), default: []].append(StoredCard(

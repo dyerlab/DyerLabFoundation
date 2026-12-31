@@ -88,6 +88,14 @@ public struct NullDistributionView: View {
                   statisticLabel: statisticLabel, direction: direction)
     }
 
+    /// Creates the view for a test, running or finished.
+    ///
+    /// - Parameter null: The observed statistic and the permuted ones.
+    public init(_ null: PermutationNull) {
+        self.init(observed: null.observed, values: null.values, total: null.total,
+                  statisticLabel: null.statisticLabel)
+    }
+
     // MARK: - Body
 
     public var body: some View {

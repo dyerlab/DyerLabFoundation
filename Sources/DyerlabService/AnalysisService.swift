@@ -15,6 +15,7 @@
 //
 
 import Foundation
+import Matrix
 import PresentationZen
 
 /// Holds datasets and carries out requests on them: the one way in for apps, language models and the MCP server.
@@ -201,12 +202,17 @@ public actor AnalysisService {
     ///   - reference: The dataset's id or name.
     ///   - options: The options, by name; those left out take their defaults.
     ///   - steps: Choices of part of the dataset, such as `filter_populations`, for this request only (default none).
+    ///   - stop: Asks a permutation test to finish with the permutations it has drawn, once its estimates have been
+    ///     shown (default never).
     ///   - progress: Told the share done, from 0 to 1 (default ignored).
+    ///   - updates: Given the estimates before they are tested, and the permuted values as they are drawn (default
+    ///     ignored).
     /// - Returns: The result, and the dataset it made if any.
     /// - Throws: A `RequestProblem` saying what is wrong and what is allowed, or `CancellationError`.
     public func run(_ capability: String, on reference: String, options: [String: JSONValue] = [:],
-                    after steps: [RequestStep] = [],
-                    progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> ServiceReply {
+                    after steps: [RequestStep] = [], stop: StopSignal? = nil,
+                    progress: @escaping @Sendable (Double) -> Void = { _ in },
+                    updates: @escaping @Sendable (CapabilityUpdate) -> Void = { _ in }) async throws -> ServiceReply {
         let (id, options) = catalog.current(capability, options)
         guard let capability = catalog[id: id] else { throw RequestProblem("There is no “\(id)”.") }
         let description = capability.description
@@ -217,7 +223,8 @@ public actor AnalysisService {
         }
         var arguments = try description.settle(options, for: record.profile)
         let others = try others(for: description, &arguments)
-        let context = CapabilityContext(datasetName: record.name, others: others, progress: progress)
+        let context = CapabilityContext(datasetName: record.name, others: others, stop: stop, progress: progress,
+                                        updates: updates)
         let content = record.content, settled = arguments
         // Analyses compute for a while without suspending, so they run away from this actor.
         let task = Task.detached { try capability.perform(content, settled, context: context) }
@@ -226,6 +233,7 @@ public actor AnalysisService {
         try Task.checkCancellation()
         let output = try outcome.get()
         arguments.values.merge(output.used) { given, _ in given }
+        arguments.values.merge(output.changed) { _, changed in changed }
 
         let provenance = Provenance(dataset: record.id, steps: taken, capability: description.id,
                                     arguments: arguments)

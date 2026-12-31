@@ -52,8 +52,9 @@ extension StructureAnalysis {
     ///   - rows: The table's rows.
     ///   - parts: The analysis of variance, summed over loci.
     ///   - p: The statistic's permutation probability, if tested.
+    ///   - remark: A remark on F_IS, if it is worth a look.
     /// - Returns: The report.
-    func report(rows: [StructureTableRow], parts: VarianceParts, p: Double?) -> AnalysisReport {
+    func report(rows: [StructureTableRow], parts: VarianceParts, p: Double?, remark: AnalysisNote?) -> AnalysisReport {
         let statistic = spec.statistic
         var methods = "Genetic structure among \(sampleClause) was estimated as \(statistic.title). "
             + statistic.summary + " Each locus used the individuals genotyped there"
@@ -77,6 +78,7 @@ extension StructureAnalysis {
                                       + "the summed table gives no single df or mean square; its sums of squares "
                                       + "and variance components are summed over loci."))
         }
+        if let remark { notes.append(remark) }
         return AnalysisReport(analysisType: analysisType, tag: tag, options: options, methods: methods,
                               results: results, notes: notes)
     }

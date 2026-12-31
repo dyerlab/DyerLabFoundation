@@ -31,17 +31,22 @@ read it with `RSQLite` and `jsonlite`. Its version is `requests_schema_version` 
   genotypes this way.
 
 `dataset_columns` has one row for each column, by `dataset_id`, `part` and `position`. `data` is a JSON object with
-`name`, `role`, `kind` (`number`, `text` or `date`) and `values`.
+`name`, `role` (`x`, `y`, `series`, `label`, or `lower` and `upper` for limits drawn as lines), `kind` (`number`, `text`
+  or `date`) and `values`.
 
 `requests`, in `ordinal` order, has the user's words (`prompt`), the `dataset_id` they were about, the `capability` and
 `options` read from them, and `problem`, which says why a request wasn't carried out or is null if it was.
 
-`request_results` has a request's results by `position`. `kind` is `result` or `map` (the dataset's graph, drawn from the
-dataset; written only by the earliest versions). `made_dataset` is the dataset the step made. `content` is JSON:
+`request_results` has a request's results by `position`. `kind` is `result`, `help` or `map` (the dataset's graph, drawn
+from the dataset; written only by the earliest versions). `made_dataset` is the dataset the step made. A `help` row marks
+where the user asked how something works. Its `content` is `topic`, the id of a help topic or missing, and `words`, what
+was asked; the text isn't in the file, because the app supplies it. A `result`'s `content` is JSON:
 
 - `title`, `request` (one line with every option), `methods`, `findings`, `notes` and `provenance`;
 - `blocks`, each with a `type`: `text`; `table` (`caption`, `columns`); `plot` (also `form`, `bins`, `x_label`,
-  `y_label`); `pairwise` (`series`, each with `from`, `to`, `x`, `y`, `intercept` and `slope`); or `map` (`caption`,
+  `y_label`); `pairwise` (`series`, each with `from`, `to`, `x`, `y`, `intercept` and `slope`); `permutations`
+  (`statistic`, its symbol; `observed`; and `values`, a column of the permuted statistics in the order drawn; P is the
+  number of them at least `observed`, plus 1, over their number plus 1); or `map` (`caption`,
   `columns` named `place`, `latitude` and `longitude`, `size`, which names a further column shown by the circles'
   sizes, and `from` and `to`, the places each line joins).
 

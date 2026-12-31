@@ -106,6 +106,21 @@ public actor DataSession {
         return id
     }
 
+    /// What has been noted about the project, by key. See `ProjectStore.MetadataKey`.
+    ///
+    /// - Returns: Every pair in the file.
+    /// - Throws: A `PersistenceError`.
+    public func metadata() async throws -> [String: String] { try await store.metadata() }
+
+    /// Changes what is noted about the project.
+    ///
+    /// - Parameter changes: The new value for each key; `nil` or nothing removes it. Other keys keep theirs.
+    /// - Throws: A `PersistenceError`, also for removing the project's name. Nothing is changed when it throws.
+    public func updateMetadata(_ changes: [String: String?]) async throws {
+        try await store.updateMetadata(changes)
+        try noteOrigin()
+    }
+
     // MARK: - Saving
 
     /// Every request made of the file's datasets, oldest first, with its results.

@@ -36,6 +36,12 @@ Write a type that conforms to `Capability`, beside the data it works on, and lis
 words, and the MCP server offers them to a model as a tool, since a model otherwise tends to run something related. When
 a capability is added for one, take it off ``UnavailableAnalysis/standard``.
 
+### Help
+
+``HelpLibrary`` answers questions about the analyses rather than the data. Each capability's topic is written from its
+description, so it can't fall behind; what a description doesn't say, such as when to use an analysis and what a
+statistic means, is written by hand in `Help/`. A data file keeps only which topic was asked for.
+
 ### Files
 
 ``DatasetLoader`` reads `.dyerlab`, `.gstudio`, `.graphs`, `.pgraph`, `.geojson` and `.csv` files. It opens projects from a
@@ -59,6 +65,12 @@ finished file back in one step. If something else changed the file meanwhile, bo
 - ``RenamedCapability``
 - ``UnavailableAnalysis``
 - ``AnyCapability``
+
+### Help
+
+- ``HelpLibrary``
+- ``HelpTopic``
+- ``HelpOption``
 
 ### Datasets
 

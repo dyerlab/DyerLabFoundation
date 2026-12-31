@@ -13,7 +13,8 @@
 //  A Mersenne-Twister RNG that reproduces R's `set.seed()` + default sampler
 //  bit-for-bit, so resampling ports (randomize_graph, source_sink_test,
 //  permute_popgraph) can be tested for exact numerical identity against R
-//  rather than only statistically.
+//  rather than only statistically.  ONLY used for comparison of swift algorithms
+//  with dyerlab::gstudio analyses.
 //
 //  Matches R >= 3.6 with the default RNGkind: "Mersenne-Twister" / "Inversion" /
 //  "Rejection". Verified against `set.seed(n); runif(...)` / `sample(...)`.

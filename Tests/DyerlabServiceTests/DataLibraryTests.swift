@@ -96,6 +96,33 @@ struct DataLibraryTests {
         }
     }
 
+    @Test func metadataIsListedAndInherited() async throws {
+        try await withLibrary { library, outside in
+            let path = try write(Self.genotypes, "data.csv", in: outside)
+            let session = try await library.importFile(at: path).session
+            try await session.updateMetadata(["species": "Araptus attenuatus", "local_only": "true", "funding": "NSF"])
+            let kept = try await run("filter_populations", [
+                "action": .string("keep"), "quantity": .string("latitude"), "comparison": .string("greater_than"),
+                "value": .number(33),
+            ], in: session)
+            let made = try await library.makeFile(for: try #require(kept.dataset), from: session,
+                                                  request: StoredRequest(dataset: "d1", prompt: "keep"))
+            #expect(made.file.metadata["local_only"] == "true" && made.file.metadata["species"] == "Araptus attenuatus")
+            #expect(made.file.metadata["funding"] == nil)
+            try await session.close()
+
+            // The second listing comes from the index.
+            for _ in 1...2 {
+                let file = try #require(try await library.files().first { $0.name == "data" })
+                #expect(file.metadata["funding"] == "NSF" && file.metadata["source_file"] == "data.csv")
+            }
+            let index = library.workspace.appendingPathComponent("index.json")
+            let old = try String(contentsOf: index, encoding: .utf8).replacingOccurrences(of: "\"metadata\"", with: "\"m\"")
+            try old.write(to: index, atomically: true, encoding: .utf8)
+            #expect(try await library.files().first { $0.name == "data" }?.metadata["funding"] == "NSF")
+        }
+    }
+
     @Test func aSecondImportGetsItsOwnName() async throws {
         try await withLibrary { library, outside in
             let path = try write(Self.genotypes, "data.csv", in: outside)
@@ -210,8 +237,6 @@ struct DataLibraryTests {
                     #expect(abs(value - (expected[node.name] ?? .nan)) < 1e-12)
                 }
             }
-            let isolation = try await run("isolation_by_graph_distance", ["permutations": .integer(19)], in: session)
-            #expect(!isolation.result.blocks.isEmpty)
             await session.service.borrow(try await library.dataset("d1", in: files[1].url), as: "other/d1")
             let congruence = try await run("graph_congruence", ["other": .string("other/d1")], in: session)
             #expect(!congruence.result.blocks.isEmpty)

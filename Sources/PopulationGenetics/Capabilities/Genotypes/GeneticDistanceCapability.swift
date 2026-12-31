@@ -39,7 +39,7 @@ public enum GeneticDistanceCapability: Capability {
         id: "genetic_distance", title: "Genetic distance",
         summary: "How far apart is each pair of populations, or of individuals? A matrix of genetic or great-circle "
             + "distances, as a new distance-matrix dataset.",
-        isNotFor: "Testing distance against geography: genetic_isolation does both steps.",
+        isNotFor: "Testing distance against geography.",
         synonyms: ["distance matrix", "pairwise Fst", "Nei's distance"],
         example: "Compute Nei’s distance between populations", accepts: .genotypes,
         requirements: [DataRequirement(1, .loci), DataRequirement(2, .adults)],

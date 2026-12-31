@@ -34,4 +34,8 @@ public enum DataColumnRole: String, Hashable, Sendable, CaseIterable {
     case series
     /// A per-point text annotation.
     case label
+    /// The lower limit of what is expected at each `x`, drawn as a line.
+    case lower
+    /// The upper limit of what is expected at each `x`, drawn as a line.
+    case upper
 }

@@ -41,6 +41,8 @@ extension ProjectStore {
         /// `"true"` if the project is to stay on this Mac: a server that sends results to a language model
         /// elsewhere refuses to open it.
         public static let localOnly = "local_only"
+        /// The keys that say how files and their contents fit together. They aren't for people to edit.
+        public static let structural: Set<String> = [graphLocusReferences, fileID, parentFileID]
     }
 
     /// Every project-metadata pair in the file, reserved keys included.

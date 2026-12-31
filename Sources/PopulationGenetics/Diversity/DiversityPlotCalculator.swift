@@ -84,17 +84,32 @@ public struct DiversityPlotCalculator {
     /// - Parameters:
     ///   - predictor: The predictor.
     ///   - group: The group.
-    /// - Returns: The group's mean coordinate or sample size; `nil` if the group
+    ///   - locus: The one locus the values come from, or `nil` for all (default). Only a sample size depends on it.
+    /// - Returns: The group's mean coordinate or the number of its individuals genotyped; `nil` if the group
     ///   has no coordinates or `predictor` isn't continuous.
     public func predictorValue(_ predictor: DiversityPlotSpec.Predictor,
-                               for group: DiversityPlotOptions.Group) -> Double? {
+                               for group: DiversityPlotOptions.Group, locus: String? = nil) -> Double? {
         let individuals = group.ordinals.map { dataset.matrix.individuals[$0] }
         switch predictor {
         case .latitude: return mean(individuals.compactMap(\.latitude))
         case .longitude: return mean(individuals.compactMap(\.longitude))
-        case .sampleSize: return Double(group.ordinals.count)
+        case .sampleSize: return Double(genotypedCount(in: group, locus: locus))
         default: return nil
         }
+    }
+
+    /// Counts the individuals a group's values are estimated from.
+    ///
+    /// - Parameters:
+    ///   - group: The group.
+    ///   - locus: The locus, or `nil` to count those genotyped at one or more of the loci (default).
+    /// - Returns: The number of individuals.
+    public func genotypedCount(in group: DiversityPlotOptions.Group, locus: String? = nil) -> Int {
+        let columns = dataset.matrix.columns
+        if let locus, let index = options.loci.firstIndex(of: locus) {
+            return group.ordinals.count { !columns[index].isEmpty(at: $0) }
+        }
+        return group.ordinals.count { ordinal in columns.contains { !$0.isEmpty(at: ordinal) } }
     }
 
     private func value(locus: Int, over ordinals: [Int]) -> Double? {

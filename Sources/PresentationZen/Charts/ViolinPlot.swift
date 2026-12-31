@@ -29,7 +29,7 @@ public struct ViolinPlot: View {
     /// The most groups drawn as violins. More are drawn as boxes.
     public nonisolated static let violinLimit = 40
     /// The most values in a group that are drawn as points.
-    static let pointLimit = 20
+    nonisolated static let pointLimit = 20
     /// Half the width of the widest part of a violin, where the groups are 1 apart.
     private static let halfWidth = 0.42
 

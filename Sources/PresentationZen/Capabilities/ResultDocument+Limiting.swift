@@ -47,6 +47,8 @@ extension ResultDocument {
             case .map(let map):
                 guard map.places.count * 4 + map.edges.count * 2 > limit else { return block }
                 return .text("This map has too many places to save. Run the request again to see it.")
+            case .permutations(let null):
+                return null.values.count > limit ? .text(null.summary) : block
             case .pairwise(let scatter, _):
                 guard scatter.series.reduce(0, { $0 + $1.points.count }) * 2 > limit else { return block }
                 return .text("This plot has too many pairs to save. Run the request again to see it.")
