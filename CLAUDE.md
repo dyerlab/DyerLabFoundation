@@ -220,6 +220,22 @@ history, so don't record here what is or isn't committed.
 DyerlabService 44, DyerlabCore 17, Documentation 7, umbrella 1. The app has 97 and DyerLabMCP 10. PopulationGenetics
 takes about 70 s; run the targets side by side with `--skip-build --filter`.
 
+**Next: move the log out of this file into Obsidian** (user, 2026-12-30; to be done on the laptop). This file keeps the
+rules: commands, conventions, decisions still in force and architecture. The history goes to the BrainTree vault
+(`~/BrainTree` on the desktop). Proposed, so confirm the details with the user before starting:
+- Read `System/BrainTree Vault - Agent Instructions.md` in the vault first. Never name a file there `CLAUDE.md`.
+- One short, dated `#Update` note per piece of work in `References/Updates`, with `RelatedTo` linking its project
+  (`[[DyerLabFoundation]]`, `[[GeneticStudio]]`, `[[gstudio]]`); the project pages list these themselves. The vault's
+  instructions give the folder as `Resources/Updates`, which is wrong and should be corrected.
+- Add a project page for DyerLabMCP, which has none.
+- Move the dated passes below and above into those notes, keeping any decision still in force here, and aim for about a
+  third of this file's 60 KB. Then add a rule to write an update at the end of each session, skipped (and said so) where
+  the vault isn't present.
+- If it works, do the same for MyDeck (68 KB) and the other projects.
+
+**Also open:** score `qwen3.5-9b-4bit` through Rapid-MLX (see the middle layer notes above), then smaller models, and put
+the results in `DyerLabMCP/README.md`.
+
 **Environment notes for a new machine**
 - R fixture scripts need `terra`, `jsonlite` and, for `generate_rsp_fixtures.R`, `gdistance` (1.6.5 was used).
   Install with `install.packages("gdistance")`. The committed JSON fixtures mean R is only needed to regenerate
