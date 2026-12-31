@@ -57,8 +57,11 @@ travel between workstations, so they're repeated here.
   - The descriptions are what a model reads, and turning the user's words into the right settings is the part that
     matters most. After changing one, score it: `python3 Evaluation/score.py local:default` in `DyerLabMCP`, against a
     model the user is serving with Rapid-MLX (their choice over Ollama). **Don't score with Haiku or any paid model
-    without asking** (user, 2026-12-30). Haiku got 58–61 of 66; no local model is scored yet (`qwen3.5-9b-4bit` is
-    first, then smaller ones). `DyerLabMCP/README.md` "Choose a model" holds the results table.
+    without asking** (user, 2026-12-30). Haiku got 58–61 of 66 and `qwen3.5-9b-4bit` 60 of 69
+    (59 of 62 with a matching tool, 1 of 7 without). `DyerLabMCP/README.md` "Choose a model" holds the results table.
+  - **Several tools can give the same answer, and all of them are right** (user, 2026-12-30): the scorer's `either(…)`
+    accepts each. The user suggests a hierarchy: offer the wrappers (`isolation_by_distance`) first, and the primitives
+    (`genetic_distances`, `mantel_test`) when no wrapper fits. Not designed or agreed yet.
   - A small model misreports what it is given, so don't send it half of anything: plots with more than 50 values go
     without them, and `--text-only` leaves out pictures (Rapid-MLX's chat passes them to the model as raw data).
     P-values under 0.001 are written "P < 0.001" (`AnalysisReport.pValue`).
@@ -237,8 +240,11 @@ name), and `Projects/DyerLabFoundation/` holds one overview note per target, lin
   the vault isn't present.
 - If it works, do the same for MyDeck (68 KB) and the other projects.
 
-**Also open:** score `qwen3.5-9b-4bit` through Rapid-MLX (see the middle layer notes above), then smaller models, and put
-the results in `DyerLabMCP/README.md`.
+**Also open in DyerLabMCP** (`qwen3.5-9b-4bit` scored 2026-12-30; proposed, not started):
+- Discuss the wrapper-then-primitive hierarchy above, and make the descriptions say more exactly what each tool offers.
+- Get models to say when nothing fits: Ae isn't Ne, and never swap in another locus or analysis for a missing one.
+- `mantel_test`'s report says "response distance"; it could use the tables' names.
+- Rescore after the wording changes, then score smaller models (ask before downloading any).
 
 **Environment notes for a new machine**
 - R fixture scripts need `terra`, `jsonlite` and, for `generate_rsp_fixtures.R`, `gdistance` (1.6.5 was used).
