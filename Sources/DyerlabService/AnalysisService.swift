@@ -162,6 +162,7 @@ public actor AnalysisService {
 
     /// Opens a dataset by making it again as it was made before.
     func remake(id: String, name: String, by provenance: Provenance) async throws -> DatasetRecord {
+        let provenance = catalog.current(provenance)
         guard let capability = catalog[id: provenance.capability] else {
             throw RequestProblem("There is no “\(provenance.capability)”.")
         }
@@ -206,9 +207,8 @@ public actor AnalysisService {
     public func run(_ capability: String, on reference: String, options: [String: JSONValue] = [:],
                     after steps: [RequestStep] = [],
                     progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> ServiceReply {
-        guard let capability = catalog[id: capability] else {
-            throw RequestProblem("There is no “\(capability)”.")
-        }
+        let (id, options) = catalog.current(capability, options)
+        guard let capability = catalog[id: id] else { throw RequestProblem("There is no “\(id)”.") }
         let description = capability.description
         let source = try dataset(reference)
         let (record, taken, notes) = try await prepare(source, by: steps)
@@ -225,11 +225,12 @@ public actor AnalysisService {
         // An analysis stopped early may say it couldn't be computed, so cancellation comes first.
         try Task.checkCancellation()
         let output = try outcome.get()
+        arguments.values.merge(output.used) { given, _ in given }
 
         let provenance = Provenance(dataset: record.id, steps: taken, capability: description.id,
-                                    arguments: settled)
+                                    arguments: arguments)
         var result = output.result
-        result.request = description.requestLine(named(settled, for: description), dataset: record.name)
+        result.request = description.requestLine(named(arguments, for: description), dataset: record.name)
         result.provenance = provenance
         result.notes = notes + result.notes
         resultCount += 1

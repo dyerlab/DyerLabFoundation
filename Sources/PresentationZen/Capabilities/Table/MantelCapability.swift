@@ -23,7 +23,7 @@ public enum MantelCapability: Capability {
     public static let description = CapabilityDescription(
         id: "mantel_test", title: "Mantel test",
         summary: "Whether two distance matrices among the same units are correlated, tested by permuting the units.",
-        isNotFor: "Genetic against geographic distance from genotypes, which isolation_by_distance does in one step.",
+        isNotFor: "Genetic against geographic distance from genotypes, which genetic_isolation does in one step.",
         synonyms: ["matrix correlation"], example: "Mantel test of genetic distance against climate distance",
         accepts: .table, requirements: [DataRequirement(3, .rows)],
         parameters: [
@@ -48,7 +48,7 @@ public enum MantelCapability: Capability {
         guard let response = input.squareMatrix(),
               let predictor = (context.others["predictor"] as? TableDataset)?.squareMatrix() else {
             throw RequestProblem("Both datasets must be distance matrices: as many numeric columns as rows, with the "
-                                 + "same names in the same order. genetic_distances and row_distances make them.")
+                                 + "same names in the same order. genetic_distance and row_distances make them.")
         }
         let position = Dictionary(uniqueKeysWithValues: predictor.names.enumerated().map { ($1, $0) })
         let order = response.names.compactMap { position[$0] }

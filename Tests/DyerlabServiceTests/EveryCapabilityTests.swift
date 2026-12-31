@@ -28,9 +28,9 @@ struct EveryCapabilityTests {
     /// The options each capability needs beyond its defaults, and fewer permutations.
     static let options: [String: [String: JSONValue]] = [
         "allele_frequencies": ["loci": .array([.string("LTRS")])],
-        "amova": ["permutations": .integer(19)],
-        "isolation_by_distance": ["permutations": .integer(19)],
-        "genetic_distances": ["measure": .string("nei")],
+        "genetic_structure": ["permutations": .integer(19)],
+        "genetic_isolation": ["permutations": .integer(19)],
+        "genetic_distance": ["measure": .string("nei")],
         "rarefaction": ["draws": .integer(19)],
         "admixture": ["clusters": .integer(2), "starts": .integer(1)],
         "edge_support": ["bootstraps": .integer(5)],
@@ -106,7 +106,7 @@ struct EveryCapabilityTests {
         let service = try await Self.service()
         for (id, name, options) in [
             ("genetic_diversity", "arapat", ["output": JSONValue.string("plot"), "by": .string("latitude")]),
-            ("isolation_by_distance", "arapat", ["permutations": .integer(19)]),
+            ("genetic_isolation", "arapat", ["permutations": .integer(19)]),
             ("population_map", "arapat", ["size": .string("He")]), ("graph_map", "lopho", [:]),
             ("plot_columns", "table", ["form": .string("scatter"), "y": .string("y"), "x": .string("x")]),
         ] {

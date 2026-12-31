@@ -20,14 +20,19 @@ public struct CapabilityOutput: Sendable {
     public var result: ResultDocument
     /// A dataset it made, if any.
     public var dataset: DerivedDataset?
+    /// The values used for options that were left out and whose defaults depend on the others, by name. The request
+    /// line shows them in place of the default's description.
+    public var used: [String: ParameterValue]
 
     /// Creates an output.
     ///
     /// - Parameters:
     ///   - result: The result to show.
     ///   - dataset: A dataset it made (default `nil`, none).
-    public init(_ result: ResultDocument, dataset: DerivedDataset? = nil) {
+    ///   - used: The values used where a default depends on the other options (default none).
+    public init(_ result: ResultDocument, dataset: DerivedDataset? = nil, used: [String: ParameterValue] = [:]) {
         self.result = result
         self.dataset = dataset
+        self.used = used
     }
 }

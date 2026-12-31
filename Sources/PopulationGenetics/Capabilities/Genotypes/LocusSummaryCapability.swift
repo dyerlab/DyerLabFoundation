@@ -31,7 +31,7 @@ public enum LocusSummaryCapability: Capability {
         summary: "What the loci are like: whether they have map positions, how many are on each contig, how many are "
             + "monomorphic, biallelic or multiallelic, their diversity, and how complete their genotypes are.",
         isNotFor: "Who was sampled: use population_summary. A statistic at each locus or by locus "
-            + "position: use genetic_diversity or differentiation_by_locus directly; they say if positions are missing.",
+            + "position: use genetic_diversity or genetic_structure directly; they say if positions are missing.",
         synonyms: ["marker summary", "kinds of loci", "how many loci", "missing data by locus",
                                                            "loci per contig", "loci per chromosome", "map positions"],
         example: "Summarize the loci", accepts: .genotypes, requirements: [DataRequirement(1, .loci)])

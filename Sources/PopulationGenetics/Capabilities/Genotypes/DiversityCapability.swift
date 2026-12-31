@@ -22,11 +22,12 @@ public enum DiversityCapability: Capability {
     /// What it is, what it needs and its options.
     public static let description = CapabilityDescription(
         id: "genetic_diversity", title: "Genetic diversity",
-        summary: "Genetic variation: heterozygosity, alleles and inbreeding. Gives the distribution of values across "
-            + "loci unless by names a partition, such as populations; also along contigs, or against latitude or "
+        summary: "How much genetic variation is there? Heterozygosity, alleles and inbreeding. Gives the distribution "
+            + "of values across loci unless by names a partition, such as populations; also along contigs, or against latitude or "
             + "longitude.",
-        isNotFor: "How different populations are from each other: use amova or differentiation_by_locus. Diversity "
-            + "corrected for unequal sample sizes: use rarefaction.",
+        isNotFor: "How different populations are from each other: use genetic_structure. Diversity "
+            + "corrected for unequal sample sizes: use rarefaction. Effective population size (Ne), which no "
+            + "tool here estimates: Ae is the effective number of alleles.",
         synonyms: ["heterozygosity", "gene diversity", "allelic richness", "inbreeding", "polymorphism"],
         example: "Plot He by population", accepts: .genotypes, requirements: [DataRequirement(1, .loci)],
         parameters: [

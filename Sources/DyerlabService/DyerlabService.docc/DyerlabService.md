@@ -50,6 +50,7 @@ finished file back in one step. If something else changed the file meanwhile, bo
 - ``AnalysisService``
 - ``ServiceReply``
 - ``CapabilityCatalog``
+- ``RenamedCapability``
 - ``AnyCapability``
 
 ### Datasets

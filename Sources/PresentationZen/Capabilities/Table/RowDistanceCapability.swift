@@ -24,7 +24,7 @@ public enum RowDistanceCapability: Capability {
         id: "row_distances", title: "Row distances",
         summary: "Euclidean distances between the rows of a table, as a new distance-matrix dataset that mantel_test "
             + "can use.",
-        isNotFor: "Genetic or geographic distances between populations: use genetic_distances.",
+        isNotFor: "Genetic or geographic distances between populations: use genetic_distance.",
         synonyms: ["distance matrix", "environmental distance", "dissimilarity"],
         example: "Make a distance matrix from the climate columns",
         accepts: .table, requirements: [DataRequirement(1, .numericColumns), DataRequirement(2, .rows)],

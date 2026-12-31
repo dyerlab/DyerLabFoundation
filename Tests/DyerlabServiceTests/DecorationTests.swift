@@ -197,7 +197,7 @@ struct DecorationTests {
 
         // Differentiation has the values its table has, and its multilocus value.
         func gst(_ output: String) async throws -> ResultDocument {
-            try await service.run("differentiation_by_locus", on: placed.id, options: [
+            try await service.run("genetic_structure", on: placed.id, options: [
                 "statistics": .string("gst"), "output": .string(output),
             ]).result
         }
@@ -232,7 +232,7 @@ struct DecorationTests {
         _ = try await service.open(url.path)
         for (id, options, table) in [
             ("genetic_diversity", ["by": JSONValue.string("locus"), "statistics": .string("Ae")], ("output", "table")),
-            ("differentiation_by_locus", ["statistics": .string("gst"), "permutations": .integer(19)], ("output", "table")),
+            ("genetic_structure", ["statistics": .string("gst"), "permutations": .integer(19)], ("output", "table")),
             ("hardy_weinberg", [:], ("table", "locus")),
         ] {
             let short = try await service.run(id, on: "d1", options: options).result
@@ -246,7 +246,7 @@ struct DecorationTests {
         }
         // The summary counts what the table lists.
         func column(_ name: String, _ output: String) async throws -> [Double?] {
-            let result = try await service.run("differentiation_by_locus", on: "d1", options: [
+            let result = try await service.run("genetic_structure", on: "d1", options: [
                 "statistics": .string("gst"), "permutations": .integer(19), "output": .string(output),
             ]).result
             guard case .numbers(let values)? = result.tables.first?.columns.first(where: { $0.name == name })?.values else {
@@ -409,7 +409,7 @@ struct DecorationTests {
         try await withSession { library, session, write in
             let path = try write("Population,Latitude,Longitude\nNorth Creek,38.5,-77.1\nSouth,36,-78")
             _ = try await session.decorate("d1", withFileAt: path)
-            let table = try #require(try await session.service.run("genetic_distances", on: "d1",
+            let table = try #require(try await session.service.run("genetic_distance", on: "d1",
                                                                         options: ["measure": .string("nei")]).dataset)
             try await session.add(table)
             try await session.append(StoredRequest(dataset: table.id, prompt: "list it"))

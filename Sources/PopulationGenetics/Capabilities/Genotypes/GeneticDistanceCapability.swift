@@ -36,10 +36,10 @@ public enum GeneticDistanceCapability: Capability {
 
     /// What it is, what it needs and its options.
     public static let description = CapabilityDescription(
-        id: "genetic_distances", title: "Genetic distances",
-        summary: "A matrix of genetic or great-circle distances between every pair of populations, or of individuals, "
-            + "as a new distance-matrix dataset.",
-        isNotFor: "Testing distance against geography: isolation_by_distance does both steps.",
+        id: "genetic_distance", title: "Genetic distance",
+        summary: "How far apart is each pair of populations, or of individuals? A matrix of genetic or great-circle "
+            + "distances, as a new distance-matrix dataset.",
+        isNotFor: "Testing distance against geography: genetic_isolation does both steps.",
         synonyms: ["distance matrix", "pairwise Fst", "Nei's distance"],
         example: "Compute Nei’s distance between populations", accepts: .genotypes,
         requirements: [DataRequirement(1, .loci), DataRequirement(2, .adults)],

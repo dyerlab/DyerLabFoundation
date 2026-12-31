@@ -39,13 +39,13 @@ struct AnalysisServiceTests {
         let service = AnalysisService()
         _ = try await service.open(example: .arapat)
         #expect(await refusal(service, "nothing", [:]).contains("no “nothing”"))
-        #expect(await refusal(service, "amova", on: "d9", [:]).contains("d1 (arapat, genotypes)"))
+        #expect(await refusal(service, "genetic_structure", on: "d9", [:]).contains("d1 (arapat, genotypes)"))
         #expect(await refusal(service, "graph_summary", [:]).contains("graph dataset"))
         #expect(await refusal(service, "genetic_diversity", ["stat": .string("He")]).contains("statistics, by, loci"))
         #expect(await refusal(service, "genetic_diversity", ["by": .string("region")]).contains("population_and_locus"))
         #expect(await refusal(service, "allele_frequencies", ["loci": .string("LTSR")]).contains("LTRS"))
-        #expect(await refusal(service, "amova", ["permutations": .string("lots")]).contains("permutations"))
-        #expect(await refusal(service, "amova", ["permutations": .integer(-1)]).contains("permutations"))
+        #expect(await refusal(service, "genetic_structure", ["permutations": .string("lots")]).contains("permutations"))
+        #expect(await refusal(service, "genetic_structure", ["permutations": .integer(-1)]).contains("permutations"))
         #expect(await refusal(service, "admixture", [:]).contains("clusters"))
         #expect(await service.datasets.count == 1)
     }
@@ -176,8 +176,8 @@ struct AnalysisServiceTests {
         let service = AnalysisService()
         let data = try await service.open(example: .arapat)
         let dataset = try #require(data.content as? ImportedDataset)
-        let reply = try await service.run("amova", on: "d1", options: ["statistic": .string("Fst"),
-                                                                       "permutations": .integer(99)])
+        let reply = try await service.run("genetic_structure", on: "d1", options: ["statistics": .string("Fst"),
+                                                                                   "permutations": .integer(99)])
         let level = try #require(StructureOptions(dataset: dataset, sample: .adults).defaultLevel)
         let direct = try #require(StructureAnalysis(
             spec: StructureSpec(statistic: .theta, level: level, permutations: 99, seed: 1), dataset: dataset)?.run())
@@ -198,7 +198,7 @@ struct AnalysisServiceTests {
             }
             return values
         }
-        let gst = try column("Gst", try await service.run("differentiation_by_locus", on: "d1", options: [
+        let gst = try column("Gst", try await service.run("genetic_structure", on: "d1", options: [
             "statistics": .string("gst"), "heterozygosity": .string("gstudio"),
         ]))
         for (value, expected) in zip(gst, [0.5362487, 0.4346319, 0.4283958, 0.5586146, 0.4998695, 0.2885950,
@@ -241,12 +241,12 @@ struct AnalysisServiceTests {
     @Test func distanceMatricesFeedTheMantelTest() async throws {
         let service = AnalysisService()
         _ = try await service.open(example: .arapat)
-        let genetic = try #require(try await service.run("genetic_distances", on: "d1",
+        let genetic = try #require(try await service.run("genetic_distance", on: "d1",
                                                          options: ["measure": .string("nei")]).dataset)
-        let ground = try #require(try await service.run("genetic_distances", on: "d1",
+        let ground = try #require(try await service.run("genetic_distance", on: "d1",
                                                         options: ["measure": .string("km")]).dataset)
         let mantel = try await service.run("mantel_test", on: genetic.id, options: ["predictor": .string(ground.id)])
-        let direct = try await service.run("isolation_by_distance", on: "d1", options: ["measure": .string("nei")])
+        let direct = try await service.run("genetic_isolation", on: "d1", options: ["measure": .string("nei")])
         func r(_ reply: ServiceReply) -> Double? {
             guard case .table(let table)? = reply.result.blocks.first,
                   case .numbers(let values) = table.columns[1].values
@@ -264,13 +264,13 @@ struct AnalysisServiceTests {
         let service = AnalysisService()
         _ = try await service.open(example: .arapat)
         let progress = Progress()
-        _ = try await service.run("isolation_by_distance", on: "d1", options: ["permutations": .integer(99)]) {
+        _ = try await service.run("genetic_isolation", on: "d1", options: ["permutations": .integer(99)]) {
             progress.add($0)
         }
         #expect(!progress.values.isEmpty && progress.values.allSatisfy { (0...1).contains($0) })
 
         let request = Task {
-            try await service.run("amova", on: "d1", options: ["permutations": .integer(99_999)])
+            try await service.run("genetic_structure", on: "d1", options: ["permutations": .integer(99_999)])
         }
         try await Task.sleep(for: .milliseconds(200))
         // The service still answers while an analysis runs.

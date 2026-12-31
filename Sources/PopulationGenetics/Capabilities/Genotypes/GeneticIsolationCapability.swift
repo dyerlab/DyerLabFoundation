@@ -7,7 +7,7 @@
 //
 //         Making Population Genetic Software That Doesn't Suck
 //
-//  IsolationByDistanceCapability.swift
+//  GeneticIsolationCapability.swift
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2026.12.30.
@@ -17,13 +17,13 @@
 import PresentationZen
 
 /// Tests genetic distance against geographic separation.
-public enum IsolationByDistanceCapability: Capability {
+public enum GeneticIsolationCapability: Capability {
 
     /// What it is, what it needs and its options.
     public static let description = CapabilityDescription(
-        id: "isolation_by_distance", title: "Isolation by distance",
-        summary: "A Mantel test of whether genetic distance between populations increases with geographic distance, or "
-            + "with their difference in latitude or longitude, with a scatter plot.",
+        id: "genetic_isolation", title: "Isolation by distance",
+        summary: "Are populations farther apart more genetically different? A Mantel test of genetic distance against "
+            + "geographic distance, or against the difference in latitude or longitude, with a scatter plot.",
         isNotFor: "Diversity within populations along a gradient: use genetic_diversity with by: latitude.",
         synonyms: ["IBD", "Mantel test", "isolation by graph distance", "IBGD"],
         example: "Are populations farther apart more genetically different?", accepts: .genotypes,

@@ -150,6 +150,6 @@ logic lives.
 
 ### Capabilities
 
-- ``AMOVACapability``, ``DiversityCapability`` and the other `…Capability` types — the analyses as self-describing
+- ``GeneticStructureCapability``, ``DiversityCapability`` and the other `…Capability` types — the analyses as self-describing
   capabilities (`Capability`, PresentationZen) on an ``ImportedDataset``, which `DyerlabService` offers to apps and
   language models.

@@ -248,7 +248,7 @@ struct DataLibraryTests {
             #expect(try await library.dataset("d1", in: part.url).profile == filtered.profile)
 
             await #expect(throws: RequestProblem.self) {
-                try await service.run("genetic_diversity", on: "d1", after: [RequestStep("amova", options: [:])])
+                try await service.run("genetic_diversity", on: "d1", after: [RequestStep("genetic_structure", options: [:])])
             }
             try await session.close()
         }

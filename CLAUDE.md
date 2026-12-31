@@ -57,11 +57,18 @@ travel between workstations, so they're repeated here.
   - The descriptions are what a model reads, and turning the user's words into the right settings is the part that
     matters most. After changing one, score it: `python3 Evaluation/score.py local:default` in `DyerLabMCP`, against a
     model the user is serving with Rapid-MLX (their choice over Ollama). **Don't score with Haiku or any paid model
-    without asking** (user, 2026-12-30). Haiku got 58–61 of 66 and `qwen3.5-9b-4bit` 60 of 69
-    (59 of 62 with a matching tool, 1 of 7 without). `DyerLabMCP/README.md` "Choose a model" holds the results table.
+    without asking** (user, 2026-12-30). Haiku got 58–61 of 66 and `qwen3.5-9b-4bit` 61 of 69
+    (60 of 62 with a matching tool, 1 of 7 without). `DyerLabMCP/README.md` "Choose a model" holds the results table.
   - **Several tools can give the same answer, and all of them are right** (user, 2026-12-30): the scorer's `either(…)`
-    accepts each. The user suggests a hierarchy: offer the wrappers (`isolation_by_distance`) first, and the primitives
-    (`genetic_distances`, `mantel_test`) when no wrapper fits. Not designed or agreed yet.
+    accepts each.
+  - **The genetic tools are gateways, as in gstudio** (user, 2026-12-30): one tool per kind of question, with the
+    statistic as an option and the most common one as the default, as `genetic_diversity()` and `genetic_structure()`
+    are for the user's students. `genetic_diversity`, `genetic_structure`, `genetic_distance`, `genetic_isolation`;
+    each summary starts with the question it answers. Primitives such as `mantel_test` stay, and name the gateway to
+    try first. Φ_ST is the default for `genetic_structure`, overall and by locus; Gst only when asked for by name.
+    gstudio's default is Gst without permutations because R is slow.
+  - When a capability is renamed or merged, add the old id to `RenamedCapability.standard`: saved notebooks hold it.
+    `CapabilityCatalog.current` translates requests and provenance; the app's reader and search use it.
   - A small model misreports what it is given, so don't send it half of anything: plots with more than 50 values go
     without them, and `--text-only` leaves out pictures (Rapid-MLX's chat passes them to the model as raw data).
     P-values under 0.001 are written "P < 0.001" (`AnalysisReport.pValue`).
@@ -102,7 +109,7 @@ travel between workstations, so they're repeated here.
   (`LocusSpread`). "Across contigs" with a position gives a panel for each.
 - **Loci as a whole (2026-12-30):** `LocusValues` shows any per-locus statistic as a density, a summary or
   along contigs (`PlotForm.positions`, `PositionPlot`); `genetic_diversity` (`by: none`/`position`) and
-  `differentiation_by_locus` (`output: density`/`position`) use it. Positions are `Locus.contig`/`location`, usually
+  `genetic_structure` (`output: density`/`position`) use it. Positions are `Locus.contig`/`location`, usually
   from decorating with a loci CSV; 0 means unknown. Over `LocusValues.tableLimit` (20) loci, per-locus results (also
   `hardy_weinberg`) put a density and summary before the table unless a table alone is asked for; the app draws the
   first 20 rows of a table over 25 and copies them all (user, 2026-12-30). `locus_summary` describes the kinds of loci.
@@ -220,7 +227,7 @@ Everything is committed and pushed: DyerlabFoundation `main`, DyerLabMCP `main`,
 history, so don't record here what is or isn't committed.
 
 `swift test list` counts test functions: Matrix 230, Graph 137, PresentationZen 166, PopulationGenetics 609,
-DyerlabService 44, DyerlabCore 17, Documentation 7, umbrella 1. The app has 97 and DyerLabMCP 10. PopulationGenetics
+DyerlabService 53, DyerlabCore 17, Documentation 7, umbrella 1. The app has 97 and DyerLabMCP 10. PopulationGenetics
 takes about 70 s; run the targets side by side with `--skip-build --filter`.
 
 **Next: move the log out of this file into Obsidian** (user, 2026-12-30; to be done on the laptop). This file keeps the
@@ -241,10 +248,14 @@ name), and `Projects/DyerLabFoundation/` holds one overview note per target, lin
 - If it works, do the same for MyDeck (68 KB) and the other projects.
 
 **Also open in DyerLabMCP** (`qwen3.5-9b-4bit` scored 2026-12-30; proposed, not started):
-- Discuss the wrapper-then-primitive hierarchy above, and make the descriptions say more exactly what each tool offers.
-- Get models to say when nothing fits: Ae isn't Ne, and never swap in another locus or analysis for a missing one.
+- Constraints on the analyses (user, 2026-12-30: "we will get there in the future"): warn when assumptions aren't met.
+  A start exists: `DifferentiationThresholds` flags Gst at loci with 7 or more alleles or Hs over 0.6 (use G′st or Dest),
+  and Dest at loci with 3 or fewer alleles or Hs under 0.3.
+- PhiFT in `genetic_structure`, once its rules are settled; `genetic_relatedness()` has no capability.
 - `mantel_test`'s report says "response distance"; it could use the tables' names.
-- Rescore after the wording changes, then score smaller models (ask before downloading any).
+- Get models to say when nothing fits. Saying so in the server's instructions, and that Ae isn't Ne, changed nothing for
+  the 9B (1 of 7 before and after).
+- Score smaller models (ask before downloading any).
 
 **Environment notes for a new machine**
 - R fixture scripts need `terra`, `jsonlite` and, for `generate_rsp_fixtures.R`, `gdistance` (1.6.5 was used).

@@ -26,7 +26,7 @@ public enum GraphIsolationCapability: Capability {
         id: "isolation_by_graph_distance", title: "Isolation by graph distance",
         summary: "A Mantel test of shortest-path distance through the graph (cGD) against great-circle distance "
             + "between its nodes.",
-        isNotFor: "A test from genotypes: use isolation_by_distance on the genotype dataset.",
+        isNotFor: "A test from genotypes: use genetic_isolation on the genotype dataset.",
         synonyms: ["IBGD", "cGD against distance"], example: "Does cGD increase with geographic distance?",
         accepts: .graph, requirements: [DataRequirement(3, .locatedNodes), DataRequirement(2, .edges)],
         parameters: [.permutations(default: 999), .seed])
