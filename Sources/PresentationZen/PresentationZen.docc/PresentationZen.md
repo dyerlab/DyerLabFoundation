@@ -8,7 +8,7 @@ The SwiftUI presentation layer for `Matrix`: analysis charts, stored figures, da
 `PresentationZen` depends on `Matrix`, `Graph` and `PresentationZenCore`, and re-exports `PresentationZenCore`
 (and through it `DyerlabCore`), so one import gives both. The charts, data tables, exports and platform-neutral
 types that need neither `Matrix` nor `Graph` live in `PresentationZenCore`, where an app that only shows its data can
-use them without the C++ `Matrix` library; they are written here as code spans, since they are documented there.
+use them without `Matrix` or `Graph`; they are written here as code spans, since they are documented there.
 `Graph` owns its own SwiftUI views (`GraphLayoutView`, `MapView`) alongside its model and layout engine, so it has no
 UI dependency on this target.
 

@@ -4,16 +4,21 @@ A foundation-tier Swift package providing matrix algebra, graph theory, SwiftUI 
 ## Products
 | Product | Depends on | Purpose |
 |---|---|---|
-| `Matrix` | — | Linear algebra: matrices, vectors, operators, linear models, permutation tests, t-SNE, hypergeometric probability |
-| `Graph` | `Matrix` | Generic graph theory: `Graph`, `Node`, `Edge`, adjacency, centrality, path-finding, and a force-directed layout engine |
-| `PresentationZen` | `Matrix`, `Graph` | Charts, statistical analyses (ANOVA, clustering, regression), data tables, and all SwiftUI views for the above |
-| `PopulationGenetics` | `Matrix`, `Graph`, `PresentationZen` | Genetic distance measures (Smouse-Peakall, pairwise ΦST), AMOVA, rarefaction, spatial and population-graph analyses, genotype data storage and I/O |
-| `DyerLabFoundation` | all four | Umbrella target that re-exports everything via `@_exported import` |
-`PresentationZen` is the UI layer for the whole package — any SwiftUI view for a `Matrix`, `Vector`, or `Graph` type lives there, regardless of which target defines the underlying type.
+| `DyerlabCore` | — | UI-free array statistics, dates, CSV quoting and NaturalLanguage text measures; builds on every platform, watchOS included |
+| `Matrix` | — | Linear algebra on Accelerate, distance matrices and AMOVA-style decomposition, R-exact random numbers and resampling, the shared `Analysis` interface, rasters and GeoTIFF import, resistance distances |
+| `Graph` | `Matrix` | Generic graph theory, gstudio's popgraph and genetic-gravity operations, force-directed and Kamada–Kawai layout, and its own SwiftUI, MapKit and RealityKit views |
+| `PresentationZenCore` | `DyerlabCore` | Data tables, Swift Charts plots, figures and exports for apps that need neither `Matrix` nor `Graph` |
+| `PresentationZen` | `PresentationZenCore`, `Matrix`, `Graph` | `DataPlot`, analysis charts, stored figures, log entries, `Matrix` views, and the `Capability` protocol analyses describe themselves with |
+| `PopulationGenetics` | `Matrix`, `Graph`, `PresentationZen` | Diploid genotype storage and import, diversity, structure, distances, AMOVA, parentage, assignment, population graphs, simulation, and the `ProjectStore` file |
+| `DyerlabService` | `PopulationGenetics` and the layers below | The one way in for apps, language models and the MCP server: capability catalog, request checking and running, file loading, data library |
+| `Documentation` | — | An app's help: a DocC-style browser, help window, menu item and (?) button |
+| `DyerLabFoundation` | all of the above | Umbrella target that re-exports everything via `@_exported import` |
+
+`PresentationZen` (with `PresentationZenCore`) is the UI layer for `Matrix` and `Vector` and for charts and tables. `Graph` is the exception: its views live beside its layout engine, which drives them. `PopulationGenetics` holds the views specific to genetic data.
 This is a horizontal foundation: `Matrix`, `Graph`, and `PresentationZen` stay domain-agnostic, with domain-specific logic isolated in `PopulationGenetics`. Generic types with no actual genetics content (AMOVA's underlying variance-decomposition machinery, distance-matrix storage, permutation-test engines, etc.) were promoted out of `PopulationGenetics` into `Matrix`/`PresentationZen` as part of the move — see the changelog below.
 ## Requirements
 - Swift 6 (strict concurrency, `swiftLanguageModes: [.v6]`)
-- iOS 17+ / macOS 14+
+- iOS 18+ / macOS 15+ / visionOS 2+ / watchOS 11+
 - Xcode's toolchain for building/testing (Command Line Tools lacks Swift Testing and SwiftData macro support):
 
 ```bash

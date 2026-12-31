@@ -222,12 +222,16 @@ takes about 70 s; run the targets side by side with `--skip-build --filter`.
 
 **Next: move the log out of this file into Obsidian** (user, 2026-12-30; to be done on the laptop). This file keeps the
 rules: commands, conventions, decisions still in force and architecture. The history goes to the BrainTree vault
-(`~/BrainTree` on the desktop). Proposed, so confirm the details with the user before starting:
+(`~/BrainTree` on the desktop). Proposed, so confirm the details with the user before starting. Started 2026-12-30:
+the vault's `References/` folder was renamed back to `Reference/` (Templater's folder templates already used that
+name), and `Projects/DyerLabFoundation/` holds one overview note per target, linked from the project page:
 - Read `System/BrainTree Vault - Agent Instructions.md` in the vault first. Never name a file there `CLAUDE.md`.
-- One short, dated `#Update` note per piece of work in `References/Updates`, with `RelatedTo` linking its project
-  (`[[DyerLabFoundation]]`, `[[GeneticStudio]]`, `[[gstudio]]`); the project pages list these themselves. The vault's
-  instructions give the folder as `Resources/Updates`, which is wrong and should be corrected.
-- Add a project page for DyerLabMCP, which has none.
+- One short, dated `#Update` note per piece of work in `Reference/Updates`, with `RelatedTo` linking its project
+  (`[[DyerLabFoundation]]`, `[[DyerLabMCP]]`, `[[GeneticStudio]]`, `[[gstudio]]`); the project pages list these
+  themselves.
+- `[[DyerLabMCP]]` and `[[dyerlab]]` (meant as the page for the whole system) exist but are still empty templates.
+- Write vault files through the `obsidian` CLI (the vault's `obsidian-cli-usage` skill). It sometimes hangs after
+  writing; run loops in the background with `timeout -s KILL`, since it ignores a plain `timeout`.
 - Move the dated passes below and above into those notes, keeping any decision still in force here, and aim for about a
   third of this file's 60 KB. Then add a rule to write an update at the end of each session, skipped (and said so) where
   the vault isn't present.
@@ -267,7 +271,7 @@ DyerLabFoundation is a **foundation-tier Swift package** consolidating `MatrixSt
 | `DyerlabCore` | — | UI-free extensions that build everywhere: array statistics (`mean`, `sd`, `quantile`, ...), dates, CSV quoting, NaturalLanguage sentiment/readability, `NLPTags` |
 | `Matrix` | — | Linear algebra: matrices, vectors, operators, t-SNE, PCA, `rSourceConvertible` protocol |
 | `Graph` | `Matrix` | Generic graph theory: Graph, Node, Edge, Adjacency, Centrality, Path + full force-directed layout engine + its own SwiftUI views (GraphLayoutView, MapView) + file import (.pgraph, GeoJSON) |
-| `PresentationZenCore` | `DyerlabCore` | Charts, `DataTable`, figure columns, exports and platform types on Swift Charts + TabularData only — no C++ `Matrix`, no `Graph`. Re-exports `DyerlabCore`. MyDeck's charts use it (2026-11-20) |
+| `PresentationZenCore` | `DyerlabCore` | Charts, `DataTable`, figure columns, exports and platform types on Swift Charts + TabularData only — no `Matrix`, no `Graph`. Re-exports `DyerlabCore`. MyDeck's charts use it (2026-11-20) |
 | `PresentationZen` | `DyerlabCore`, `PresentationZenCore`, `Matrix`, `Graph` | What needs `Matrix`/`Graph`: `DataPlot`, `StoredFigure`, analysis charts (`Histogram`, `NullDensityPlot`, `PairwiseScatterPlot`, ...), `DataTable` ↔ `Matrix`/R conversions, Matrix/Vector views, `LogEntry`. Re-exports `PresentationZenCore` (and so `DyerlabCore`) |
 | `PopulationGenetics` | `Matrix`, `Graph`, `PresentationZen` | Diploid genetic-marker storage/import/analysis (see below — folded in wholesale as of 2026-07-14) |
 | `DyerlabService` | `Matrix`, `Graph`, `PresentationZen`, `PopulationGenetics` | The middle layer: capability catalog, open datasets, request checking and running, file loading, JSON Schemas (2026-12-30) |
@@ -568,7 +572,7 @@ PresentationZen. `ProjectFile` also carries rasters and figures, which the app's
 
 ### Swift version & platforms
 
-Swift 6 strict concurrency (`swiftLanguageModes: [.v6]`) with `.enableUpcomingFeature("ApproachableConcurrency")` on all targets. Platforms: `.iOS(.v18), .macOS(.v15), .visionOS(.v2)` (raised from `.iOS(.v17), .macOS(.v14)` on 2026-08-09 to add visionOS and support `RealityGraphView`'s `RealityView`/`PhysicsDistanceJoint` usage — those APIs require exactly this floor). No per-symbol `@available` gating is needed anywhere in the package as a result, since every target's minimum already matches.
+Swift 6 strict concurrency (`swiftLanguageModes: [.v6]`) with `.enableUpcomingFeature("ApproachableConcurrency")` on all targets. Platforms: `.iOS(.v18), .macOS(.v15), .visionOS(.v2), .watchOS(.v11)`. The first three were raised from `.iOS(.v17), .macOS(.v14)` on 2026-08-09 to add visionOS and support `RealityGraphView`'s `RealityView`/`PhysicsDistanceJoint` usage — those APIs require exactly this floor. watchOS 11 was added on 2026-11-02 with `DyerlabCore`, for ObjectiveKit (watchOS 26); `DyerlabCore` is the target meant for the watch, and the MapKit raster views in Graph are guarded with `#if !os(watchOS)`. Which other targets build for watchOS hasn't been checked. No per-symbol `@available` gating is needed anywhere in the package as a result, since every target's minimum already matches.
 
 ### `#Preview` guards — removed (2026-08-08)
 
@@ -637,7 +641,13 @@ Linguistics (Matrix + PresentationZen) is affected by the Matrix and Presentatio
 
 - **PopulationGenetics** — no longer a separate downstream consumer; folded into this repo as of 2026-07-14 (see above). The standalone `github.com/dyerlab/PopulationGenetics` repo is legacy.
 - **Linguistics** — uses `Matrix` + `PresentationZen`; resolves `dyerlabfoundation` off `branch: "main"`, not a version tag. Migration to consume newer foundation APIs deferred, but a broken `main` here breaks this too — land nontrivial foundation changes on a feature branch and verify against real downstream consumers before merging. The platform-floor bump to iOS 18/macOS 15/visionOS 2 for `RealityGraphView` (2026-08-09) raises this for the *whole package*, including `Matrix`/`PresentationZen` — Linguistics tracks `main` directly, so it inherits this floor immediately with no opt-out. Confirmed compatible across all downstream artifacts/projects (2026-08-09) — sole-developer setup, verified directly rather than through a feature-branch check.
-- **GeneticStudio** — a new app being built directly against this foundation as it evolves; not a stability concern, expected to simply conform. Its Xcode project currently only references the `dyerlabfoundation` package (no separate `PopulationGenetics` dependency), even though its own source already calls PopulationGenetics-only types (`ImportedDataset`, `ProjectStore`, `importMicrosatTable`) — that gap needs fixing in the GeneticStudio project itself, and is now simpler to fix since `PopulationGenetics` is just another product of the one package it already depends on.
+- **GeneticStudio** — a new app being built directly against this foundation as it evolves; not a stability concern, expected to simply conform. Its project (the newer `project.xcproj` format) references `../DyerlabFoundation` by path and links the umbrella plus `Matrix`, `Graph`, `PopulationGenetics` and `PresentationZen`; its source imports only `DyerlabFoundation` (and `PresentationZen` once). The chat workspace on `develop` runs everything through `DyerlabService`.
+- **DyerLabMCP** — `~/Coding/DyerLabMCP`, its own package: `.package(path: "../DyerlabFoundation")`, products `DyerlabService` and `PresentationZen`. `Evaluation/score.py` runs `.build/release/dyerlab-mcp`, so build it with `swift build -c release` first.
+- **pgraph** — `~/Coding/pgraph`, the population-graph app that imports `.pgraph` and saves `.graphs`; links the umbrella plus `DyerlabCore`, `Matrix`, `Graph` and `PresentationZen` by path.
+- **ObjectiveKit** — `~/Coding/ObjectiveKit`, a package using `DyerlabCore` and `PresentationZenCore` by path; MyDeck and EcoConnect get the foundation's charts through it.
+- **MyEDHDeck** — links `Matrix` and `PresentationZen` by path.
+- **EcoConnect** — links `PresentationZen` by path, beside ObjectiveKit.
+- Every consumer refers to this package by relative path, so a machine needs the same `~/Coding` layout.
   - **`GenotypeMatrixStore` was renamed to `ProjectStore` on 2026-07-25** (breaking — GeneticStudio's build will fail on the old name) as part of making genetic data one of five equal, independently optional components (`StoreComponents`: `.geneticData`, `.graph`, `.results`, `.log`, `.matrices`) instead of a mandatory one, motivated by GeneticStudio's own document-save path (`create(overwrite:true)` + `write` only) silently discarding any graph/results/log data on every save. Migration for GeneticStudio's document/save code specifically:
     - `write(matrix:...)` → `writeGeneticData(matrix:parentage:strata:)`; `projectName`/`species`/`description` moved from that call to `create(at:overwrite:components:projectName:species:description:)`.
     - Replace any `create(at:overwrite:true)` + `write` document-save pattern with `openOrCreate(at:components:projectName:...)` held open across the document session — `writeGeneticData`/`writeGraph` are now replace-in-place (were insert-only before), so re-saving no longer requires destroying the file.

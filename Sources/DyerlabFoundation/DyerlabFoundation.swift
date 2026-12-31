@@ -11,7 +11,7 @@
 //  DyerlabFoundation
 //
 //  Umbrella module — re-exports Matrix, Graph, PresentationZen,
-//  PopulationGenetics and Documentation. Consumers that only want the horizontal, domain-
+//  PopulationGenetics, DyerlabService and Documentation. Consumers that only want the horizontal, domain-
 //  agnostic layer should depend on the individual products (Matrix/Graph/
 //  PresentationZen) directly rather than this umbrella — Linguistics does
 //  exactly that, so re-exporting PopulationGenetics here has no effect on

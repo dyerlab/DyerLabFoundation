@@ -69,8 +69,8 @@ let package = Package(
         ),
 
         // Charts, data tables and exports built only on Swift Charts and
-        // TabularData: what an app needs to show its data, without the C++
-        // Matrix library or Graph. PresentationZen re-exports it.
+        // TabularData: what an app needs to show its data, without Matrix
+        // or Graph. PresentationZen re-exports it.
         .target(
             name: "PresentationZenCore",
             dependencies: ["DyerlabCore"],
