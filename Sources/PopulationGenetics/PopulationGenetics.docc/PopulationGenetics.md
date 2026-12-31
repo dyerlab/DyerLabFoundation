@@ -137,7 +137,7 @@ logic lives.
 
 ### Persistence & spatial
 
-- ``ProjectStore`` — an actor-based SQLite store for a project's data, safe to hold and `await` from any context. Seven equal, independently optional components via ``StoreComponents`` — genetic data, population graph, results/images, log, named generic matrices (<doc:MatrixStorage>, with a `spec` saying what each holds), raster layers (``ProjectStore/writeRaster(_:description:)``, stored as plain little-endian `Float32` blobs that gstudio reads for `terra`), and figures (<doc:FigureStorage>, which R reads and writes) — so a file can hold any subset, not just genetic data. Hold one open across a document's session via `openOrCreate(at:)`; `writeGeneticData`/`writeGraph` replace their component in place, so editing and re-saving never disturbs the others.
+- ``ProjectStore`` — an actor-based SQLite store for a project's data, safe to hold and `await` from any context. Eight equal, independently optional components via ``StoreComponents`` — genetic data, population graph, results/images, log, named generic matrices (<doc:MatrixStorage>, with a `spec` saying what each holds), raster layers (``ProjectStore/writeRaster(_:description:)``, stored as plain little-endian `Float32` blobs that gstudio reads for `terra`), figures (<doc:FigureStorage>, which R reads and writes), and datasets with the requests made of them (<doc:RequestStorage>) — so a file can hold any subset, not just genetic data. Hold one open across a document's session via `openOrCreate(at:)`; `writeGeneticData`/`writeGraph` replace their component in place, so editing and re-saving never disturbs the others.
 - ``ProjectStore/appendLog(report:)`` — appends an analysis report (`Matrix`'s `AnalysisReport` from `perform(options:)`) to a project's log in one transaction: the Methods passage, the notes, then the Results passage.
 - ``ProjectFile`` — a whole project as the bytes of a file, for sandboxed apps that can't put journal files beside a user-chosen file.
 - ``GraphsFile`` — reads and saves `.graphs` files: one population graph and what was derived from it, with no genotypes, in the same schema as ``ProjectStore``. ``GraphNodeAttributeUpdate`` replaces named node attributes while keeping everything else in the file.
@@ -147,3 +147,9 @@ logic lives.
   `Graph`.
 - ``PlacardMapView`` / ``MapPlacard`` — MapKit-backed views for a population graph.
 - `pairwiseGreatCircleDistance` — spatial distance between sampling locations.
+
+### Capabilities
+
+- ``AMOVACapability``, ``DiversityCapability`` and the other `…Capability` types — the analyses as self-describing
+  capabilities (`Capability`, PresentationZen) on an ``ImportedDataset``, which `DyerlabService` offers to apps and
+  language models.

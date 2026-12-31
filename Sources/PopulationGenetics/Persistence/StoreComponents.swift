@@ -49,6 +49,11 @@ public struct StoreComponents: OptionSet, Sendable {
     /// Figures: values, images and R code, which R can read and write too.
     public static let figures = StoreComponents(rawValue: 1 << 6)
 
+    /// The file's datasets, the requests made of them in words, and the results.
+    public static let requests = StoreComponents(rawValue: 1 << 7)
+
     /// Every component.
-    public static let all: StoreComponents = [.geneticData, .graph, .results, .log, .matrices, .rasters, .figures]
+    public static let all: StoreComponents = [
+        .geneticData, .graph, .results, .log, .matrices, .rasters, .figures, .requests,
+    ]
 }

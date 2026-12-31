@@ -1,0 +1,70 @@
+# ``DyerlabService``
+
+The one way in to DyerlabFoundation's analyses for apps, language models and the MCP server.
+
+## Overview
+
+An analysis describes itself by conforming to `Capability` (PresentationZen): what question it answers, what data it
+needs, and each option with its allowed values, default and synonyms. ``CapabilityCatalog`` lists them, and
+``AnalysisService`` holds the open datasets and carries out requests:
+
+```swift
+let service = AnalysisService()
+let data = try await service.open(example: .arapat)
+let reply = try await service.run("genetic_diversity", on: data.id,
+                                  options: ["statistics": .string("He"), "by": .string("locus")])
+print(reply.result.markdown())
+```
+
+Every request takes the same steps, whoever makes it. The service finds the dataset, checks that the capability can
+use it, settles the options against the description, runs the analysis off the caller's actor, and returns a
+`ResultDocument` whose request line states every setting used. A refused request throws a `RequestProblem` whose
+message says what is allowed, so a person or a model can correct it.
+
+Datasets never change. A capability that filters or derives data gives a new dataset with its own id, and
+``DatasetRecord/provenance`` says what made it.
+
+### Adding a capability
+
+Write a type that conforms to `Capability`, beside the data it works on, and list it in
+``CapabilityCatalog/standard``. Its menu entry, JSON Schema, MCP tool and validation all come from its description.
+`EveryCapabilityTests` runs everything in the catalog, so give it any options the new capability needs there.
+
+### Files
+
+``DatasetLoader`` reads `.dyerlab`, `.gstudio`, `.graphs`, `.pgraph`, `.geojson` and `.csv` files. It opens projects from a
+temporary copy, so the original is never written to. ``FileAccess`` says which folders may be read and whether projects
+marked to stay on this Mac may be opened. A project is marked by setting its `local_only` metadata key to `"true"`.
+
+### The data library
+
+``DataLibrary`` is a folder of `.dyerlab` files, one for each set of data imported. Connecting to one gives a
+``DataSession``, whose ``DataSession/service`` runs requests on its datasets. The session works on a copy outside the
+folder, so iCloud never syncs a file that is being written; ``DataSession/publish()`` and ``DataSession/close()`` put the
+finished file back in one step. If something else changed the file meanwhile, both are kept.
+
+## Topics
+
+### Running analyses
+
+- ``AnalysisService``
+- ``ServiceReply``
+- ``CapabilityCatalog``
+- ``AnyCapability``
+
+### Datasets
+
+- ``DatasetRecord``
+- ``DatasetLoader``
+- ``LoadedDataset``
+- ``FileAccess``
+- ``ExampleSource``
+- ``TextFormat``
+- ``GenotypeColumns``
+
+### Keeping data and results
+
+- ``DataLibrary``
+- ``LibraryFile``
+- ``DataSession``
+- ``PublishOutcome``

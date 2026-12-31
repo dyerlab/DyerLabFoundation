@@ -60,6 +60,10 @@ public struct DataPlot: View {
             ScatterPlot(table, xLabel: xLabel, yLabel: yLabel)
                 // Values far from zero, such as latitudes, would otherwise be squeezed against the axis.
                 .chartXScale(domain: .automatic(includesZero: false))
+        case .positions:
+            PositionPlot(table, xLabel: xLabel, yLabel: yLabel)
+        case .violins:
+            ViolinPlot(table, xLabel: xLabel, yLabel: yLabel)
         }
     }
 

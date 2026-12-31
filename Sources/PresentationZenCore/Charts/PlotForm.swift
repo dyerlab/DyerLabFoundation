@@ -26,6 +26,10 @@ public enum PlotForm: Hashable, Sendable {
     case bars
     /// A point for each row: quantitative `x` and `y`.
     case scatter
+    /// A small point for each row at its position along a contig: `x` in bases, quantitative `y`.
+    case positions
+    /// The spread of many values in each category: `x` the category, repeated for each value, and quantitative `y`.
+    case violins
 
     /// Beyond this many bars, category labels are rotated so they don't collide.
     public static let horizontalLabelLimit = 8

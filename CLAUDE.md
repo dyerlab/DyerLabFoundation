@@ -47,6 +47,61 @@ travel between workstations, so they're repeated here.
   from a different subset of loci, so each graph needs its own list of SNP reference names, and a table rather than
   JSON lists at that scale. Expected shape: shared nodes, a `graphs` table, and `graph_schema_version` 2, with
   existing files migrating so their edges become graph 1. All apps keep using `ProjectStore`'s schemes.
+- **Middle layer, built 2026-12-30** (uncommitted; design and open items in `DyerlabServiceDesign.md`). An analysis
+  describes itself with `Capability` (`PresentationZen/Capabilities/`; the genetic ones in
+  `PopulationGenetics/Capabilities/`), `DyerlabService`'s `CapabilityCatalog.standard` lists it, and `AnalysisService`
+  checks and runs requests. `~/Coding/DyerLabMCP` (its own package, MCP Swift SDK) turns every capability into an MCP
+  tool. The user's requirements: it must be a valid MCP server for any model, and **GeneticStudio is a shell on the
+  service** (its chat workspace, on branch `develop`, since 2026-12-30; the document app on `main` isn't).
+  - To add an analysis: conform to `Capability`, add it to the catalog, and give `EveryCapabilityTests` its options.
+  - The descriptions are what a model reads. After changing one, run `DyerLabMCP/Evaluation/score.py local:default` (a model
+    served by Rapid-MLX, which the user runs instead of Ollama; Haiku costs the user money, so
+    not without asking; user, 2026-12-30): turning the
+    user's words into the right settings is the part that matters most.
+  - The MCP server only reads, only in `--allow` folders, and refuses projects whose `local_only` metadata is `"true"`.
+  - `BetweennessCentrality` counts one arbitrary path when several tie, so it can change between runs; capabilities use
+    `GraphSnapshot.normalizedBetweenness()` (matches igraph) instead.
+- **Data library (2026-12-30, uncommitted):** `DyerlabService/Library/` (`DataLibrary`, `DataSession`) and the `.requests`
+  component (`datasets`, `dataset_columns`, `requests`, `request_results`; format in `RequestStorage.md`, a public format
+  R reads, so a schema change updates it and `requests_schema_version`). Files are `.dyerlab`. iCloud ignores SQLite
+  locks, so sessions work on a copy outside the folder and replace the file on disconnect; never open a library file for
+  writing. `ProjectStore.saveSnapshot` doesn't carry `.requests`.
+  - **One dataset per file, called a notebook in the app** (user, 2026-12-30): extracted genotypes and every graph get
+    their own file (`DataLibrary.needsOwnFile`/`makeFile`); only distance tables stay. A condition inside a request
+    applies to that analysis only: `AnalysisService.run(…, after: [RequestStep])`, recorded in `Provenance.steps`.
+  - **Decorating** (user, 2026-12-30): `DataSession.decorate(_:withFileAt:)` adds a CSV's facts in place, matched by name
+    (`Decoratable`, `DecorationTable`, `DecorationMatch` in PresentationZen). Populations take coordinates and any other
+    column (`ImportedDataset.attributes`), individuals coordinates, loci a chromosome and position, graph nodes
+    everything. Genotypes and edges never change. Importing keeps extra columns that agree within populations.
+    `filter_populations` takes any added number (`ParameterDescription.Values.choiceOrName`); `select_groups` takes added
+    text and the larger strata, and picks individuals, since one population can hold two species or clusters. Not yet:
+    using a fact as an analysis axis. The MCP server can filter by facts but can't decorate.
+  - **Deleting**: `DataLibrary.trash` (never outright), `DataSession.remove` for a dataset inside a file.
+  - **A popgraph estimated from genotypes gets its own file** (user, 2026-12-30),
+    linked by `file_id`/`parent_file_id`, with nodes decorated so it needs no genotypes
+    (`PopulationGraphBuilder.decorated`: coordinates, strata, N, A, Ae, Ho, He, Fis). Older files
+    with several datasets inside still open.
+  - The user is considering a `graphset` kind: many edge sets on one node set, for congruence across them (the
+    chromosome walk). It would extend the `columns` parts with a graph column on `edges`.
+- **Maps and diversity without a partition (2026-12-30, uncommitted):** `ResultDocument.Block.map(ResultMap)`
+  (`PresentationZen/Capabilities/Map/`; format in `RequestStorage.md`) comes from `population_map` (genotypes) and
+  `graph_map`, with `size` naming what the circles show. `ResultMapView` fetches Apple's tiles for Standard and
+  Satellite; its Plain background (`PlainMap`, also used for pictures) uses no network. `genetic_diversity` defaults to
+  `by: none`, the density over loci from all adults pooled (user, 2026-12-30: thousands of loci are coming); `by` also
+  takes any of `populationGroupings`. `by: locus` is pooled too, as in gstudio, so both show the same values. **Plots
+  follow X** (user, 2026-12-30): `Y ~ X`, read by the app as "plot Y by X", is a scatter for a continuous X, bars
+  for a category with one value each (`N ~ population`, one locus, or "mean Ae"), and violins (`PlotForm.violins`,
+  `ViolinPlot`; boxes over 40 groups) for a category with a value per locus: population, any grouping, contig
+  (`LocusSpread`). "Across contigs" with a position gives a panel for each.
+- **Loci as a whole (2026-12-30, uncommitted):** `LocusValues` shows any per-locus statistic as a density, a summary or
+  along contigs (`PlotForm.positions`, `PositionPlot`); `genetic_diversity` (`by: none`/`position`) and
+  `differentiation_by_locus` (`output: density`/`position`) use it. Positions are `Locus.contig`/`location`, usually
+  from decorating with a loci CSV; 0 means unknown. Over `LocusValues.tableLimit` (20) loci, per-locus results (also
+  `hardy_weinberg`) put a density and summary before the table unless a table alone is asked for; the app draws the
+  first 20 rows of a table over 25 and copies them all (user, 2026-12-30). `locus_summary` describes the kinds of loci.
+  Say **contig**, not chromosome, in names and text (user, 2026-12-30); "chromosome", "scaffold" and "linkage group"
+  are still understood when typed or as a column heading.
+- **The iPad version is paused** (user, 2026-12-30): don't build or check it until they say so.
 - **Matrices schema v2 (2026-11-08):** the `matrices` table gained a nullable `spec` TEXT column (app-defined JSON,
   like a figure's `spec`); v1 files read with no spec and migrate in place when opened read-write — the first
   component migration. **Distance matrices are computed, never stored** (the user's decision, 2026-11-08: 5,000
@@ -196,7 +251,7 @@ Other open items:
 
 ## Architecture
 
-DyerLabFoundation is a **foundation-tier Swift package** consolidating `MatrixStuff` and `PresentationZen` into a single repo. It exposes seven library products plus an umbrella:
+DyerLabFoundation is a **foundation-tier Swift package** consolidating `MatrixStuff` and `PresentationZen` into a single repo. It exposes eight library products plus an umbrella:
 
 | Product | Depends on | Purpose |
 |---|---|---|
@@ -206,8 +261,9 @@ DyerLabFoundation is a **foundation-tier Swift package** consolidating `MatrixSt
 | `PresentationZenCore` | `DyerlabCore` | Charts, `DataTable`, figure columns, exports and platform types on Swift Charts + TabularData only — no C++ `Matrix`, no `Graph`. Re-exports `DyerlabCore`. MyDeck's charts use it (2026-11-20) |
 | `PresentationZen` | `DyerlabCore`, `PresentationZenCore`, `Matrix`, `Graph` | What needs `Matrix`/`Graph`: `DataPlot`, `StoredFigure`, analysis charts (`Histogram`, `NullDensityPlot`, `PairwiseScatterPlot`, ...), `DataTable` ↔ `Matrix`/R conversions, Matrix/Vector views, `LogEntry`. Re-exports `PresentationZenCore` (and so `DyerlabCore`) |
 | `PopulationGenetics` | `Matrix`, `Graph`, `PresentationZen` | Diploid genetic-marker storage/import/analysis (see below — folded in wholesale as of 2026-07-14) |
+| `DyerlabService` | `Matrix`, `Graph`, `PresentationZen`, `PopulationGenetics` | The middle layer: capability catalog, open datasets, request checking and running, file loading, JSON Schemas (2026-12-30) |
 | `Documentation` | — | An app's help: a DocC-style browser (outline with disclosure triangles and search, `WKWebView` page) over a bundled JSON index of HTML pages, plus its window (`DocumentationScene`), Help menu item (`DocumentationCommands`) and (?) button (`DocumentationLink`). No dependencies, so any app can use it (2026-11-07) |
-| `DyerLabFoundation` | `Matrix`, `Graph`, `PresentationZen`, `PopulationGenetics`, `Documentation` | Umbrella — re-exports everything via `@_exported import` (the two Core targets through `PresentationZen`) |
+| `DyerLabFoundation` | `Matrix`, `Graph`, `PresentationZen`, `PopulationGenetics`, `DyerlabService`, `Documentation` | Umbrella — re-exports everything via `@_exported import` (the two Core targets through `PresentationZen`) |
 
 ### PresentationZen is the UI layer — except Graph, which owns its own views
 
@@ -296,6 +352,7 @@ Sources/
                                           sample(replace=TRUE) instead of sampling::strata(method="srswr"), which
                                           both mis-paired resampled rows with the original unsorted groups vector
                                           on non-stratum-sorted input and wasn't RNG-parity-portable.
+  DyerlabService/  — AnalysisService, Capabilities/ (catalog, schemas), Datasets/ (loader, file access, examples)
   DyerlabFoundation/ — DyerlabFoundation.swift (@_exported imports)
 Tests/
   MatrixTests/          GraphTests/          PresentationZenTests/
@@ -515,7 +572,7 @@ Swift 6 strict concurrency (`swiftLanguageModes: [.v6]`) with `.enableUpcomingFe
 ### DocC documentation
 
 Every target (`DyerlabCore`, `Matrix`, `Graph`, `PresentationZenCore`, `PresentationZen`, `PopulationGenetics`,
-`Documentation`, `DyerlabFoundation`) has a `.docc`
+`DyerlabService`, `Documentation`, `DyerlabFoundation`) has a `.docc`
 catalog (`Sources/<Target>/<Target>.docc/`) with a hand-written landing page (`Info.json` + `<Target>.md`, titled
 `# ``<Target>`` `) giving a one-line abstract and an overview of the target's key public types. All are wired
 into `Package.swift` via `resources: [.process("<Target>.docc")]` — none are excluded/deferred anymore. When
@@ -527,7 +584,7 @@ and checking the diagnostics file was empty). There is no `swift-docc-plugin` de
 only needed for CLI-driven `swift package generate-documentation`/hosting; Xcode's own "Build Documentation" and
 the `xcrun docc convert` verification method above don't need it.
 
-Seven of the eight catalogs convert with zero diagnostics as of 2026-11-21 (`DyerlabCore` and `PresentationZenCore`
+Eight of the nine catalogs convert with zero diagnostics as of 2026-11-21 (`DyerlabCore` and `PresentationZenCore`
 landing pages added for the split). `Documentation` reports one: "No symbol matched 'Documentation'" for its
 landing-page title, though its symbol graph names the module `Documentation`; not yet investigated. To re-verify: `swift package dump-symbol-graph --minimum-access-level public`, copy
 `.build/out/symbolgraph/<Target>.symbols.json` plus its `<Target>@*.symbols.json` extension graphs into a

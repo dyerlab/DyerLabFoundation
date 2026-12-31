@@ -62,6 +62,9 @@ final class SQLiteConnection {
         if let db { sqlite3_close(db) }
     }
 
+    /// How many rows this connection has written.
+    var changeCount: Int { db.map { Int(sqlite3_total_changes64($0)) } ?? 0 }
+
     func execute(_ sql: String) throws {
         guard let db else { throw PersistenceError.notOpen }
         var errMsg: UnsafeMutablePointer<Int8>?

@@ -38,7 +38,7 @@ Bump `figures_schema_version` for any change that would break an existing reader
 | `title` | TEXT | Title |
 | `legend` | TEXT | Legend; `''` if none |
 | `source` | TEXT | The program that made it, such as `GeneticStudio` or `gstudio` |
-| `form` | TEXT, nullable | `histogram`, `density`, `bars` or `scatter` for a plot, `table` for a results table; another name is kept but can't be drawn; `NULL` for images only |
+| `form` | TEXT, nullable | `histogram`, `density`, `bars`, `scatter`, `positions` or `violins` for a plot, `table` for a results table; another name is kept but can't be drawn; `NULL` for images only |
 | `bins` | INTEGER, nullable | Bins, for a histogram |
 | `x_label`, `y_label` | TEXT, nullable | Axis titles |
 | `generator` | TEXT, nullable | The code that can recompute it, such as `diversity_plot` or `amova_table` |
@@ -92,6 +92,8 @@ figure should remove its row too.
 | `histogram`, `density` | `y`, a number column holding the values |
 | `bars` | `x`, and `y`, a number column |
 | `scatter` | `x` and `y`, both number columns |
+| `positions` | `x`, positions on a contig in bases, and `y`, both number columns |
+| `violins` | A row for each value: `x`, its group, and `y`, a number column |
 | `table` | Any columns, without roles, shown as a table in column order |
 
 A figure that doesn't meet these is shown from its images instead.

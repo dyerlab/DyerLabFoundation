@@ -47,7 +47,7 @@ public actor ProjectStore {
 
     /// Which components are present in the currently open file. Computed
     /// once at `create`/`open` time; fixed for the lifetime of a connection.
-    private(set) var presentComponents: StoreComponents = []
+    public private(set) var presentComponents: StoreComponents = []
     /// Whether the `matrices` table has its `spec` column: false only for a version 1 file opened read-only.
     private(set) var matricesHaveSpec = true
 
@@ -99,6 +99,7 @@ public actor ProjectStore {
         if components.contains(.matrices) { try MatricesSchemaComponent.createSchema(in: newConnection) }
         if components.contains(.rasters) { try RastersSchemaComponent.createSchema(in: newConnection) }
         if components.contains(.figures) { try FiguresSchemaComponent.createSchema(in: newConnection) }
+        if components.contains(.requests) { try RequestsSchemaComponent.createSchema(in: newConnection) }
         connection = newConnection
         presentComponents = components
         matricesHaveSpec = true
@@ -148,6 +149,10 @@ public actor ProjectStore {
             try FiguresSchemaComponent.validateSchemaVersion(of: newConnection)
             found.insert(.figures)
         }
+        if try RequestsSchemaComponent.isPresent(in: newConnection) {
+            try RequestsSchemaComponent.validateSchemaVersion(of: newConnection)
+            found.insert(.requests)
+        }
         connection = newConnection
         presentComponents = found
         self.mode = mode
@@ -193,6 +198,9 @@ public actor ProjectStore {
         connection = nil
         presentComponents = []
     }
+
+    /// Notes a component added to the open file.
+    func markPresent(_ component: StoreComponents) { presentComponents.insert(component) }
 
     func requireConnection() throws -> SQLiteConnection {
         guard let connection else { throw PersistenceError.notOpen }

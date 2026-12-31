@@ -47,10 +47,10 @@ extension AnalysisReport {
     /// A p-value clause for running text.
     ///
     /// - Parameter value: The p-value, or `nil` if untested.
-    /// - Returns: `"P = 0.012"`, or `"not tested"`.
+    /// - Returns: `"P = 0.012"`, `"P < 0.001"` for anything smaller than that, or `"not tested"`.
     public static func pValue(_ value: Double?) -> String {
         guard let value, value.isFinite else { return "not tested" }
-        return "P = " + String(format: "%.3f", value)
+        return value < 0.001 ? "P < 0.001" : "P = " + String(format: "%.3f", value)
     }
 
     /// An interval for running text.

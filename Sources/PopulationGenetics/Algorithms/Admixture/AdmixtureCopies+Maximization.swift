@@ -38,12 +38,15 @@ extension AdmixtureCopies {
     ///   - clusters: The number of clusters.
     ///   - maximumIterations: The most iterations.
     ///   - tolerance: The change in log-likelihood that counts as converged.
+    ///   - cancellation: Stops it early, unconverged, when its task is cancelled.
     /// - Returns: The maximum.
-    func maximize(from start: Parameters, clusters K: Int, maximumIterations: Int, tolerance: Double) -> Maximum {
+    func maximize(from start: Parameters, clusters K: Int, maximumIterations: Int, tolerance: Double,
+                  cancellation: TaskCancellation) -> Maximum {
         let width = alleles.count
         var current = start
         var last = -Double.infinity
         for iteration in 1...maximumIterations {
+            if cancellation.isCancelled { break }
             var ancestry = [Double](repeating: 0, count: current.ancestry.count)
             // The small constant keeps a frequency from reaching 0, from which it couldn't return.
             var frequencies = [Double](repeating: 1e-12, count: current.frequencies.count)

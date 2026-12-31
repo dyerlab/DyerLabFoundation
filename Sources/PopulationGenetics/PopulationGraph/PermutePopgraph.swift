@@ -90,7 +90,7 @@ public func strataTooSmallToBootstrap(_ groups: [String]) -> [(name: String, cou
 /// - Returns: One row per edge of the observed population graph, or `nil` if a
 ///   stratum has fewer than ``minimumBootstrapStratum`` individuals or
 ///   ``PopulationGraph(x:groups:alpha:tol:)`` cannot be computed for
-///   `(data, groups)`.
+///   `(data, groups)`, or the task is cancelled.
 ///
 /// - Note: Unlike gstudio, which has no `tryCatch` here and simply errors out
 ///   of the whole call, a resample whose re-estimated graph cannot be
@@ -116,6 +116,7 @@ public func PermutePopgraph(data: Matrix,
     var rng = RMersenneTwister(seed: seed)
 
     for _ in 0..<bootstraps {
+        if Task.isCancelled { return nil }
         var idx: [Int] = []
         idx.reserveCapacity(groups.count)
         for stratum in strataOrder {

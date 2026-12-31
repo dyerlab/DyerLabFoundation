@@ -26,4 +26,5 @@
 @_exported import Graph
 @_exported import PresentationZen
 @_exported import PopulationGenetics
+@_exported import DyerlabService
 @_exported import Documentation

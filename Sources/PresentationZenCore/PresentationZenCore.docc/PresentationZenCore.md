@@ -54,6 +54,7 @@ model. Code that imports `PresentationZen` sees everything here without a second
 ### Platform-neutral types
 
 - ``DLColor``, ``DLImage``, ``DLPasteboard`` — one name for what UIKit and AppKit each provide.
+- ``PositionPlot`` — values along a contig, with positions in bases, kb or Mb.
 - ``MapBaseStyle`` / ``MapStylePicker`` / ``MapViewport`` — a map's base layer, the control that picks it, and its
   visible area captured from a camera change.
 - ``MappableNode`` — anything with a coordinate that can be placed on a map.

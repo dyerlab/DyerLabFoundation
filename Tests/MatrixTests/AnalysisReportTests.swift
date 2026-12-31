@@ -64,6 +64,7 @@ struct AnalysisReportTests {
         #expect(AnalysisReport.number(0) == "0")
         #expect(AnalysisReport.number(.nan) == "NA")
         #expect(AnalysisReport.pValue(0.0123) == "P = 0.012")
+        #expect(AnalysisReport.pValue(0.0002) == "P < 0.001" && AnalysisReport.pValue(0.001) == "P = 0.001")
         #expect(AnalysisReport.pValue(nil) == "not tested")
         #expect(AnalysisReport.sentenceCase("Separation (km)") == "separation (km)")
         #expect(AnalysisReport.sentenceCase("cGD") == "cGD")

@@ -42,9 +42,9 @@ extension AdmixtureCopies {
     ///   - lambda: The Dirichlet parameter of the allele frequencies.
     ///   - updatesAlpha: Whether alpha is estimated.
     ///   - rng: The generator.
-    /// - Returns: The posterior.
+    /// - Returns: The posterior, or `nil` if the task was cancelled.
     func sample(clusters K: Int, burnIn: Int, iterations: Int, alpha: Double, lambda: Double, updatesAlpha: Bool,
-                using rng: inout RMersenneTwister) -> Posterior {
+                using rng: inout RMersenneTwister) -> Posterior? {
         let width = alleles.count
         var alpha = alpha
         var current = randomStart(clusters: K, using: &rng)
@@ -56,6 +56,7 @@ extension AdmixtureCopies {
         let typed = copiesPerIndividual.indices.filter { copiesPerIndividual[$0] > 0 }
 
         for iteration in 0..<(burnIn + iterations) {
+            if Task.isCancelled { return nil }
             // Assign every copy to a cluster with probability proportional to q p.
             var byIndividual = [Double](repeating: 0, count: individualCount * K)
             var byAllele = [Double](repeating: 0, count: K * width)

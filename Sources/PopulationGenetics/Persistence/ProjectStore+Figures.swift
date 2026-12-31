@@ -297,7 +297,7 @@ extension ProjectStore {
     ///
     /// - Parameter text: The ISO 8601 text.
     /// - Returns: The date, or `nil` if the text isn't one.
-    private static func parseFigureDate(_ text: String) -> Date? {
+    static func parseFigureDate(_ text: String) -> Date? {
         let formatter = ISO8601DateFormatter()
         if let date = formatter.date(from: text) { return date }
         formatter.formatOptions.insert(.withFractionalSeconds)

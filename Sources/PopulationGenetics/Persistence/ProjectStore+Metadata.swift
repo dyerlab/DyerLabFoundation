@@ -34,6 +34,13 @@ extension ProjectStore {
         /// The names of the loci the graph was built from, as a JSON array.
         /// See ``ProjectStore/graphLocusReferences()``.
         public static let graphLocusReferences = "graph.loci"
+        /// The file's own identity, a UUID, by which other files name it wherever it is moved.
+        public static let fileID = "file_id"
+        /// The ``fileID`` of the file whose dataset this file's was made from.
+        public static let parentFileID = "parent_file_id"
+        /// `"true"` if the project is to stay on this Mac: a server that sends results to a language model
+        /// elsewhere refuses to open it.
+        public static let localOnly = "local_only"
     }
 
     /// Every project-metadata pair in the file, reserved keys included.

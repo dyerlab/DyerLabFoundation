@@ -28,6 +28,8 @@ public extension PlotForm {
         case .density: "density"
         case .bars: "bars"
         case .scatter: "scatter"
+        case .positions: "positions"
+        case .violins: "violins"
         }
     }
 
@@ -49,6 +51,8 @@ public extension PlotForm {
         case "density": self = .density
         case "bars": self = .bars
         case "scatter": self = .scatter
+        case "positions": self = .positions
+        case "violins": self = .violins
         default: return nil
         }
     }

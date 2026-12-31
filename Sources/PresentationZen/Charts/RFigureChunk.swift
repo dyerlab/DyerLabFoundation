@@ -80,10 +80,15 @@ public struct RFigureChunk: Equatable, Sendable {
             if table.rowCount > PlotForm.horizontalLabelLimit {
                 layers.append("theme( axis.text.x = element_text( angle = 45, hjust = 1 ) )")
             }
-        case .scatter:
+        case .scatter, .positions:
             guard let xColumn = table.column(for: .x) else { return nil }
             mapping = "\(RLiteral.name(xColumn)), \(y)"
-            layers = ["geom_point()"]
+            layers = [form == .positions ? "geom_point( size = 0.8, alpha = 0.5 )" : "geom_point()"]
+        case .violins:
+            guard let xColumn = table.column(for: .x) else { return nil }
+            let x = RLiteral.name(xColumn)
+            mapping = "fct_inorder( \(x) ), \(y)"
+            layers = Self.violinLayers(ViolinGroup.groups(in: table), x: x)
         }
         layers += extraLayers
         layers.append("labs( x = \(RLiteral.quoted(xLabel)), y = \(RLiteral.quoted(yLabel)) )")
@@ -151,6 +156,33 @@ public struct RFigureChunk: Equatable, Sendable {
         guard let low = curve.first?.x, let high = curve.last?.x else { return ["geom_density()"] }
         return ["geom_density()",
                 "xlim( \(RLiteral.number(low, digits: digits)), \(RLiteral.number(high, digits: digits)) )"]
+    }
+
+    /// Builds the layers for ``ViolinPlot``: violins, or boxes for many groups, with points for few values and means.
+    ///
+    /// - Parameters:
+    ///   - groups: The groups.
+    ///   - x: The R name of the groups' column.
+    /// - Returns: The ggplot layers.
+    private static func violinLayers(_ groups: [ViolinGroup], x: String) -> [String] {
+        var layers: [String] = []
+        let fewest = ViolinGroup.fewestForShape
+        if groups.count > ViolinPlot.violinLimit {
+            // Whiskers that reach the lowest and highest values.
+            layers.append("geom_boxplot( coef = 1e6 )")
+        } else if groups.contains(where: { $0.values.count < fewest }) {
+            layers.append("geom_violin( data = \\(d) filter( d, n() >= \(fewest), .by = \(x) ), scale = \"width\" )")
+        } else {
+            layers.append("geom_violin( scale = \"width\" )")
+        }
+        if groups.count <= ViolinPlot.violinLimit, groups.allSatisfy({ $0.values.count <= ViolinPlot.pointLimit }) {
+            layers.append("geom_jitter( width = 0.1, height = 0, alpha = 0.5 )")
+        }
+        layers.append("stat_summary( fun = mean, geom = \"point\", size = 2 )")
+        if groups.count > PlotForm.horizontalLabelLimit {
+            layers.append("theme( axis.text.x = element_text( angle = 45, hjust = 1 ) )")
+        }
+        return layers
     }
 
     // MARK: - Text

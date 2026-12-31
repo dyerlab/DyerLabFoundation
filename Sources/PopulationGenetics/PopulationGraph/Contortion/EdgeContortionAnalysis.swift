@@ -78,7 +78,8 @@ public struct EdgeContortionAnalysis: Analysis {
     /// Bootstraps the intervals.
     ///
     /// - Parameter options: The replicates (0 for no intervals) and seed.
-    /// - Returns: Every edge's contortion and interval, or `nil` if the graph has no edges.
+    /// - Returns: Every edge's contortion and interval, or `nil` if the graph has no edges or the
+    ///   task was cancelled.
     public func run(options: AnalysisOptions) -> EdgeContortionOutcome? {
         guard !contortions.edges.isEmpty else { return nil }
         // Individuals are drawn first, in order; the graphs can then be rebuilt in any order.
@@ -91,7 +92,11 @@ public struct EdgeContortionAnalysis: Analysis {
                 return rng.sample(rows, size: rows.count, replace: true)
             }
         }
-        let replicates = concurrentMap(count: samples.count) { replicate(samples[$0]) }
+        let cancellation = TaskCancellation()
+        let replicates = concurrentMap(count: samples.count) {
+            cancellation.isCancelled ? nil : replicate(samples[$0])
+        }
+        if Task.isCancelled { return nil }
         let needed = max(10, (options.iterations + 1) / 2)
         let tail = (1 - confidence) / 2
         let edges = contortions.edges.enumerated().map { index, edge in

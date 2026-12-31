@@ -28,9 +28,9 @@ public extension StoredFigure {
         guard let form, let table, let y = table.column(for: .y), table.kind(of: y) == .number else { return nil }
         switch form {
         case .histogram, .density: break
-        case .bars:
+        case .bars, .violins:
             guard table.column(for: .x) != nil else { return nil }
-        case .scatter:
+        case .scatter, .positions:
             guard let x = table.column(for: .x), table.kind(of: x) == .number else { return nil }
         }
         return DataPlot(table, form: form, xLabel: xLabel ?? "", yLabel: yLabel ?? "")

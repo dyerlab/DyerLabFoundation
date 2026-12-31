@@ -26,15 +26,21 @@ public struct ImportedDataset: Sendable {
     /// keyed by `Individual.id`. Empty for imports with no strata metadata.
     public var strata: [UUID: [StratumReference]]
 
+    /// Facts about the populations, by the innermost stratum's name. Empty until the dataset is decorated.
+    public var attributes: [String: StratumAttributes]
+
     /// Creates a dataset.
     ///
     /// - Parameters:
     ///   - matrix: The genotype matrix.
     ///   - parentage: The parentage design.
     ///   - strata: Each individual's stratum lineage, keyed by `Individual.id` (default none).
-    public init(matrix: GenotypeMatrix, parentage: ParentageDesign, strata: [UUID: [StratumReference]] = [:]) {
+    ///   - attributes: Facts about the populations, by name (default none).
+    public init(matrix: GenotypeMatrix, parentage: ParentageDesign, strata: [UUID: [StratumReference]] = [:],
+                attributes: [String: StratumAttributes] = [:]) {
         self.matrix = matrix
         self.parentage = parentage
         self.strata = strata
+        self.attributes = attributes
     }
 }

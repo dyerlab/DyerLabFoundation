@@ -65,23 +65,25 @@ public struct AdmixtureAnalysis: Analysis {
     /// Estimates the proportions.
     ///
     /// - Parameter options: The seed. The number of iterations belongs to ``method``.
-    /// - Returns: The estimates.
+    /// - Returns: The estimates, or `nil` if the task was cancelled.
     public func run(options: AnalysisOptions) -> AdmixtureOutcome? {
         var rng = RMersenneTwister(seed: Int(truncatingIfNeeded: options.seed))
         switch method {
         case .expectationMaximization(let starts, let maximumIterations, let tolerance):
             let points = (0..<starts).map { _ in copies.randomStart(clusters: clusters, using: &rng) }
+            let cancellation = TaskCancellation()
             let runs = concurrentMap(count: starts) {
                 copies.maximize(from: points[$0], clusters: clusters, maximumIterations: maximumIterations,
-                                tolerance: tolerance)
+                                tolerance: tolerance, cancellation: cancellation)
             }
+            if Task.isCancelled { return nil }
             let values = runs.map(\.logLikelihood)
             guard let best = runs.first(where: { $0.logLikelihood == values.max() }) else { return nil }
             return outcome(best.parameters, fit: .maximumLikelihood(starts: values, iterations: best.iterations,
                                                                     converged: best.converged))
         case .gibbs(let burnIn, let iterations, let alpha, let lambda, let updatesAlpha):
-            let posterior = copies.sample(clusters: clusters, burnIn: burnIn, iterations: iterations, alpha: alpha,
-                                          lambda: lambda, updatesAlpha: updatesAlpha, using: &rng)
+            guard let posterior = copies.sample(clusters: clusters, burnIn: burnIn, iterations: iterations, alpha: alpha,
+                                          lambda: lambda, updatesAlpha: updatesAlpha, using: &rng) else { return nil }
             return outcome(posterior.mean, deviation: posterior.deviation,
                            fit: .posterior(alpha: posterior.alpha, logEvidence: posterior.logEvidence,
                                            trace: posterior.trace))

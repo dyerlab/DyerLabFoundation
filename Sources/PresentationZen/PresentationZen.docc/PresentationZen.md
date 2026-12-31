@@ -14,6 +14,7 @@ UI dependency on this target.
 
 ### Plots and their exports
 
+- ``ViolinPlot`` — the spread of many values in each group, with the means.
 - ``DataPlot`` — a `DataTable` drawn in a standard `PlotForm`. Other modules build the table and choose the form; the
   drawing and every export come from here.
 - `DataTable.toR()` — the table as a tibble (`rSourceConvertible`). `DataTable.csvText` and
@@ -58,3 +59,13 @@ UI dependency on this target.
 - ``RegressionResult`` / `DateRegression` — regression fitting and results.
 - `anovaTable` / `nullDistributionTable` / `hypergeometricScenarios` — standardized ANOVA and permutation-test
   tables, and hypergeometric scenario analyses.
+
+### Capabilities
+
+- ``Capability`` — an analysis or data operation that describes itself, so that menus, language models and the MCP
+  server need nothing else to offer it. ``CapabilityDescription`` says what it answers and needs, and
+  ``ParameterDescription`` gives each option's values, default and synonyms.
+- ``CapabilityDescription/settle(_:for:)`` — checks a request's options, throwing a ``RequestProblem`` that says what is
+  allowed.
+- ``ResultDocument`` — a result at full precision, written as Markdown, JSON or pictures.
+- ``TableDataset`` — a table to run the numeric capabilities on. `GraphSnapshot` serves the graph ones.

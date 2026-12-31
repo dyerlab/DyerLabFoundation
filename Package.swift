@@ -27,6 +27,7 @@ let package = Package(
         .library(name: "PresentationZenCore", targets: ["PresentationZenCore"]),
         .library(name: "PresentationZen",    targets: ["PresentationZen"]),
         .library(name: "PopulationGenetics", targets: ["PopulationGenetics"]),
+        .library(name: "DyerlabService",     targets: ["DyerlabService"]),
         .library(name: "Documentation",      targets: ["Documentation"]),
         .library(name: "DyerLabFoundation", targets: ["DyerlabFoundation"]),
         .executable(name: "GraphDemoApp", targets: ["GraphDemoApp"]),
@@ -97,6 +98,18 @@ let package = Package(
             ]
         ),
 
+        // The one way in for apps, language models and the MCP server: open
+        // datasets, check requests against what each capability says it needs,
+        // run them, and return results that say what was run.
+        .target(
+            name: "DyerlabService",
+            dependencies: ["Matrix", "Graph", "PresentationZen", "PopulationGenetics"],
+            resources: [ .process("DyerlabService.docc") ],
+            swiftSettings: [
+                .enableUpcomingFeature("ApproachableConcurrency"),
+            ]
+        ),
+
         // An app's help: a DocC-style browser over bundled HTML pages, with no
         // other dependencies so any app can use it.
         .target(
@@ -109,7 +122,7 @@ let package = Package(
 
         .target(
             name: "DyerlabFoundation",
-            dependencies: ["Matrix", "Graph", "PresentationZen", "PopulationGenetics", "Documentation"],
+            dependencies: ["Matrix", "Graph", "PresentationZen", "PopulationGenetics", "DyerlabService", "Documentation"],
             resources: [ .process("DyerlabFoundation.docc") ],
             swiftSettings: [
                 .enableUpcomingFeature("ApproachableConcurrency"),
@@ -165,6 +178,14 @@ let package = Package(
             name: "PopulationGeneticsTests",
             dependencies: ["PopulationGenetics", "Matrix", "Graph", "PresentationZen"],
             resources: [ .copy("Fixtures") ],
+            swiftSettings: [
+                .enableUpcomingFeature("ApproachableConcurrency"),
+            ]
+        ),
+
+        .testTarget(
+            name: "DyerlabServiceTests",
+            dependencies: ["DyerlabService", "PopulationGenetics", "Matrix", "Graph", "PresentationZen"],
             swiftSettings: [
                 .enableUpcomingFeature("ApproachableConcurrency"),
             ]
