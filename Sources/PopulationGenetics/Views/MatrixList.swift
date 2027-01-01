@@ -18,7 +18,7 @@
 //  name is the selection.
 //
 //  Created by Rodney Dyer on 2026.11.08.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -66,6 +66,7 @@ public struct MatrixList: View {
         }
     }
 
+    /// A matrix's name and description.
     private func row(_ matrix: MatrixAttachment) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Label(matrix.name, systemImage: "square.grid.3x3")
@@ -80,6 +81,7 @@ public struct MatrixList: View {
         .padding(.vertical, 2)
     }
 
+    /// What can be done with a matrix.
     @ViewBuilder
     private func menu(for matrix: MatrixAttachment) -> some View {
         Button("Export CSV…", systemImage: "square.and.arrow.up") { perform(.exportCSV, matrix) }

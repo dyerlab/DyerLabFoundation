@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # Generates R-reference fixtures for the genetic-gravity ports in
-# Sources/Graph/Extensions/GeneticGravity.swift (neighbourhood_weights(),
+# Sources/Graph/Models/Graph/Gravity/ (neighbourhood_weights(),
 # gravity_edges(), source_sink_scores(), dcgd()) and, for the genotype-driven
 # genetic_distance(mode = "dcGD"), the `gravity` genotypes in
 # Tests/PopulationGeneticsTests/Fixtures/. Run with gstudio >= 1.15.7 + igraph +

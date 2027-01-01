@@ -29,7 +29,7 @@
 //  `StratumReport`. Fixture: `Fixtures/generate_strata_rarefaction_fixtures.R`.
 //
 //  Created by Rodney Dyer on 2026.11.16.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Matrix
@@ -84,7 +84,8 @@ public struct StrataRarefactionAnalysis: Sendable {
     ///   - strata: The strata to rarefy, in draw order, or `nil` (the default) for every stratum of the level in
     ///     the order first met in the data.
     ///   - loci: The locus ordinals, or `nil` (the default) for every locus.
-    ///   - statistics: The statistics, from ``StrataRarefactionAnalysis/statistics-swift.type.property`` (default Ae, as gstudio).
+    ///   - statistics: The statistics, from ``StrataRarefactionAnalysis/statistics-swift.type.property`` (default Ae,
+    ///     as gstudio).
     ///   - size: The subsample size, or `nil` (the default) for the smallest genotyped stratum at each locus.
     ///   - confidenceLevel: The intervals' coverage (default 0.95).
     ///   - dropsMissingLoci: Whether multilocus rows leave out loci with no value (default `false`).
@@ -171,9 +172,13 @@ public struct StrataRarefactionAnalysis: Sendable {
 
     /// One locus in one stratum: per tracked statistic, the observed value and each draw's.
     struct Cell {
+        /// The individuals genotyped.
         let individuals: Int
+        /// The individuals in each draw.
         let size: Int
+        /// Each statistic for everyone genotyped.
         let observed: [Double]
+        /// Each draw's statistics: a row for each draw.
         let values: [[Double]]     // [draw][statistic]
     }
 

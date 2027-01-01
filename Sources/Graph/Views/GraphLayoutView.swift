@@ -14,7 +14,7 @@
 //  Refactored to use LayoutOrchestrator with SIMD3-based positions.
 //
 //  Created by Rodney Dyer on 2026.08.08.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -82,6 +82,7 @@ public struct GraphLayoutView: View {
 
     // MARK: - Body
 
+    /// The graph, with its controls and inspector.
     public var body: some View {
         NavigationStack {
             HStack(spacing: 0) {

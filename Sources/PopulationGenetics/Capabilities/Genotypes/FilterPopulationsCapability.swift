@@ -11,7 +11,7 @@
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import PresentationZen
@@ -23,7 +23,8 @@ public enum FilterPopulationsCapability: Capability {
     public static let description = CapabilityDescription(
         id: "filter_populations", title: "Filter populations",
         summary: "Makes a new dataset by keeping or removing the populations that meet one condition on latitude, "
-            + "longitude, sample size or another number the populations have. For two conditions, filter the new dataset again.",
+            + "longitude, sample size or another number the populations have. For two conditions, filter the new "
+            + "dataset again.",
         isNotFor: "Populations chosen by name: use select_populations. By region or other group: use select_groups.",
         synonyms: ["subset", "exclude", "only use", "get rid of", "drop small populations"],
         example: "Keep populations north of 33 degrees", accepts: .genotypes,

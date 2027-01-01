@@ -16,7 +16,7 @@
 //  topic. A row's children are type-erased because the row contains itself.
 //
 //  Created by Rodney Dyer on 2026.11.07.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -28,6 +28,7 @@ struct DocumentationOutlineRow: View {
     /// The help the row belongs to.
     let library: DocumentationLibrary
 
+    /// The entry, with its children under it when it is open.
     var body: some View {
         if let children = entry.children {
             DisclosureGroup(isExpanded: isExpanded) {
@@ -44,6 +45,7 @@ struct DocumentationOutlineRow: View {
         }
     }
 
+    /// Whether the entry's children are showing, kept in the library.
     private var isExpanded: Binding<Bool> {
         Binding {
             library.expanded.contains(entry.id)

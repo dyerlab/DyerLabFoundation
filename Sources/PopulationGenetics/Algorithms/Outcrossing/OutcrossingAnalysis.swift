@@ -16,7 +16,7 @@
 //  every analysis is reproduced the same way.
 //
 //  Created by Rodney Dyer on 2026.11.02.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Matrix

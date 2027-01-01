@@ -23,14 +23,16 @@
 //  any iOS/macOS/visionOS simulator or device destination.
 //
 //  Created by Rodney Dyer on 2026.08.09.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Graph
 import SwiftUI
 
+/// An app that shows Graph's views with example data.
 @main
 struct GraphDemoApp: App {
+    /// One window, with a tab for each view.
     var body: some Scene {
         WindowGroup {
             TabView {

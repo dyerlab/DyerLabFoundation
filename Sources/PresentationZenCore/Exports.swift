@@ -11,7 +11,7 @@
 //  PresentationZenCore
 //
 //  Created by Rodney Dyer on 2026.10.28.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 //  Re-exports DyerlabCore so code that imports PresentationZenCore sees the
 //  array statistics, date, and natural-language extensions.

@@ -11,7 +11,7 @@
 //  Matrix
 //
 //  Created by Rodney Dyer on 2026.07.14.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -32,6 +32,7 @@ public struct SymmetricUpperTriangle<Element>: Sendable where Element: Sendable 
     /// Upper triangle (i < j), row-major; size `count·(count−1)/2`.
     private var storage: [Element]
 
+    /// Where the pair (`i`, `j`), with `i < j`, is in the packed storage.
     @inline(__always)
     private func index(_ i: Int, _ j: Int) -> Int {
         // i < j

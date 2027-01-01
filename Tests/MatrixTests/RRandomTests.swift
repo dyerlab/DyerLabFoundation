@@ -22,7 +22,7 @@
 //    set.seed(20260902); sample(12)
 //
 //  Created by Rodney Dyer on 2026.09.02.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Testing

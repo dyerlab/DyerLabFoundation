@@ -11,7 +11,7 @@
 //  PresentationZenCore
 //
 //  Created by Rodney Dyer on 2024.12.01.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -96,6 +96,7 @@ public struct DLColor {
         self.init(hue: hue, saturation: saturation, brightness: maxComponent, alpha: alpha)
     }
 
+    /// A component moved by an amount. Past 1 it starts again from 0; below 0 it loses its sign.
     private func shift(_ value: CGFloat, by amount: CGFloat) -> CGFloat {
         abs((value + amount).truncatingRemainder(dividingBy: 1))
     }
@@ -141,8 +142,7 @@ public struct DLColor {
         return luma > 0.5 ? Color.black : Color.white
 
         /*
-        
-        
+
         let ret = color.dlColor
             .shiftHue(by: 0.5)
             .shiftSaturation(by: -0.5)

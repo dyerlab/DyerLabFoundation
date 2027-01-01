@@ -11,7 +11,7 @@
 //  PresentationZen
 //
 //  Created by Rodney Dyer on 2026.11.06.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -25,6 +25,7 @@ public struct FigureRow: View {
     /// The program whose figures need no note of where they came from.
     public let localSource: String?
 
+    /// The picture drawn from the figure's values, as PNG data, when it has none of its own.
     @State private var drawn: Data?
 
     /// Creates a row.
@@ -37,10 +38,12 @@ public struct FigureRow: View {
         self.localSource = localSource
     }
 
+    /// The program the figure came from, if it is another one.
     private var foreignSource: String? {
         figure.source.isEmpty || figure.source == localSource ? nil : figure.source
     }
 
+    /// The picture, title and legend.
     public var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             picture
@@ -68,6 +71,7 @@ public struct FigureRow: View {
         }
     }
 
+    /// The figure as a small table or picture.
     @ViewBuilder
     private var picture: some View {
         if figure.isTable, let table = figure.table {

@@ -19,7 +19,7 @@
 //  simplicity and vertex order.
 //
 //  Created by Rodney Dyer on 2026.09.02.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Testing
@@ -27,118 +27,123 @@ import Foundation
 import Matrix
 @testable import Graph
 
-// MARK: - Fixture decoding
+struct RandomizeGraphTests {
 
-private struct RSEdge: Decodable { let from: String; let to: String }
-private struct RSRandomize: Decodable {
-    let seed: Int; let mode: String
-    let node_names: [String]
-    let edges: [RSEdge]
-    let node_count: Int; let edge_count: Int
-}
-private struct RSWeightedEdge: Decodable { let from: String; let to: String; let weight: Double? }
-private struct RSDataset: Decodable {
-    let nodes: [String]?
-    let node_names: [String]?
-    let edges: [RSWeightedEdge]
-    let randomize_full: RSRandomize
-}
+    private struct RSEdge: Decodable { let from: String; let to: String }
 
-private func loadResampling() throws -> [String: RSDataset] {
-    let url = URL(fileURLWithPath: #filePath)
-        .deletingLastPathComponent()
-        .appendingPathComponent("Fixtures/downstream_resampling.json")
-    return try JSONDecoder().decode([String: RSDataset].self, from: Data(contentsOf: url))
-}
+    private struct RSRandomize: Decodable {
+        let seed: Int; let mode: String
+        let nodeNames: [String]
+        let edges: [RSEdge]
+        let nodeCount: Int; let edgeCount: Int
+    }
 
-private func buildGraph(_ dataset: RSDataset) -> Graph {
-    let names = dataset.nodes ?? dataset.node_names ?? []
-    let nodes = names.map { Node(name: $0, size: 1.0) }
-    let byName = Dictionary(uniqueKeysWithValues: nodes.map { ($0.name, $0) })
-    let edges = dataset.edges.map { Edge(fromNode: byName[$0.from]!, toNode: byName[$0.to]!, weight: $0.weight ?? 1.0) }
-    return Graph(nodes: nodes, edges: edges)
-}
+    private struct RSWeightedEdge: Decodable { let from: String; let to: String; let weight: Double? }
 
-private func directedPairs(_ graph: Graph) -> [(String, String)] {
-    let names = Dictionary(uniqueKeysWithValues: graph.nodes.map { ($0.id, $0.name) })
-    return graph.edges.map { (names[$0.fromNode]!, names[$0.toNode]!) }
-}
+    private struct RSDataset: Decodable {
+        let nodes: [String]?
+        let nodeNames: [String]?
+        let edges: [RSWeightedEdge]
+        let randomizeFull: RSRandomize
+    }
 
-// MARK: - randomize_graph
+    private func loadResampling() throws -> [String: RSDataset] {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .appendingPathComponent("Fixtures/downstream_resampling.json")
+        return try JSONDecoder.fixtures.decode([String: RSDataset].self, from: Data(contentsOf: url))
+    }
 
-private func degreeSequence(_ graph: Graph) -> [String: Int] {
-    Dictionary(uniqueKeysWithValues: graph.nodes.map { ($0.name, graph.undirectedDegree(of: $0.name)) })
-}
+    private func buildGraph(_ dataset: RSDataset) -> Graph {
+        let names = dataset.nodes ?? dataset.nodeNames ?? []
+        let nodes = names.map { Node(name: $0, size: 1.0) }
+        let byName = Dictionary(uniqueKeysWithValues: nodes.map { ($0.name, $0) })
+        let edges = dataset.edges.map { Edge(fromNode: byName[$0.from]!, toNode: byName[$0.to]!,
+                                             weight: $0.weight ?? 1.0) }
+        return Graph(nodes: nodes, edges: edges)
+    }
 
-@Test(arguments: ["arapat", "cornus", "small"])
-func randomizeDegreePreservesDegreesAndSimplicity(_ name: String) throws {
-    let dataset = try #require(loadResampling()[name])
-    let graph = buildGraph(dataset)
-    let original = Set(directedPairs(graph).map { Set([$0.0, $0.1]) })
+    private func directedPairs(_ graph: Graph) -> [(String, String)] {
+        let names = Dictionary(uniqueKeysWithValues: graph.nodes.map { ($0.id, $0.name) })
+        return graph.edges.map { (names[$0.fromNode]!, names[$0.toNode]!) }
+    }
 
-    for seed in [11, 909, 2026] {
-        let result = try #require(RandomizeGraph(graph: graph, mode: .degree, seed: seed))
+    // MARK: - randomize_graph
 
-        // Same vertex set and order, same edge count, same degree for every node.
-        #expect(result.nodes.map { $0.name } == graph.nodes.map { $0.name }, "\(name): vertex order")
-        #expect(result.edges.count == graph.edges.count, "\(name): edge count")
-        #expect(degreeSequence(result) == degreeSequence(graph), "\(name) seed \(seed): degree sequence")
+    private func degreeSequence(_ graph: Graph) -> [String: Int] {
+        Dictionary(uniqueKeysWithValues: graph.nodes.map { ($0.name, graph.undirectedDegree(of: $0.name)) })
+    }
 
-        // Simple graph: no self-loops, no multi-edges.
-        let pairs = directedPairs(result)
-        #expect(pairs.allSatisfy { $0.0 != $0.1 }, "\(name): self-loop")
-        let unordered = pairs.map { Set([$0.0, $0.1]) }
-        #expect(Set(unordered).count == unordered.count, "\(name): multi-edge")
+    @Test(arguments: ["arapat", "cornus", "small"])
+    func randomizeDegreePreservesDegreesAndSimplicity(_ name: String) throws {
+        let dataset = try #require(loadResampling()[name])
+        let graph = buildGraph(dataset)
+        let original = Set(directedPairs(graph).map { Set([$0.0, $0.1]) })
 
-        // Swaps actually happened — unless the graph is complete (cornus is
-        // K5), where no degree-preserving swap exists; R's rewire() leaves K5
-        // unchanged too.
-        let n = graph.nodes.count
-        if original.count < n * (n - 1) / 2 {
-            #expect(Set(unordered) != original, "\(name) seed \(seed): graph unchanged")
-        } else {
-            #expect(Set(unordered) == original, "\(name): complete graph cannot be rewired")
+        for seed in [11, 909, 2026] {
+            let result = try #require(RandomizeGraph(graph: graph, mode: .degree, seed: seed))
+
+            // Same vertex set and order, same edge count, same degree for every node.
+            #expect(result.nodes.map { $0.name } == graph.nodes.map { $0.name }, "\(name): vertex order")
+            #expect(result.edges.count == graph.edges.count, "\(name): edge count")
+            #expect(degreeSequence(result) == degreeSequence(graph), "\(name) seed \(seed): degree sequence")
+
+            // Simple graph: no self-loops, no multi-edges.
+            let pairs = directedPairs(result)
+            #expect(pairs.allSatisfy { $0.0 != $0.1 }, "\(name): self-loop")
+            let unordered = pairs.map { Set([$0.0, $0.1]) }
+            #expect(Set(unordered).count == unordered.count, "\(name): multi-edge")
+
+            // Swaps actually happened — unless the graph is complete (cornus is
+            // K5), where no degree-preserving swap exists; R's rewire() leaves K5
+            // unchanged too.
+            let n = graph.nodes.count
+            if original.count < n * (n - 1) / 2 {
+                #expect(Set(unordered) != original, "\(name) seed \(seed): graph unchanged")
+            } else {
+                #expect(Set(unordered) == original, "\(name): complete graph cannot be rewired")
+            }
         }
+
+        // Deterministic for a given seed.
+        let a = try #require(RandomizeGraph(graph: graph, mode: .degree, seed: 5))
+        let b = try #require(RandomizeGraph(graph: graph, mode: .degree, seed: 5))
+        #expect(directedPairs(a).map { "\($0.0)-\($0.1)" } == directedPairs(b).map { "\($0.0)-\($0.1)" })
     }
 
-    // Deterministic for a given seed.
-    let a = try #require(RandomizeGraph(graph: graph, mode: .degree, seed: 5))
-    let b = try #require(RandomizeGraph(graph: graph, mode: .degree, seed: 5))
-    #expect(directedPairs(a).map { "\($0.0)-\($0.1)" } == directedPairs(b).map { "\($0.0)-\($0.1)" })
-}
-
-/// The edge-swap chain samples uniformly over simple graphs with the given
-/// degree sequence (in the limit). On the small 6-node fixture, check that every
-/// node's neighbour frequencies over many rewires are close to the
-/// configuration-model expectation's symmetry: each pair that can be connected
-/// gets connected in some draws (the chain is not stuck near the start).
-@Test func randomizeDegreeMixesOverReachableGraphs() throws {
-    let dataset = try #require(loadResampling()["small"])
-    let graph = buildGraph(dataset)
-    var seen = Set<String>()
-    for seed in 1...400 {
-        let result = try #require(RandomizeGraph(graph: graph, mode: .degree, seed: seed))
-        let pairs = directedPairs(result).map { [$0.0, $0.1].sorted().joined(separator: "-") }
-        seen.insert(pairs.sorted().joined(separator: ","))
+    /// The edge-swap chain samples uniformly over simple graphs with the given
+    /// degree sequence (in the limit). On the small 6-node fixture, check that every
+    /// node's neighbour frequencies over many rewires are close to the
+    /// configuration-model expectation's symmetry: each pair that can be connected
+    /// gets connected in some draws (the chain is not stuck near the start).
+    @Test func randomizeDegreeMixesOverReachableGraphs() throws {
+        let dataset = try #require(loadResampling()["small"])
+        let graph = buildGraph(dataset)
+        var seen = Set<String>()
+        for seed in 1...400 {
+            let result = try #require(RandomizeGraph(graph: graph, mode: .degree, seed: seed))
+            let pairs = directedPairs(result).map { [$0.0, $0.1].sorted().joined(separator: "-") }
+            seen.insert(pairs.sorted().joined(separator: ","))
+        }
+        #expect(seen.count > 5, "only \(seen.count) distinct rewired graphs in 400 draws")
     }
-    #expect(seen.count > 5, "only \(seen.count) distinct rewired graphs in 400 draws")
-}
 
-@Test(arguments: ["arapat", "cornus", "small"])
-func randomizeFullMatchesRExactly(_ name: String) throws {
-    let dataset = try #require(loadResampling()[name])
-    let fixture = dataset.randomize_full
-    let graph = buildGraph(dataset)
-    let result = try #require(RandomizeGraph(graph: graph, mode: .full, seed: fixture.seed))
+    @Test(arguments: ["arapat", "cornus", "small"])
+    func randomizeFullMatchesRExactly(_ name: String) throws {
+        let dataset = try #require(loadResampling()[name])
+        let fixture = dataset.randomizeFull
+        let graph = buildGraph(dataset)
+        let result = try #require(RandomizeGraph(graph: graph, mode: .full, seed: fixture.seed))
 
-    #expect(result.nodes.count == fixture.node_count)
-    #expect(result.edges.count == fixture.edge_count)
+        #expect(result.nodes.count == fixture.nodeCount)
+        #expect(result.edges.count == fixture.edgeCount)
 
-    // .full drops names in R (vertices become "1".."K" = position); our port
-    // keeps the original vertex order, so map R's positional names to ours.
-    let ourNames = graph.nodes.map { $0.name }
-    func resolve(_ rName: String) -> String { Int(rName).map { ourNames[$0 - 1] } ?? rName }
-    let expected = Set(fixture.edges.map { pair -> Set<String> in [resolve(pair.from), resolve(pair.to)] })
-    let actual = Set(directedPairs(result).map { Set([$0.0, $0.1]) })
-    #expect(actual == expected, "\(name): full-mode edge set")
+        // .full drops names in R (vertices become "1".."K" = position); our port
+        // keeps the original vertex order, so map R's positional names to ours.
+        let ourNames = graph.nodes.map { $0.name }
+        func resolve(_ rName: String) -> String { Int(rName).map { ourNames[$0 - 1] } ?? rName }
+        let expected = Set(fixture.edges.map { pair -> Set<String> in [resolve(pair.from), resolve(pair.to)] })
+        let actual = Set(directedPairs(result).map { Set([$0.0, $0.1]) })
+        #expect(actual == expected, "\(name): full-mode edge set")
+    }
 }

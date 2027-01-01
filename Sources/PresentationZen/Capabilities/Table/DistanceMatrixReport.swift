@@ -11,7 +11,7 @@
 //  PresentationZen
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -24,6 +24,9 @@ package enum DistanceMatrixReport {
     package static let shownSize = 30
 
     /// The refusal of a matrix that is too large.
+    ///
+    /// - Parameter count: How many units it has.
+    /// - Returns: The problem to throw.
     package static func tooLarge(_ count: Int) -> RequestProblem {
         RequestProblem("A matrix of \(count) units is too large to keep as a dataset; the most is \(maximumSize).")
     }

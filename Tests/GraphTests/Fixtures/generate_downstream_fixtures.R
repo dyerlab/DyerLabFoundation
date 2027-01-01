@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # Generates R-reference fixtures for the downstream popgraph operations ported
-# into Sources/Graph/Extensions/. Run with gstudio + igraph + jsonlite installed.
+# into Sources/Graph/Models/Graph/. Run with gstudio + igraph + jsonlite installed.
 
 suppressPackageStartupMessages({
   library(igraph)

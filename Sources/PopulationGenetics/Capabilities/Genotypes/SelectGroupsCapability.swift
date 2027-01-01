@@ -11,7 +11,7 @@
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import PresentationZen
@@ -24,8 +24,8 @@ public enum SelectGroupsCapability: Capability {
     /// What it is, what it needs and its options.
     public static let description = CapabilityDescription(
         id: "select_groups", title: "Select groups",
-        summary: "Makes a new dataset by keeping or removing everyone in one or more groups, such as a region, species, "
-            + "cluster or watershed.",
+        summary: "Makes a new dataset by keeping or removing everyone in one or more groups, such as a region, "
+            + "species, cluster or watershed.",
         isNotFor: "Choosing single populations by name: use select_populations. By a number: use filter_populations.",
         synonyms: ["subset by region", "exclude a cluster"], example: "Keep populations where Cluster is North",
         accepts: .genotypes, requirements: [DataRequirement(2, .populations), DataRequirement(1, .populationGroupings)],
@@ -87,7 +87,8 @@ public enum SelectGroupsCapability: Capability {
                 unknown == 0 ? nil : "\(unknown) adults were removed because they have no \(grouping).",
             ].compactMap(\.self)),
             dataset: DerivedDataset(
-                name: "\(context.datasetName): \(removes ? "without " : "")\(grouping) \(named.joined(separator: ", "))",
+                name: "\(context.datasetName): \(removes ? "without " : "")"
+                    + "\(grouping) \(named.joined(separator: ", "))",
                 content: input.subset(adults: Set(adults))))
     }
 }

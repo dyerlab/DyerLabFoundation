@@ -18,7 +18,7 @@
 //  hands live rendering/interaction to RealityKit's own physics.
 //
 //  Created by Rodney Dyer on 2026.08.09.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Combine
@@ -29,6 +29,15 @@ import SwiftUI
 /// on iOS/macOS as a windowed 3D scene and on visionOS as a volumetric one.
 public struct RealityGraphView: View {
 
+    /// The simulation that places the nodes.
+    /// What holds all the nodes and edges.
+    /// What is drawn, and how.
+    /// Where the dragged node was when the drag began.
+    /// The nodes in the scene, in the graph's order.
+    /// The node being dragged.
+    /// The edges in the scene, in the graph's order.
+    /// Calls for each frame, for as long as it is held.
+    /// Whether the layout has settled and RealityKit's physics has taken over.
     @State private var orchestrator: LayoutOrchestrator
     @State private var options: RealityGraphOptions
     @State private var nodeEntities: [Entity] = []
@@ -57,6 +66,7 @@ public struct RealityGraphView: View {
         _options = State(initialValue: options)
     }
 
+    /// The scene.
     public var body: some View {
         #if os(visionOS)
         RealityView { content in
@@ -138,6 +148,7 @@ public struct RealityGraphView: View {
 
     // MARK: - Per-frame update
 
+    /// Takes a step of the layout and moves the scene to match, until it settles and physics takes over.
     private func frameUpdate() {
         guard !hasSettledIntoPhysics else { return }
 

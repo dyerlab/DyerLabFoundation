@@ -24,7 +24,7 @@
 //  Fixture: `Fixtures/generate_hwe_fixtures.R`.
 //
 //  Created by Rodney Dyer on 2026.11.16.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -149,7 +149,8 @@ public struct HardyWeinbergAnalysis: Analysis {
     /// - Parameter options: The permutations and seed for the exact test of three or more alleles; every other test
     ///   is analytic and ignores them.
     /// - Returns: The outcome; its P is `nil` when a permutation test is asked for no permutations.
-    public func run(options: AnalysisOptions = AnalysisOptions(iterations: defaultPermutations)) -> HardyWeinbergOutcome? {
+    public func run(options: AnalysisOptions = AnalysisOptions(iterations: defaultPermutations))
+        -> HardyWeinbergOutcome? {
         switch method {
         case .exact:
             let p = usesPermutations ? monteCarloP(options: options) : biallelicP()

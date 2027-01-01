@@ -14,7 +14,7 @@
 //  1.15's congruence_topology() does (.congruence_vertex_attrs()).
 //
 //  Created by Rodney Dyer on 2026.11.16.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import CoreLocation

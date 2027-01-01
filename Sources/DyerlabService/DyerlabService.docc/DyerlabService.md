@@ -40,17 +40,17 @@ a capability is added for one, take it off ``UnavailableAnalysis/standard``.
 
 ``HelpLibrary`` answers questions about the analyses rather than the data. Each capability's topic is written from its
 description, so it can't fall behind; what a description doesn't say, such as when to use an analysis and what a
-statistic means, is written by hand in `Help/`. A data file keeps only which topic was asked for.
+statistic means, is written by hand in `Models/Help/`. A data file keeps only which topic was asked for.
 
 ### Files
 
-``DatasetLoader`` reads `.dyerlab`, `.gstudio`, `.graphs`, `.pgraph`, `.geojson` and `.csv` files. It opens projects from a
+``DatasetLoader`` reads `.gstudio`, `.graphs`, `.pgraph`, `.geojson` and `.csv` files. It opens projects from a
 temporary copy, so the original is never written to. ``FileAccess`` says which folders may be read and whether projects
 marked to stay on this Mac may be opened. A project is marked by setting its `local_only` metadata key to `"true"`.
 
 ### The data library
 
-``DataLibrary`` is a folder of `.dyerlab` files, one for each set of data imported. Connecting to one gives a
+``DataLibrary`` is a folder of `.gstudio` files, one for each set of data imported. Connecting to one gives a
 ``DataSession``, whose ``DataSession/service`` runs requests on its datasets. The session works on a copy outside the
 folder, so iCloud never syncs a file that is being written; ``DataSession/publish()`` and ``DataSession/close()`` put the
 finished file back in one step. If something else changed the file meanwhile, both are kept.
@@ -61,6 +61,7 @@ finished file back in one step. If something else changed the file meanwhile, bo
 
 - ``AnalysisService``
 - ``ServiceReply``
+- ``RequestStep``
 - ``CapabilityCatalog``
 - ``RenamedCapability``
 - ``UnavailableAnalysis``

@@ -8,7 +8,7 @@
 //
 //         Making Population Genetic Software That Doesn't Suck
 //
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 RJ Dyer.  All Rights Reserved.
 
 import PackageDescription
 

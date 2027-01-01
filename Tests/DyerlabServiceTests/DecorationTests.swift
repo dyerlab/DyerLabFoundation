@@ -11,7 +11,7 @@
 //  DyerlabServiceTests
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -107,7 +107,8 @@ struct DecorationTests {
             let high: [String: JSONValue] = ["action": .string("keep"), "quantity": .string("Elevation"),
                                              "comparison": .string("greater_than"), "value": .number(20)]
             #expect(try await names("filter_populations", high) == ["East", "North Creek"])
-            #expect(try await names("filter_populations", high.merging(["action": .string("remove")]) { $1 }) == ["South"])
+            #expect(try await names("filter_populations",
+                                    high.merging(["action": .string("remove")]) { $1 }) == ["South"])
             #expect(try await names("filter_populations", ["action": .string("keep"), "quantity": .string("zone"),
                                                            "comparison": .string("equal_to"), "value": .integer(2)])
                     == ["East", "South"])
@@ -249,7 +250,8 @@ struct DecorationTests {
             let result = try await service.run("genetic_structure", on: "d1", options: [
                 "statistics": .string("gst"), "permutations": .integer(19), "output": .string(output),
             ]).result
-            guard case .numbers(let values)? = result.tables.first?.columns.first(where: { $0.name == name })?.values else {
+            guard case .numbers(let values)? = result.tables.first?.columns.first(where: { $0.name == name })?.values
+            else {
                 throw RequestProblem("no \(name)")
             }
             return values
@@ -280,7 +282,8 @@ struct DecorationTests {
         #expect(text(result) == "4 loci, with no contigs recorded. No map positions are recorded.")
         #expect(tables.count == 2)
         #expect(tables[0].columns[0].values == .text(["biallelic", "multiallelic", "monomorphic"]))
-        #expect(tables[0].columns[1].values == .numbers([2, 1, 1]) && tables[0].columns[2].values == .numbers([50, 25, 25]))
+        #expect(tables[0].columns[1].values == .numbers([2, 1, 1])
+                && tables[0].columns[2].values == .numbers([50, 25, 25]))
         #expect(tables[0].columns.last?.values == .numbers([87.5, 100, 100]))
     }
 

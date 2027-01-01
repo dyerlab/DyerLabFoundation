@@ -11,26 +11,27 @@
 //  PresentationZenCore
 //
 //  Created by Rodney Dyer on 2024.12.01.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
 
-func findClosest(for p : Point3D, from clusters: [PointCluster]) -> PointCluster {
-    return clusters.min(by: {$0.center.squaredDistance(to: p) < $1.center.squaredDistance(to: p)})!
-}
-
+/// Groups points by k-means, starting from randomly chosen points.
+///
+/// - Parameters:
+///   - points: The points to group.
+///   - k: The most clusters to make. There can't be more clusters than distinct points.
+/// - Returns: The clusters, largest first: `k` of them, or one for each distinct point if there are fewer. Empty if
+///   `points` is empty or `k` isn't positive.
 func kMeansClustering(points: [Point3D], k: Int) -> [PointCluster] {
+    guard k > 0, !points.isEmpty else { return [] }
 
-    // Set up initial cluters
+    // Seeds must differ, or two clusters would compete for the same points. One pass over the shuffled points finds
+    // them and ends even if there are fewer than `k`, as in an image of one color.
     var clusters = [PointCluster]()
-
-    for _ in 0 ..< k {
-        var p = points.randomElement()
-        while p == nil || clusters.contains(where: {$0.center == p}) {
-            p = points.randomElement()
-        }
-        clusters.append(PointCluster(center: p!))
+    for point in points.shuffled() where !clusters.contains(where: { $0.center == point }) {
+        clusters.append(PointCluster(center: point))
+        if clusters.count == k { break }
     }
 
     // Assign points to closest cluster

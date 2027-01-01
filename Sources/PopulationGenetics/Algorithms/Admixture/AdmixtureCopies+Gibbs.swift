@@ -15,7 +15,7 @@
 //  agree in distribution rather than draw for draw.
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -25,10 +25,16 @@ extension AdmixtureCopies {
 
     /// Posterior summaries of the sampler's kept iterations.
     struct Posterior: Sendable {
+        /// The mean ancestry proportions and allele frequencies.
         let mean: Parameters
+        /// The standard deviation of each ancestry proportion, individual by cluster.
         let deviation: [Double]
+        /// The mean Dirichlet parameter of the ancestry proportions; `.nan` for one cluster.
         let alpha: Double
+        /// The estimated log probability of the data for this number of clusters: the mean log likelihood less half its
+        /// variance.
         let logEvidence: Double
+        /// The log likelihood at every iteration, including those discarded.
         let trace: [Double]
     }
 

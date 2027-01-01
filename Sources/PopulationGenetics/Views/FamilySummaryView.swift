@@ -11,7 +11,7 @@
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2026.11.01.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -37,6 +37,7 @@ public struct FamilySummaryView: View {
 
     // MARK: - Body
 
+    /// The family's name, its members and any mismatches.
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
@@ -67,6 +68,7 @@ public struct FamilySummaryView: View {
 
     // MARK: - Sections
 
+    /// The family's name, and where its mother is.
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text("Family \(report.family.id)")
@@ -78,6 +80,7 @@ public struct FamilySummaryView: View {
         }
     }
 
+    /// The offspring that don't match their mother, or why that can't be told.
     @ViewBuilder
     private var mismatches: some View {
         if report.family.mother == nil {
@@ -104,6 +107,7 @@ public struct FamilySummaryView: View {
 
     // MARK: - Text
 
+    /// The mother's name, or that she wasn't genotyped.
     private var motherText: String {
         guard let mother = report.family.mother else { return "Not genotyped" }
         return dataset.matrix.individuals[mother].name
@@ -121,6 +125,7 @@ public struct FamilySummaryView: View {
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
+    /// One mismatch in words, with both genotypes.
     private func mismatchText(_ mismatch: FamilyReport.Mismatch) -> String {
         let name = dataset.matrix.individuals[mismatch.offspring].name
         let locus = dataset.matrix.loci[mismatch.locus].name
@@ -129,6 +134,7 @@ public struct FamilySummaryView: View {
         return "\(name) at \(locus): \(offspring) (mother \(mother))"
     }
 
+    /// A genotype with a colon between its alleles, or “missing”.
     private func genotype(at ordinal: Int, locus: Int) -> String {
         dataset.alleleLabels(at: ordinal, locus: locus).map { $0 + ":" + $1 } ?? "missing"
     }

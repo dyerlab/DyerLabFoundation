@@ -11,7 +11,7 @@
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -149,6 +149,9 @@ public enum GeneticStructureCapability: Capability {
     }
 
     /// The column for a statistic, by its value in the options.
+    ///
+    /// - Parameter name: The statistic's value, such as `gst_prime`.
+    /// - Returns: Its column.
     static func column(_ name: String) -> StructureSpec.Column {
         switch name {
         case "gst": .gst
@@ -171,7 +174,8 @@ public enum GeneticStructureCapability: Capability {
         throws -> CapabilityOutput {
         let result = StructureAnalysis(spec: spec, dataset: input)?.run(estimated: { result in
             guard let observed = result.statistic, let output = try? made(result) else { return }
-            context.show(output.result, testing: PermutationNull(observed: observed, statisticLabel: spec.statisticLabel,
+            context.show(output.result,
+                         testing: PermutationNull(observed: observed, statisticLabel: spec.statisticLabel,
                                                              total: spec.permutations))
         }, observing: context.observer(of: spec.permutations))
         guard let result else { throw RequestProblem("Differentiation can’t be estimated from these genotypes.") }
@@ -186,6 +190,7 @@ public enum GeneticStructureCapability: Capability {
         return output
     }
 
+    /// The result's table.
     private static func table(_ result: StructureResult) -> ResultDocument.Block {
         .table(ResultTable(result.dataTable, headers: StructureResult.columnHeaders, caption: result.legend))
     }
@@ -207,6 +212,7 @@ public enum GeneticStructureCapability: Capability {
         ], report: result.report))
     }
 
+    /// Estimates differentiation at each locus: as a table when there are few, and otherwise as a density.
     private static func byLocus(_ result: StructureResult, _ input: ImportedDataset, output: String?) throws
         -> CapabilityOutput {
         let spec = result.spec, columns = spec.columns
@@ -233,15 +239,17 @@ public enum GeneticStructureCapability: Capability {
         var (blocks, notes) = form == "position" ? try values.alongContigs()
             : form == "contig" ? try values.spreadByContig() : values.densities()
         if form == "density", let missing = values.missing { notes.append(missing) }
-        blocks.append(.table(values.summary(caption: columns.map(\.definition).joined(separator: "; ") + ". The multilocus "
-            + "value divides each statistic’s numerator and denominator summed over loci, so it isn’t their mean.")))
+        blocks.append(.table(values.summary(caption: columns.map(\.definition).joined(separator: "; ")
+            + ". The multilocus value divides each statistic’s numerator and denominator summed over loci, so it "
+            + "isn’t their mean.")))
         if output == nil { blocks.append(table(result)) }
         return CapabilityOutput(ResultDocument(title, blocks, report: result.report, notes: notes + remarks))
     }
 
     /// Remarks on loci where the populations are fixed for different alleles, and on values of θ that come from small
     /// samples. They only explain: what to do about the loci is the user's choice.
-    private static func remarks(on columns: [StructureSpec.Column], _ input: ImportedDataset, level: String) -> [String] {
+    private static func remarks(on columns: [StructureSpec.Column], _ input: ImportedDataset, level: String)
+        -> [String] {
         let words: [StructureSpec.Column: String] = [.theta: "theta", .phiGeneCopies: "Phi_ST", .gst: "Gst"]
         guard let column = columns.first(where: { words[$0] != nil }), let word = words[column],
               let data = StructureAnalysis(spec: StructureSpec(table: .perLocus, columns: [.theta], level: level),

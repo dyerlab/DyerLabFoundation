@@ -11,7 +11,7 @@
 //  PresentationZenCore
 //
 //  Created by Rodney Dyer on 2024.05.08.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -47,6 +47,7 @@ public struct CSVDocument: FileDocument {
 
     /// Reads a document from disk, decoding the file contents as UTF-8.
     /// - Parameter configuration: The read configuration provided by SwiftUI.
+    /// - Throws: Nothing itself; `FileDocument` declares it. A file without contents gives empty text.
     public init(configuration: ReadConfiguration) throws {
         if let data = configuration.file.regularFileContents {
             text = String(decoding: data, as: UTF8.self)
@@ -58,6 +59,7 @@ public struct CSVDocument: FileDocument {
     /// Writes ``text`` to disk as UTF-8.
     /// - Parameter configuration: The write configuration provided by SwiftUI.
     /// - Returns: A file wrapper containing the encoded text.
+    /// - Throws: Nothing itself; `FileDocument` declares it.
     public func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
         FileWrapper(regularFileWithContents: Data(text.utf8))
     }

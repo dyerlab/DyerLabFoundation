@@ -14,7 +14,7 @@
 //  eqs. 5–6, for a mother A1A3 and an ambiguous A1A3 offspring.
 //
 //  Created by Rodney Dyer on 2026.11.02.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Testing

@@ -11,7 +11,7 @@
 //  Matrix
 //
 //  Created by Rodney Dyer on 2026.07.04.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -76,10 +76,4 @@ public func hypergeometricProbability(populationSize: Int,
     let logDenominator = logBinomialCoefficient(populationSize, draws)
 
     return exp(logNumerator - logDenominator)
-}
-
-/// Natural log of the binomial coefficient C(n, k), via the log-gamma function so
-/// large populations don't overflow intermediate factorials.
-private func logBinomialCoefficient(_ n: Int, _ k: Int) -> Double {
-    lgamma(Double(n + 1)) - lgamma(Double(k + 1)) - lgamma(Double(n - k + 1))
 }

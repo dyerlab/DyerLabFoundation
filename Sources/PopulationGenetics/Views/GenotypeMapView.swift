@@ -11,7 +11,7 @@
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2026.10.23.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import MapKit
@@ -30,6 +30,8 @@ public struct GenotypeMapView: View {
     /// Updated as the map pans and zooms.
     @Binding public var viewport: MapViewport?
 
+    /// The part of the map in view.
+    /// The kind of map.
     @State private var position: MapCameraPosition
     @State private var style: MapBaseStyle = .standard
 
@@ -48,6 +50,7 @@ public struct GenotypeMapView: View {
 
     // MARK: - Body
 
+    /// The map, with a picker for its style.
     public var body: some View {
         GeometryReader { geometry in
             Map(position: $position) {
@@ -81,6 +84,7 @@ public struct GenotypeMapView: View {
         }
     }
 
+    /// Whether a population is drawn as its individuals rather than as one marker.
     private func isExpanded(_ cluster: PopulationClusters.Cluster) -> Bool {
         guard let viewport else { return !clusters.collapsesPopulations }
         return clusters.isExpanded(cluster, metersPerPoint: viewport.metersPerPoint)

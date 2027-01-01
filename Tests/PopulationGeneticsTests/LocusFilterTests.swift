@@ -11,7 +11,7 @@
 //  PopulationGeneticsTests
 //
 //  Created by Rodney Dyer on 2026.12.31.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -33,7 +33,8 @@ struct LocusFilterTests {
                                right: counts.map { $0.map { $0 > 0 ? 2 : 1 } ?? 0 })
         }
         return ImportedDataset(
-            matrix: GenotypeMatrix(individuals: people, loci: loci.indices.map { Locus(name: "L\($0)") }, columns: columns),
+            matrix: GenotypeMatrix(individuals: people, loci: loci.indices.map { Locus(name: "L\($0)") },
+                                   columns: columns),
             parentage: ParentageDesign(families: []),
             strata: Dictionary(uniqueKeysWithValues: people.enumerated().map {
                 ($1.id, [StratumReference(level: "Population", name: "p\(owners[$0])")])
@@ -43,7 +44,8 @@ struct LocusFilterTests {
     /// Two populations of ten, with MAF 0, 0.05, 0.25 and 0.5, the last fixed for a different allele in each.
     private var four: ImportedDataset {
         func locus(_ first: [Int], _ second: [Int]) -> [Int?] {
-            (first + [Int](repeating: 0, count: 10 - first.count) + second + [Int](repeating: 0, count: 10 - second.count))
+            (first + [Int](repeating: 0, count: 10 - first.count) + second
+             + [Int](repeating: 0, count: 10 - second.count))
         }
         return dataset(sizes: [10, 10], [locus([], []), locus([1], [1]), locus([1, 1, 1, 1, 1], [1, 1, 1, 1, 1]),
                                          locus([Int](repeating: 2, count: 10), [])])
@@ -105,10 +107,13 @@ struct LocusFilterTests {
 
     @Test func aPopulationOfOneGivesOneAndAHalf() throws {
         let data = rare(sizes: [20, 20, 20, 20, 20, 1]), check = try check(data)
-        #expect(check.fixed == 20 && check.half == 20 && check.fixedBySmallSamples == 20 && check.halfBySmallSamples == 20)
+        #expect(check.fixed == 20 && check.half == 20 && check.fixedBySmallSamples == 20
+                && check.halfBySmallSamples == 20)
         let notes = try notes(data)
         #expect(notes.contains { $0.contains("θ is 1 at 20 loci") && $0.contains("“filter loci where theta < 1”") })
-        #expect(notes.contains { $0.contains("0.56) at 20 loci") && $0.contains("(p5): “filter populations where N > 4”") })
+        #expect(notes.contains {
+            $0.contains("0.56) at 20 loci") && $0.contains("(p5): “filter populations where N > 4”")
+        })
         // Only what was asked about is remarked on, in its own terms.
         let gst = try self.notes(data, "gst")
         #expect(gst.contains { $0.contains("filter loci where Gst < 1") } && !gst.contains { $0.contains("0.56") })
@@ -131,7 +136,9 @@ struct LocusFilterTests {
 
     @Test func theMinorAlleleIsTheSecondMostCommon() throws {
         var frequencies = AlleleFrequencies(alleleSlots: 4)
-        for (a, b) in [(1, 1), (1, 1), (1, 2), (2, 2), (3, 1)] as [(UInt8, UInt8)] { frequencies.add(left: a, right: b) }
+        for (a, b) in [(1, 1), (1, 1), (1, 2), (2, 2), (3, 1)] as [(UInt8, UInt8)] {
+            frequencies.add(left: a, right: b)
+        }
         #expect(frequencies.MAF == 0.3)
         var two = AlleleFrequencies(alleleSlots: 3)
         for index in 0..<20 { two.add(left: 1, right: index < 2 ? 2 : 1) }

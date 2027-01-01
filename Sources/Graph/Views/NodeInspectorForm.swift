@@ -11,16 +11,20 @@
 //  Graph
 //
 //  Created by Rodney Dyer on 2025.05.21.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
 import CoreLocation
 
+/// A form for changing a node's name, size and color.
 struct NodeInspectorForm: View {
+    /// Closes the form.
+    /// The node.
     @Environment(\.dismiss) var dismiss
     @Binding var node: Node
 
+    /// The form.
     var body: some View {
         VStack(alignment: .leading) {
 

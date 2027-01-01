@@ -18,7 +18,7 @@
 //  domain-specific and didn't belong at this layer).
 //
 //  Created by Rodney Dyer on 2026.07.14.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -27,15 +27,15 @@ import Testing
 @testable import PresentationZen
 @testable import PresentationZenCore
 
-private enum TestKindOne: PairwiseMeasure {
-    static let columnName = "KindOne"
-}
-
-private enum TestKindTwo: PairwiseMeasure {
-    static let columnName = "KindTwo"
-}
-
 struct DataTablePairwiseMatrixTests {
+
+    private enum TestKindOne: PairwiseMeasure {
+        static let columnName = "KindOne"
+    }
+
+    private enum TestKindTwo: PairwiseMeasure {
+        static let columnName = "KindTwo"
+    }
 
     @Test func dataTableJoinsMultiplePairwiseMatricesIntoOneLongFormatTable() async throws {
         var one = DistanceMatrix<TestKindOne>(groupNames: ["A", "B", "C"])

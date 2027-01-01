@@ -13,7 +13,7 @@
 //  One individual's exclusion test: a row of gstudio's exclusion_test().
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 /// How probable one individual's genotype is for the stratum it was sampled in.

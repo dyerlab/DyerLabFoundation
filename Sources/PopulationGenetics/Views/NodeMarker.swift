@@ -11,7 +11,7 @@
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2026.11.06.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -28,6 +28,7 @@ public struct NodeMarker: View {
         self.size = size
     }
 
+    /// The marker.
     public var body: some View {
         let diameter = 8 + 1.5 * max(size, 0)
         Circle()

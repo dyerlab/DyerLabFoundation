@@ -11,7 +11,7 @@
 //  PresentationZenCore
 //
 //  Created by Rodney Dyer on 2025.03.02.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -42,8 +42,11 @@ public class Media: Codable {
 
     /// Coding Keys
     enum CodingKeys: CodingKey {
+        /// The identifier.
         case id
+        /// The picture's data.
         case imageData
+        /// When it was taken.
         case date
     }
 

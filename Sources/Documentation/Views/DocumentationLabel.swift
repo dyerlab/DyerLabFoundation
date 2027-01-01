@@ -16,7 +16,7 @@
 //  yet written is drawn dimmed.
 //
 //  Created by Rodney Dyer on 2026.11.07.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -28,6 +28,7 @@ struct DocumentationLabel: View {
     /// The titles of the entries above it, shown under the title in search results.
     var path: [String] = []
 
+    /// The entry's title and where it is, beside its symbol.
     var body: some View {
         Label {
             VStack(alignment: .leading, spacing: 1) {
@@ -44,6 +45,7 @@ struct DocumentationLabel: View {
         .foregroundStyle(isUnwritten ? .secondary : .primary)
     }
 
+    /// The entry's own symbol, or one for its kind: a section, a page, a folder or a document.
     private var symbol: String {
         if let symbol = entry.symbol { return symbol }
         if entry.anchor != nil { return "number" }

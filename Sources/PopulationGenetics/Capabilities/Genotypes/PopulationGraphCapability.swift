@@ -11,7 +11,7 @@
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Graph
@@ -51,8 +51,9 @@ public enum PopulationGraphCapability: Capability {
                + excluded.joined(separator: ", ") + "."]
         let unplaced = graph.nodes.filter { $0.latitude == nil || $0.longitude == nil }.map(\.name)
         if !unplaced.isEmpty {
-            notes.append("Nodes without coordinates, which can’t be used in tests of isolation by distance or drawn on a "
-                         + "map: \(unplaced.count == graph.nodes.count ? "all" : unplaced.joined(separator: ", ")).")
+            notes.append("Nodes without coordinates, which can’t be used in tests of isolation by distance or "
+                         + "drawn on a map: "
+                         + "\(unplaced.count == graph.nodes.count ? "all" : unplaced.joined(separator: ", ")).")
         }
         return CapabilityOutput(
             ResultDocument("Population graph", result.blocks + [.table(graph.nodeTable(

@@ -16,7 +16,7 @@
 //  seed gives the same draws as an AMOVA run with that seed.
 //
 //  Created by Rodney Dyer on 2026.11.07.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Matrix
@@ -60,8 +60,11 @@ public struct WeirCockerhamAnalysis: Analysis {
     /// The decisions made about the data.
     public let notes: [AnalysisNote]
 
+    /// The first allele of each genotype, as its index in the codebook.
     private let first: [UInt8]
+    /// The second allele of each genotype, as its index in the codebook.
     private let second: [UInt8]
+    /// The number of counters a tally by allele index needs.
     private let alleleSlots: Int
 
     // MARK: - Initialization

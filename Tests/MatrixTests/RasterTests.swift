@@ -11,7 +11,7 @@
 //  MatrixTests
 //
 //  Created by Rodney Dyer on 2026.11.03.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -143,7 +143,8 @@ struct RasterTests {
         let image = try #require(RasterColorRamp.viridis.makeImage(raster: raster))
         #expect(image.width == 5)
         #expect(image.height == 4)
-        let stretched = try #require(RasterColorRamp.viridis.makeImage(raster: raster, width: 5, height: 6) { row, col in
+        let stretched = try #require(
+            RasterColorRamp.viridis.makeImage(raster: raster, width: 5, height: 6) { row, col in
             min(row * 4 / 6, 3) * 5 + col
         })
         #expect(stretched.height == 6)

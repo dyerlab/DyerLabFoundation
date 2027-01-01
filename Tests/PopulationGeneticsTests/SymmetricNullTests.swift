@@ -15,7 +15,7 @@
 //  wf_genotypes() (Fixtures/generate_symmetric_null_fixtures.R).
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -27,15 +27,15 @@ import Matrix
 struct SymmetricNullTests {
 
     struct Statistics: Decodable {
-        let dR2: Double?, R2_cGD: Double?, slope_ratio: Double?, r_S: Double?, degree_share: Double?
-        let n_comp: Int, cor_S_S0: Double?, var_degree: Double, max_mean_degree: Double
+        let dR2: Double?, r2Cgd: Double?, slopeRatio: Double?, rS: Double?, degreeShare: Double?
+        let nComp: Int, corSS0: Double?, varDegree: Double, maxMeanDegree: Double
     }
     struct Null: Decodable {
-        let dR2: [Double?], R2_cGD: [Double?], slope_ratio: [Double?], r_S: [Double?], degree_share: [Double?]
-        let n_comp: [Int], cor_S_S0: [Double?], var_degree: [Double?], max_mean_degree: [Double?]
+        let dR2: [Double?], r2Cgd: [Double?], slopeRatio: [Double?], rS: [Double?], degreeShare: [Double?]
+        let nComp: [Int], corSS0: [Double?], varDegree: [Double?], maxMeanDegree: [Double?]
         let gst: [Double], hs: [Double]
     }
-    struct Structure: Decodable { let degree_share: Double?, cor_S_S0: Double?, var_degree: Double? }
+    struct Structure: Decodable { let degreeShare: Double?, corSS0: Double?, varDegree: Double? }
     struct Run: Decodable {
         let seed: UInt64, nsim: Int, ngen: Int, observed: Statistics, null: Null
         let cutoff: Double, connected: Double?, pDeltaR2: Double?, pSourceSink: Double?, falsePositives: Double
@@ -49,17 +49,17 @@ struct SymmetricNullTests {
         let seed: Int, A: [[Double]], B: [[Double]], genotypes: [String], strata: [String]
     }
     struct Strata: Decodable {
-        let Stratum: [String], n: [Int], Hs: [Double], nHs: [Double], nHs_mean: [Double], nHs_min: [Double]
+        let Stratum: [String], n: [Int], Hs: [Double], nHs: [Double], nhsMean: [Double], nhsMin: [Double]
         let polymorphic: [Int], alleles: [Double]
     }
     struct Design: Decodable {
-        let strata: Int, individuals: Int, loci: Int, polymorphic: Int, alleles_median: Double, gst: Double, hs: Double
+        let strata: Int, individuals: Int, loci: Int, polymorphic: Int, allelesMedian: Double, gst: Double, hs: Double
     }
     struct GraphSummary: Decodable {
-        let edges: Int, components: Int, largest: Int, mean_degree: Double, leaves: Int, degree_share: Double
-        let cor_S_S0: Double
+        let edges: Int, components: Int, largest: Int, meanDegree: Double, leaves: Int, degreeShare: Double
+        let corSS0: Double
     }
-    struct Allocation: Decodable { let strata: Int, per_stratum: Int }
+    struct Allocation: Decodable { let strata: Int, perStratum: Int }
     struct Diagnostics: Decodable {
         let strata: Strata, design: Design, graph: GraphSummary, falconer: Allocation, status: [String?]
     }
@@ -107,26 +107,26 @@ struct SymmetricNullTests {
         let run = try #require(analysis.perform(options: .init(iterations: expected.nsim, seed: expected.seed)))
         let result = run.outcome, null = result.replicates.map(\.statistics)
         #expect(isClose(result.observed.deltaR2, expected.observed.dR2))
-        #expect(isClose(result.observed.sourceSinkCorrelation, expected.observed.r_S))
-        #expect(isClose(result.observed.degreeShare, expected.observed.degree_share))
-        #expect(result.observed.components == expected.observed.n_comp)
-        #expect(isClose(result.observed.degreeVariance, expected.observed.var_degree))
-        #expect(isClose(result.observed.maximumOverMeanDegree, expected.observed.max_mean_degree))
+        #expect(isClose(result.observed.sourceSinkCorrelation, expected.observed.rS))
+        #expect(isClose(result.observed.degreeShare, expected.observed.degreeShare))
+        #expect(result.observed.components == expected.observed.nComp)
+        #expect(isClose(result.observed.degreeVariance, expected.observed.varDegree))
+        #expect(isClose(result.observed.maximumOverMeanDegree, expected.observed.maxMeanDegree))
         #expect(areClose(result.replicates.map(\.gst), expected.null.gst))
         #expect(areClose(result.replicates.map(\.hs), expected.null.hs))
         #expect(areClose(null.map { $0?.deltaR2 }, expected.null.dR2, 1e-6))
-        #expect(areClose(null.map { $0?.r2CGD }, expected.null.R2_cGD, 1e-6))
-        #expect(areClose(null.map { $0?.slopeRatio }, expected.null.slope_ratio, 1e-5))
-        #expect(areClose(null.map { $0?.sourceSinkCorrelation }, expected.null.r_S))
-        #expect(areClose(null.map { $0?.degreeShare }, expected.null.degree_share))
-        #expect(areClose(null.map { $0?.degreeScoreCorrelation }, expected.null.cor_S_S0))
-        #expect(null.map { $0?.components } == expected.null.n_comp)
+        #expect(areClose(null.map { $0?.r2CGD }, expected.null.r2Cgd, 1e-6))
+        #expect(areClose(null.map { $0?.slopeRatio }, expected.null.slopeRatio, 1e-5))
+        #expect(areClose(null.map { $0?.sourceSinkCorrelation }, expected.null.rS))
+        #expect(areClose(null.map { $0?.degreeShare }, expected.null.degreeShare))
+        #expect(areClose(null.map { $0?.degreeScoreCorrelation }, expected.null.corSS0))
+        #expect(null.map { $0?.components } == expected.null.nComp)
         #expect(isClose(result.cutoff, expected.cutoff) && isClose(result.connectedCutoff, expected.connected))
         #expect(isClose(result.pValue, expected.pDeltaR2) && isClose(result.sourceSinkPValue, expected.pSourceSink))
         #expect(isClose(result.falsePositiveRate, expected.falsePositives))
-        #expect(isClose(result.percentile(of: \.degreeShare), expected.structure.degree_share))
-        #expect(isClose(result.percentile(of: \.degreeScoreCorrelation), expected.structure.cor_S_S0))
-        #expect(isClose(result.percentile(of: \.degreeVariance), expected.structure.var_degree))
+        #expect(isClose(result.percentile(of: \.degreeShare), expected.structure.degreeShare))
+        #expect(isClose(result.percentile(of: \.degreeScoreCorrelation), expected.structure.corSS0))
+        #expect(isClose(result.percentile(of: \.degreeVariance), expected.structure.varDegree))
         #expect(areClose(result.strata.map(\.observedDiversity), expected.hsObserved))
         #expect(areClose(result.strata.map(\.simulatedDiversity), expected.hsNull))
         #expect(isClose(result.tuning.migrationRate, expected.m) && isClose(result.tuning.kernelScale, expected.scale))
@@ -218,21 +218,21 @@ struct SymmetricNullTests {
         #expect(result.strata.map(\.sampleSize) == expected.strata.n)
         #expect(areClose(result.strata.map(\.diversity), expected.strata.Hs))
         #expect(areClose(result.strata.map(\.medianHeterozygotes), expected.strata.nHs))
-        #expect(areClose(result.strata.map(\.meanHeterozygotes), expected.strata.nHs_mean))
-        #expect(areClose(result.strata.map(\.minimumHeterozygotes), expected.strata.nHs_min))
+        #expect(areClose(result.strata.map(\.meanHeterozygotes), expected.strata.nhsMean))
+        #expect(areClose(result.strata.map(\.minimumHeterozygotes), expected.strata.nhsMin))
         #expect(result.strata.map(\.polymorphicLoci) == expected.strata.polymorphic)
         #expect(areClose(result.strata.map(\.alleles), expected.strata.alleles))
         #expect(result.locusCount == expected.design.loci && result.polymorphicLoci == expected.design.polymorphic)
         #expect(isClose(result.gst, expected.design.gst) && isClose(result.hs, expected.design.hs))
-        #expect(isClose(result.medianAlleles, expected.design.alleles_median))
+        #expect(isClose(result.medianAlleles, expected.design.allelesMedian))
         #expect(result.edgeCount == expected.graph.edges && result.leaves == expected.graph.leaves)
         #expect(result.componentSizes.count == expected.graph.components)
         #expect(result.componentSizes.first == expected.graph.largest)
-        #expect(isClose(result.meanDegree, expected.graph.mean_degree))
-        #expect(isClose(result.degreeShare, expected.graph.degree_share))
-        #expect(isClose(result.degreeScoreCorrelation, expected.graph.cor_S_S0))
+        #expect(isClose(result.meanDegree, expected.graph.meanDegree))
+        #expect(isClose(result.degreeShare, expected.graph.degreeShare))
+        #expect(isClose(result.degreeScoreCorrelation, expected.graph.corSS0))
         #expect(result.optimalAllocation?.strata == expected.falconer.strata)
-        #expect(result.optimalAllocation?.perStratum == expected.falconer.per_stratum)
+        #expect(result.optimalAllocation?.perStratum == expected.falconer.perStratum)
         #expect(result.warnings.count == expected.status.count { $0 == "warn" })
         #expect(result.checks.count { $0.status == .ok } == expected.status.count { $0 == "ok" })
     }

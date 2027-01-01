@@ -16,7 +16,7 @@ Swift version of gstudio's `gravity_field()` and `plot.gravity_field()`.
 
 | Piece | Where |
 |---|---|
-| Scores, edge asymmetries, diagnostics | `SourceSinkScores`, `GravityEdges` (`GeneticGravity.swift`) |
+| Scores, edge asymmetries, diagnostics | `SourceSinkScores`, `GravityEdges` (`Graph/Models/Graph/Gravity/`) |
 | Layout graph (dcGD) | `DirectionalConditionalGeneticDistanceGraph` |
 | Surface: grid, hull/nodes mask, per-component interpolation or Voronoi, clip polygons, component of each cell | `GravitySurface` (one graph, node coordinates only), cell-by-cell R parity |
 | Kamada–Kawai, R's default layout | `Graph.kamadaKawaiLayout(...)` |
@@ -32,7 +32,7 @@ Swift version of gstudio's `gravity_field()` and `plot.gravity_field()`.
 
 ## Step 1: the `GravityField` data model
 
-New files in `Sources/Graph/Extensions/`, one type each, no UI:
+New files in `Sources/Graph/Models/Graph/Gravity/`, one type each, no UI:
 - **`GravityFieldNode`:** stratum, degree, size, S, gravity, component. R uses the degree when a graph has no sizes, but
   reports them as missing when plotting; every Swift `Node` has a size, so decide how to tell the two apart.
 - **`GravityFieldEdge`:** from, to, weight, Δ, source, sink. The source is `from` when Δ ≥ 0.

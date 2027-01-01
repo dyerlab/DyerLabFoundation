@@ -14,7 +14,7 @@
 //  analysis as one figure that keeps its plot, table and spec.
 //
 //  Created by Rodney Dyer on 2026.11.08.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -23,29 +23,29 @@ import PresentationZen
 import Testing
 @testable import PopulationGenetics
 
-private struct IBDCase: Decodable {
-    let method: String
-    let seed: UInt64
-    let permutations: Int
-    let r: Double
-    let p: Double
-    let intercept: Double
-    let slope: Double
-    let r2: Double
-    let pairs: Int
-}
-
-private struct IBDCases: Decodable {
-    let rousset: IBDCase
-    let nei: IBDCase
-    let bray: IBDCase
-}
-
-private struct IBDFixtures: Decodable {
-    let ibd: IBDCases
-}
-
 struct IBDTests {
+
+    private struct IBDCase: Decodable {
+        let method: String
+        let seed: UInt64
+        let permutations: Int
+        let r: Double
+        let p: Double
+        let intercept: Double
+        let slope: Double
+        let r2: Double
+        let pairs: Int
+    }
+
+    private struct IBDCases: Decodable {
+        let rousset: IBDCase
+        let nei: IBDCase
+        let bray: IBDCase
+    }
+
+    private struct IBDFixtures: Decodable {
+        let ibd: IBDCases
+    }
 
     private func cases() throws -> IBDCases {
         try DistanceFixtureData.decoder.decode(IBDFixtures.self, from: Data(contentsOf: DistanceFixtureData.url)).ibd

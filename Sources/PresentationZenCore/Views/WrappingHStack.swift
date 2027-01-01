@@ -13,7 +13,7 @@
 //  Originally created for Reviews, moved to PresentationZen.
 //
 //  Created by Rodney Dyer on 2026.06.22.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -55,6 +55,7 @@ public struct WrappingHStack: Layout {
         self.fitContentWidth = fitContentWidth
     }
 
+    /// Tells SwiftUI that the stack is horizontal, which spacers and dividers in it follow.
     public static var layoutProperties: LayoutProperties {
         var properties = LayoutProperties()
         properties.stackOrientation = .horizontal
@@ -149,13 +150,20 @@ public struct WrappingHStack: Layout {
 }
 
 extension WrappingHStack {
+    /// One row of subviews.
     struct Row {
+        /// The subviews in the row, by index, with the size of each and how far along it is.
         var elements: [(index: Int, size: CGSize, xOffset: CGFloat)] = []
+        /// How far down the row is.
         var yOffset: CGFloat = .zero
+        /// The row's width.
         var width: CGFloat = .zero
+        /// The row's height, that of its tallest subview.
         var height: CGFloat = .zero
     }
 
+    /// Fills rows from the left, starting another when the next subview doesn't fit, or returns the rows from last time
+    /// if no size has changed.
     private func arrangeRows(proposal: ProposedViewSize,
                              subviews: Subviews,
                              cache: inout Cache) -> [Row] {
@@ -232,6 +240,7 @@ extension WrappingHStack {
         return rows
     }
 
+    /// A number that changes when the space offered or a subview's size does.
     private func computeHash(proposal: ProposedViewSize, sizes: [CGSize]) -> Int {
         let proposal = proposal.replacingUnspecifiedDimensions(by: .infinity)
 
@@ -245,18 +254,21 @@ extension WrappingHStack {
         return hasher.finalize()
     }
 
+    /// The smallest size each subview can have, taken together.
     private func minSize(subviews: Subviews) -> CGSize {
         subviews
             .map { $0.sizeThatFits(.zero) }
             .reduce(CGSize.zero) { CGSize(width: max($0.width, $1.width), height: max($0.height, $1.height)) }
     }
 
+    /// The gap between two neighbors in a row: the one asked for, or what they prefer.
     private func horizontalSpacing(_ lhs: LayoutSubview, _ rhs: LayoutSubview) -> CGFloat {
         if let horizontalSpacing { return horizontalSpacing }
 
         return lhs.spacing.distance(to: rhs.spacing, along: .horizontal)
     }
 
+    /// The gap between two rows: the one asked for, or what their tallest subviews prefer.
     private func verticalSpacing(_ lhs: LayoutSubview, _ rhs: LayoutSubview) -> CGFloat {
         if let verticalSpacing { return verticalSpacing }
 
@@ -265,12 +277,16 @@ extension WrappingHStack {
 }
 
 private extension CGSize {
+    /// A size without limits.
     static var infinity: Self {
         .init(width: CGFloat.infinity, height: CGFloat.infinity)
     }
 }
 
 private extension UnitPoint {
+    /// The point of a unit square that an alignment stands for; the center for any other.
+    ///
+    /// - Parameter alignment: The alignment.
     init(_ alignment: Alignment) {
         switch alignment {
         case .leading:

@@ -11,7 +11,7 @@
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2026.06.28.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Matrix
@@ -25,6 +25,7 @@ import Matrix
 /// final, derived, group-level measure.
 public struct GeneticDistanceMatrix: Sendable, Equatable {
 
+    /// The distances above the diagonal.
     private var storage: SymmetricUpperTriangle<Double>
 
     /// Number of individuals.

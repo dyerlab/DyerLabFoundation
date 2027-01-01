@@ -23,7 +23,7 @@
 //  `Fixtures/generate_gravity_fixtures.R`.
 //
 //  Created by Rodney Dyer on 2026.10.07.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Testing
@@ -31,271 +31,197 @@ import Foundation
 import Matrix
 @testable import Graph
 
-// MARK: - Fixture decoding
+struct GeneticGravityInferenceTests {
 
-private struct FEdge: Decodable { let from: String; let to: String; let weight: Double }
-private struct FGraph: Decodable { let nodes: [String]; let edges: [FEdge] }
+    // MARK: - msr_null
 
-private struct FMSR: Decodable {
-    let z: [Double]; let W: [[Double]]; let nrepet: Int; let seed: Int
-    let replicates: [[Double]]
-}
-private struct FSourceSink: Decodable {
-    let graph: String; let x: [String: Double]; let seed: Int; let nperm: Int
-    let null: String; let interior: Bool
-    let statistic: Double; let p_value: Double; let nodes: Int; let degree_share: Double
-    let r_null: [Double]
-    let adjacency: [[Double]]?
-}
-private struct FCGD: Decodable {
-    let statistic: Double
-    let p_value: Double
-    let pairs: Int
-    let R2: Double
-    let slope: Double
-}
-private struct FDCGDFit: Decodable {
-    let delta_R2: Double; let pairs: Int; let R2_cGD: Double; let adj_R2_dcGD: Double
-    let forward_slope: Double; let reverse_slope: Double; let slope_ratio: Double
-}
-private struct FIBGD: Decodable {
-    let graph: String; let x: [String: Double]; let seed: Int; let nperm: Int
-    let distance: [[Double]]; let forward: [[Double]]
-    let cgd: FCGD; let dcgd: FDCGDFit; let dcgd_distance_delta_R2: Double
-}
-private struct FTests: Decodable {
-    let msr: [String: FMSR]
-    let source_sink: [String: FSourceSink]
-    let ibgd: [String: FIBGD]
-}
-
-private func fixtureURL(_ name: String) -> URL {
-    URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/\(name)")
-}
-
-private func loadTests() throws -> FTests {
-    try JSONDecoder().decode(FTests.self, from: Data(contentsOf: fixtureURL("gravity_tests_fixtures.json")))
-}
-
-private func loadGraph(_ name: String) throws -> Graph {
-    let all = try JSONDecoder().decode([String: FGraph].self,
-                                       from: Data(contentsOf: fixtureURL("gravity_fixtures.json")))
-    let fixture = try #require(all[name])
-    let nodes = fixture.nodes.map { Node(name: $0, size: 1.0) }
-    let byName = Dictionary(uniqueKeysWithValues: nodes.map { ($0.name, $0) })
-    let edges = fixture.edges.map { Edge(fromNode: byName[$0.from]!, toNode: byName[$0.to]!, weight: $0.weight) }
-    return Graph(nodes: nodes, edges: edges)
-}
-
-private func matrix(_ rows: [[Double]]) -> Matrix {
-    Matrix(rows.count, rows.first?.count ?? 0, rows.flatMap { $0 })
-}
-
-// MARK: - msr_null
-
-@Test(arguments: ["path", "chain"])
-func moranSpectralRandomizationMatchesR(_ name: String) throws {
-    let fixture = try #require(loadTests().msr[name])
-    let result = try #require(MoranSpectralRandomization(fixture.z, weights: matrix(fixture.W),
-                                                         replicates: fixture.nrepet, seed: fixture.seed))
-    #expect(result.rows == fixture.z.count && result.cols == fixture.nrepet)
-    for i in 0..<result.rows {
-        for k in 0..<result.cols {
-            #expect(abs(result[i, k] - fixture.replicates[i][k]) < 1e-9,
-                    "\(name) [\(i),\(k)]: \(result[i, k]) vs \(fixture.replicates[i][k])")
-        }
-    }
-}
-
-@Test func moranSpectralRandomizationPreservesMeanAndVariance() throws {
-    let fixture = try #require(loadTests().msr["path"])
-    let result = try #require(MoranSpectralRandomization(fixture.z, weights: matrix(fixture.W),
-                                                         replicates: 50, seed: 3))
-    func meanVar(_ v: [Double]) -> (Double, Double) {
-        let m = v.reduce(0, +) / Double(v.count)
-        return (m, v.reduce(0) { $0 + ($1 - m) * ($1 - m) } / Double(v.count - 1))
-    }
-    let (zMean, zVar) = meanVar(fixture.z)
-    for k in 0..<result.cols {
-        let (m, v) = meanVar(result.getCol(c: k))
-        #expect(abs(m - zMean) < 1e-10 && abs(v - zVar) < 1e-10)
-    }
-    // Too few nodes, a non-square W, or a W without a null eigenvalue → nil.
-    #expect(MoranSpectralRandomization([1, 2], weights: Matrix(2, 2, 1.0), replicates: 1, seed: 1) == nil)
-    #expect(MoranSpectralRandomization([1, 2, 3], weights: Matrix(3, 2, 1.0), replicates: 1, seed: 1) == nil)
-}
-
-@Test func symmetricEigendecompositionIsDescendingAndReconstructs() throws {
-    let A = matrix([[4, 1, 0.5], [1, 3, 0.2], [0.5, 0.2, 1]])
-    let eigen = try #require(SymmetricEigendecomposition(A))
-    #expect(eigen.values[0] >= eigen.values[1] && eigen.values[1] >= eigen.values[2])
-    for k in 0..<3 {
-        let v = eigen.vectors.getCol(c: k)
-        for i in 0..<3 {
-            let Av = (0..<3).reduce(0.0) { $0 + A[i, $1] * v[$1] }
-            #expect(abs(Av - eigen.values[k] * v[i]) < 1e-12)
-        }
-    }
-}
-
-@Test func spearmanUsesAverageRanks() {
-    #expect(averageRanks([10, 20, 20, 5]) == [2, 3.5, 3.5, 1])
-    #expect(abs(spearmanCorrelation([1, 2, 3, 4], [10, 9, 8, 7]) + 1) < 1e-15)
-}
-
-// MARK: - source_sink_test
-
-@Test(arguments: ["chain_graph", "chain_permute", "chain_adjacency", "gravity_graph", "gravity_interior"])
-func sourceSinkTestMatchesR(_ name: String) throws {
-    let fixture = try #require(loadTests().source_sink[name])
-    let graph = try loadGraph(fixture.graph)
-    let null: SourceSinkNull
-    switch fixture.null {
-    case "permute": null = .permute
-    case "adjacency": null = .adjacency(matrix(try #require(fixture.adjacency)))
-    default: null = .graph
-    }
-    let result = try #require(SourceSinkTest(graph: graph, x: fixture.x, permutations: fixture.nperm,
-                                             null: null, interior: fixture.interior,
-                                             returnNull: true, seed: fixture.seed))
-    #expect(abs(result.statistic - fixture.statistic) < 1e-12, "\(name) r: \(result.statistic) vs \(fixture.statistic)")
-    #expect(result.nodes == fixture.nodes)
-    #expect(abs(result.degreeShare - fixture.degree_share) < 1e-10)
-    let nullR = try #require(result.nullDistribution)
-    #expect(nullR.count == fixture.r_null.count)
-    let mismatches = zip(nullR, fixture.r_null).filter { abs($0 - $1) > 1e-9 }.count
-    #expect(mismatches == 0, "\(name): \(mismatches) null draws differ from R")
-    #expect(abs(result.pValue - fixture.p_value) < 1e-12, "\(name) p: \(result.pValue) vs \(fixture.p_value)")
-}
-
-@Test func sourceSinkTestRejectsTooFewNodesAndMissingX() throws {
-    let graph = try loadGraph("chain")
-    let x = Dictionary(uniqueKeysWithValues: graph.nodes.enumerated().map { ($1.name, Double($0 + 1)) })
-    #expect(SourceSinkTest(graph: graph, x: ["P1": 1], permutations: 9, seed: 1) == nil)
-    // Interior trimming with a huge margin leaves < 4 nodes.
-    #expect(SourceSinkTest(graph: graph, x: x, permutations: 9, interior: true, edgeMargin: 4, seed: 1) == nil)
-}
-
-@Test func mergeNearTiesCollapsesRunsOnly() {
-    let merged = mergeNearTies([1.0, 2.0, 1.0 + 1e-14, 3.0])
-    #expect(merged == [1.0, 2.0, 1.0, 3.0])
-}
-
-// MARK: - ibgd
-
-@Test(arguments: ["chain", "gravity"])
-func isolationByGraphDistanceMatchesR(_ name: String) throws {
-    let fixture = try #require(loadTests().ibgd[name])
-    let graph = try loadGraph(fixture.graph)
-    let result = try #require(IsolationByGraphDistance(graph: graph, separation: .positions(fixture.x),
-                                                       permutations: fixture.nperm, seed: fixture.seed))
-    #expect(abs(result.statistic - fixture.cgd.statistic) < 1e-12)
-    #expect(abs(result.pValue - fixture.cgd.p_value) < 1e-12, "\(name) p: \(result.pValue) vs \(fixture.cgd.p_value)")
-    #expect(result.pairs == fixture.cgd.pairs)
-    #expect(abs(result.r2 - fixture.cgd.R2) < 1e-12)
-    #expect(abs(result.slope - fixture.cgd.slope) < 1e-10)
-}
-
-@Test(arguments: ["chain", "gravity"])
-func directionalIsolationByGraphDistanceMatchesR(_ name: String) throws {
-    let fixture = try #require(loadTests().ibgd[name])
-    let graph = try loadGraph(fixture.graph)
-    let expected = fixture.dcgd
-    let result = try #require(DirectionalIsolationByGraphDistance(graph: graph, separation: .positions(fixture.x)))
-    #expect(abs(result.deltaR2 - expected.delta_R2) < 1e-9, "\(name) ΔR²: \(result.deltaR2) vs \(expected.delta_R2)")
-    #expect(result.pairs == expected.pairs)
-    #expect(abs(result.r2CGD - expected.R2_cGD) < 1e-12)
-    #expect(abs(result.adjustedR2DCGD - expected.adj_R2_dcGD) < 1e-9)
-    #expect(abs(result.forwardSlope - expected.forward_slope) < 1e-9)
-    #expect(abs(result.reverseSlope - expected.reverse_slope) < 1e-9)
-    #expect(abs(result.slopeRatio - expected.slope_ratio) < 1e-9)
-
-    // A distance matrix + forward matrix gives the same answer as positions.
-    let viaDistance = try #require(DirectionalIsolationByGraphDistance(
-        graph: graph, separation: .distances(matrix(fixture.distance), forward: matrix(fixture.forward))))
-    #expect(abs(viaDistance.deltaR2 - fixture.dcgd_distance_delta_R2) < 1e-9)
-    // ...and the directional test needs `forward` with a distance matrix.
-    #expect(DirectionalIsolationByGraphDistance(graph: graph,
-                                                separation: .distances(matrix(fixture.distance), forward: nil)) == nil)
-}
-
-// MARK: - Supplied weights
-
-private struct FWeights: Decodable {
-    struct FWEdge: Decodable { let from: String; let to: String; let w_from: Double; let w_to: Double; let Delta: Double }
-    enum Value: Decodable {
-        case one(Double)
-        case perNode([String: Double])
-        init(from decoder: Decoder) throws {
-            let container = try decoder.singleValueContainer()
-            if let one = try? container.decode(Double.self) { self = .one(one) } else {
-                self = .perNode(try container.decode([String: Double].self))
+    @Test(arguments: ["path", "chain"])
+    func moranSpectralRandomizationMatchesR(_ name: String) throws {
+        let fixture = try #require(loadTests().msr[name])
+        let result = try #require(MoranSpectralRandomization(fixture.z, weights: matrix(fixture.W),
+                                                             replicates: fixture.nrepet, seed: fixture.seed))
+        #expect(result.rows == fixture.z.count && result.cols == fixture.nrepet)
+        for i in 0..<result.rows {
+            for k in 0..<result.cols {
+                #expect(abs(result[i, k] - fixture.replicates[i][k]) < 1e-9,
+                        "\(name) [\(i),\(k)]: \(result[i, k]) vs \(fixture.replicates[i][k])")
             }
         }
     }
-    let kind: String; let value: Value; let W: [[Double?]]; let edges: [FWEdge]; let S: [Double]
-    let seed: Int; let nperm: Int; let statistic: Double; let p_value: Double; let r_null: [Double]
-}
-private struct FWeightCases: Decodable { let weights: [FWeights] }
 
-/// `neighbourhood_weights(bandwidth =)` and `(perplexity =)`, and everything computed from a supplied matrix.
-@Test func suppliedWeightsMatchR() throws {
-    let cases = try JSONDecoder().decode(FWeightCases.self,
-                                         from: Data(contentsOf: fixtureURL("gravity_tests_fixtures.json"))).weights
-    #expect(cases.count == 3)
-    let graph = try loadGraph("chain")
-    let x = Dictionary(uniqueKeysWithValues: graph.nodes.enumerated().map { ($1.name, Double($0 + 1)) })
-    for f in cases {
-        let kernel = switch f.value {
-        case .one(let value): f.kind == "perplexity" ? NeighbourhoodWeights(graph: graph, perplexity: value)
-            : NeighbourhoodWeights(graph: graph, bandwidth: value)
-        case .perNode(let values): NeighbourhoodWeights(graph: graph, bandwidths: values)
+    @Test func moranSpectralRandomizationPreservesMeanAndVariance() throws {
+        let fixture = try #require(loadTests().msr["path"])
+        let result = try #require(MoranSpectralRandomization(fixture.z, weights: matrix(fixture.W),
+                                                             replicates: 50, seed: 3))
+        func meanVar(_ v: [Double]) -> (Double, Double) {
+            let m = v.reduce(0, +) / Double(v.count)
+            return (m, v.reduce(0) { $0 + ($1 - m) * ($1 - m) } / Double(v.count - 1))
         }
-        let W = try #require(kernel)
-        for (i, row) in f.W.enumerated() {
-            for (j, value) in row.enumerated() {
-                if let value { #expect(abs(W[i, j] - value) < 1e-9, "\(f.kind) W[\(i),\(j)]") } else {
-                    #expect(W[i, j].isNaN)
+        let (zMean, zVar) = meanVar(fixture.z)
+        for k in 0..<result.cols {
+            let (m, v) = meanVar(result.getCol(c: k))
+            #expect(abs(m - zMean) < 1e-10 && abs(v - zVar) < 1e-10)
+        }
+        // Too few nodes, a non-square W, or a W without a null eigenvalue → nil.
+        #expect(MoranSpectralRandomization([1, 2], weights: Matrix(2, 2, 1.0), replicates: 1, seed: 1) == nil)
+        #expect(MoranSpectralRandomization([1, 2, 3], weights: Matrix(3, 2, 1.0), replicates: 1, seed: 1) == nil)
+    }
+
+    @Test func symmetricEigendecompositionIsDescendingAndReconstructs() throws {
+        let A = matrix([[4, 1, 0.5], [1, 3, 0.2], [0.5, 0.2, 1]])
+        let eigen = try #require(SymmetricEigendecomposition(A))
+        #expect(eigen.values[0] >= eigen.values[1] && eigen.values[1] >= eigen.values[2])
+        for k in 0..<3 {
+            let v = eigen.vectors.getCol(c: k)
+            for i in 0..<3 {
+                let Av = (0..<3).reduce(0.0) { $0 + A[i, $1] * v[$1] }
+                #expect(abs(Av - eigen.values[k] * v[i]) < 1e-12)
+            }
+        }
+    }
+
+    @Test func spearmanUsesAverageRanks() {
+        #expect(averageRanks([10, 20, 20, 5]) == [2, 3.5, 3.5, 1])
+        #expect(abs(spearmanCorrelation([1, 2, 3, 4], [10, 9, 8, 7]) + 1) < 1e-15)
+    }
+
+    // MARK: - source_sink_test
+
+    @Test(arguments: ["chain_graph", "chain_permute", "chain_adjacency", "gravity_graph", "gravity_interior"])
+    func sourceSinkTestMatchesR(_ name: String) throws {
+        let fixture = try #require(loadTests().sourceSink[name])
+        let graph = try loadGraph(fixture.graph)
+        let null: SourceSinkNull
+        switch fixture.null {
+        case "permute": null = .permute
+        case "adjacency": null = .adjacency(matrix(try #require(fixture.adjacency)))
+        default: null = .graph
+        }
+        let result = try #require(SourceSinkTest(graph: graph, x: fixture.x, permutations: fixture.nperm,
+                                                 null: null, interior: fixture.interior,
+                                                 returnNull: true, seed: fixture.seed))
+        #expect(abs(result.statistic - fixture.statistic) < 1e-12,
+                "\(name) r: \(result.statistic) vs \(fixture.statistic)")
+        #expect(result.nodes == fixture.nodes)
+        #expect(abs(result.degreeShare - fixture.degreeShare) < 1e-10)
+        let nullR = try #require(result.nullDistribution)
+        #expect(nullR.count == fixture.rNull.count)
+        let mismatches = zip(nullR, fixture.rNull).filter { abs($0 - $1) > 1e-9 }.count
+        #expect(mismatches == 0, "\(name): \(mismatches) null draws differ from R")
+        #expect(abs(result.pValue - fixture.pValue) < 1e-12, "\(name) p: \(result.pValue) vs \(fixture.pValue)")
+    }
+
+    @Test func sourceSinkTestRejectsTooFewNodesAndMissingX() throws {
+        let graph = try loadGraph("chain")
+        let x = Dictionary(uniqueKeysWithValues: graph.nodes.enumerated().map { ($1.name, Double($0 + 1)) })
+        #expect(SourceSinkTest(graph: graph, x: ["P1": 1], permutations: 9, seed: 1) == nil)
+        // Interior trimming with a huge margin leaves < 4 nodes.
+        #expect(SourceSinkTest(graph: graph, x: x, permutations: 9, interior: true, edgeMargin: 4, seed: 1) == nil)
+    }
+
+    @Test func mergeNearTiesCollapsesRunsOnly() {
+        let merged = mergeNearTies([1.0, 2.0, 1.0 + 1e-14, 3.0])
+        #expect(merged == [1.0, 2.0, 1.0, 3.0])
+    }
+
+    // MARK: - ibgd
+
+    @Test(arguments: ["chain", "gravity"])
+    func isolationByGraphDistanceMatchesR(_ name: String) throws {
+        let fixture = try #require(loadTests().ibgd[name])
+        let graph = try loadGraph(fixture.graph)
+        let result = try #require(IsolationByGraphDistance(graph: graph, separation: .positions(fixture.x),
+                                                           permutations: fixture.nperm, seed: fixture.seed))
+        #expect(abs(result.statistic - fixture.cgd.statistic) < 1e-12)
+        #expect(abs(result.pValue - fixture.cgd.pValue) < 1e-12, "\(name) p: \(result.pValue) vs \(fixture.cgd.pValue)")
+        #expect(result.pairs == fixture.cgd.pairs)
+        #expect(abs(result.r2 - fixture.cgd.R2) < 1e-12)
+        #expect(abs(result.slope - fixture.cgd.slope) < 1e-10)
+    }
+
+    @Test(arguments: ["chain", "gravity"])
+    func directionalIsolationByGraphDistanceMatchesR(_ name: String) throws {
+        let fixture = try #require(loadTests().ibgd[name])
+        let graph = try loadGraph(fixture.graph)
+        let expected = fixture.dcgd
+        let result = try #require(DirectionalIsolationByGraphDistance(graph: graph, separation: .positions(fixture.x)))
+        #expect(abs(result.deltaR2 - expected.deltaR2) < 1e-9, "\(name) ΔR²: \(result.deltaR2) vs \(expected.deltaR2)")
+        #expect(result.pairs == expected.pairs)
+        #expect(abs(result.r2CGD - expected.r2Cgd) < 1e-12)
+        #expect(abs(result.adjustedR2DCGD - expected.adjR2Dcgd) < 1e-9)
+        #expect(abs(result.forwardSlope - expected.forwardSlope) < 1e-9)
+        #expect(abs(result.reverseSlope - expected.reverseSlope) < 1e-9)
+        #expect(abs(result.slopeRatio - expected.slopeRatio) < 1e-9)
+
+        // A distance matrix + forward matrix gives the same answer as positions.
+        let viaDistance = try #require(DirectionalIsolationByGraphDistance(
+            graph: graph, separation: .distances(matrix(fixture.distance), forward: matrix(fixture.forward))))
+        #expect(abs(viaDistance.deltaR2 - fixture.dcgdDistanceDeltaR2) < 1e-9)
+        // ...and the directional test needs `forward` with a distance matrix.
+        #expect(DirectionalIsolationByGraphDistance(graph: graph,
+                                                    separation: .distances(matrix(fixture.distance), forward: nil)) == nil)
+    }
+
+    /// `neighbourhood_weights(bandwidth =)` and `(perplexity =)`, and everything computed from a supplied matrix.
+    @Test func suppliedWeightsMatchR() throws {
+        let cases = try JSONDecoder.fixtures.decode(FWeightCases.self,
+                                             from: Data(contentsOf: fixtureURL("gravity_tests_fixtures.json"))).weights
+        #expect(cases.count == 3)
+        let graph = try loadGraph("chain")
+        let x = Dictionary(uniqueKeysWithValues: graph.nodes.enumerated().map { ($1.name, Double($0 + 1)) })
+        for f in cases {
+            let kernel = switch f.value {
+            case .one(let value): f.kind == "perplexity" ? NeighbourhoodWeights(graph: graph, perplexity: value)
+                : NeighbourhoodWeights(graph: graph, bandwidth: value)
+            case .perNode(let values): NeighbourhoodWeights(graph: graph, bandwidths: values)
+            }
+            let W = try #require(kernel)
+            for (i, row) in f.W.enumerated() {
+                for (j, value) in row.enumerated() {
+                    if let value { #expect(abs(W[i, j] - value) < 1e-9, "\(f.kind) W[\(i),\(j)]") } else {
+                        #expect(W[i, j].isNaN)
+                    }
                 }
             }
-        }
-        let edges = try #require(GravityEdges(graph: graph, x: x, weights: W))
-        for (edge, r) in zip(edges, f.edges) {
-            #expect(edge.from == r.from && edge.to == r.to)
-            #expect(abs(edge.delta - r.Delta) < 1e-9, "\(f.kind) \(r.from)-\(r.to)")
-        }
-        let scores = try #require(SourceSinkScores(graph: graph, weights: W))
-        #expect(scores.gamma.isNaN)
-        for (score, s) in zip(scores.scores, f.S) { #expect(abs(score.s - s) < 1e-9, "\(f.kind) \(score.stratum)") }
+            let edges = try #require(GravityEdges(graph: graph, x: x, weights: W))
+            for (edge, r) in zip(edges, f.edges) {
+                #expect(edge.from == r.from && edge.to == r.to)
+                #expect(abs(edge.delta - r.Delta) < 1e-9, "\(f.kind) \(r.from)-\(r.to)")
+            }
+            let scores = try #require(SourceSinkScores(graph: graph, weights: W))
+            #expect(scores.gamma.isNaN)
+            for (score, s) in zip(scores.scores, f.S) { #expect(abs(score.s - s) < 1e-9, "\(f.kind) \(score.stratum)") }
 
-        let test = try #require(SourceSinkTest(graph: graph, x: x, permutations: f.nperm, returnNull: true, weights: W,
-                                               seed: f.seed))
-        #expect(abs(test.statistic - f.statistic) < 1e-12)
-        #expect(abs(test.pValue - f.p_value) < 1e-12)
-        for (a, b) in zip(test.nullDistribution ?? [], f.r_null) { #expect(abs(a - b) < 1e-9) }
+            let test = try #require(SourceSinkTest(graph: graph, x: x, permutations: f.nperm, returnNull: true,
+                                                   weights: W,
+                                                   seed: f.seed))
+            #expect(abs(test.statistic - f.statistic) < 1e-12)
+            #expect(abs(test.pValue - f.pValue) < 1e-12)
+            for (a, b) in zip(test.nullDistribution ?? [], f.rNull) { #expect(abs(a - b) < 1e-9) }
+        }
     }
-}
 
-@Test func suppliedWeightsMustCoverTheNodes() throws {
-    let graph = try loadGraph("chain")
-    #expect(GravityEdges(graph: graph, weights: Matrix(3, 3, 0.1)) == nil)
-    let W = try #require(NeighbourhoodWeights(graph: graph))
-    // Names, when given, decide the order.
-    let reversed = Array((0..<W.rows).reversed())
-    let shuffled = W.submatrix(reversed, reversed)
-    shuffled.rowNames = reversed.map { W.rowNames[$0] }
-    shuffled.colNames = shuffled.rowNames
-    let a = try #require(SourceSinkScores(graph: graph)).scores.map(\.s)
-    let b = try #require(SourceSinkScores(graph: graph, weights: shuffled)).scores.map(\.s)
-    #expect(zip(a, b).allSatisfy { abs($0 - $1) < 1e-12 })
-    #expect(NeighbourhoodWeights(graph: graph, bandwidth: 0) == nil)
-    #expect(NeighbourhoodWeights(graph: graph, perplexity: 0) == nil)
-}
+    @Test func suppliedWeightsMustCoverTheNodes() throws {
+        let graph = try loadGraph("chain")
+        #expect(GravityEdges(graph: graph, weights: Matrix(3, 3, 0.1)) == nil)
+        let W = try #require(NeighbourhoodWeights(graph: graph))
+        // Names, when given, decide the order.
+        let reversed = Array((0..<W.rows).reversed())
+        let shuffled = W.submatrix(reversed, reversed)
+        shuffled.rowNames = reversed.map { W.rowNames[$0] }
+        shuffled.colNames = shuffled.rowNames
+        let a = try #require(SourceSinkScores(graph: graph)).scores.map(\.s)
+        let b = try #require(SourceSinkScores(graph: graph, weights: shuffled)).scores.map(\.s)
+        #expect(zip(a, b).allSatisfy { abs($0 - $1) < 1e-12 })
+        #expect(NeighbourhoodWeights(graph: graph, bandwidth: 0) == nil)
+        #expect(NeighbourhoodWeights(graph: graph, perplexity: 0) == nil)
+    }
 
-@Test func noPermutationsGiveTheStatisticAlone() throws {
-    let graph = try loadGraph("chain")
-    let x = Dictionary(uniqueKeysWithValues: graph.nodes.enumerated().map { ($1.name, Double($0)) })
-    let test = try #require(SourceSinkTest(graph: graph, x: x, permutations: 0, seed: 1))
-    let full = try #require(SourceSinkTest(graph: graph, x: x, permutations: 9, seed: 1))
-    #expect(test.statistic == full.statistic && test.pValue.isNaN)
+    @Test func noPermutationsGiveTheStatisticAlone() throws {
+        let graph = try loadGraph("chain")
+        let x = Dictionary(uniqueKeysWithValues: graph.nodes.enumerated().map { ($1.name, Double($0)) })
+        let test = try #require(SourceSinkTest(graph: graph, x: x, permutations: 0, seed: 1))
+        let full = try #require(SourceSinkTest(graph: graph, x: x, permutations: 9, seed: 1))
+        #expect(test.statistic == full.statistic && test.pValue.isNaN)
+    }
 }

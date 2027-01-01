@@ -11,7 +11,7 @@
 //  PresentationZenTests
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -61,7 +61,8 @@ struct ViolinPlotTests {
     @Test func rCodeMatches() throws {
         func code(_ counts: [Int]) throws -> String {
             let table = try #require(DataTable(figureColumns: plot(counts).table.columns))
-            return try #require(RFigureChunk(title: "t", legend: "", table: table, form: .violins, xLabel: "", yLabel: "")).code
+            return try #require(RFigureChunk(title: "t", legend: "", table: table, form: .violins, xLabel: "",
+                                             yLabel: "")).code
         }
         #expect(try code([30, 30]).contains("geom_violin( scale = \"width\" )"))
         #expect(try code([10, 3]).contains("filter( d, n() >= 5, .by = group )"))

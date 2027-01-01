@@ -14,7 +14,7 @@
 //  count and its count expected under Hardy–Weinberg proportions.
 //
 //  Created by Rodney Dyer on 2026.11.16.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 /// A genotype's observed and Hardy–Weinberg expected counts.

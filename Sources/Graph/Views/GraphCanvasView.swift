@@ -15,7 +15,7 @@
 //  surrounding control/inspector chrome.
 //
 //  Created by Rodney Dyer on 2026.08.08.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -28,7 +28,10 @@ import SwiftUI
 /// views (e.g. an inspector's zoom controls) can read and drive it too.
 public struct GraphCanvasView: View {
 
+    /// The simulation that places the nodes.
     let orchestrator: LayoutOrchestrator
+    /// The part of the layout in view.
+    /// What is drawn, and how.
     @Binding var camera: Camera2D
     var options: GraphLayoutOptions
 
@@ -52,6 +55,7 @@ public struct GraphCanvasView: View {
         self.options = options
     }
 
+    /// The graph, which answers to dragging and zooming.
     public var body: some View {
         GeometryReader { geometry in
             Canvas { context, size in
@@ -91,6 +95,7 @@ public struct GraphCanvasView: View {
 
     // MARK: - Drag Handling
 
+    /// Moves the node the drag began on, or the view if it began on none.
     private func handleDrag(value: DragGesture.Value, in size: CGSize) {
         let viewPoint = value.location
 

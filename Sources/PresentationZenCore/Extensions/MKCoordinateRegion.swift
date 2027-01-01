@@ -11,7 +11,7 @@
 //  PresentationZenCore
 //
 //  Created by Rodney Dyer on 2018.02.10.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import CoreLocation
@@ -57,19 +57,23 @@ public extension MKCoordinateRegion {
     }
 
     // Latitude -180...180 -> 0...360
+    /// Moves a place's longitude from −180…180 to 0…360, which has no break at the 180th meridian.
     private static func transform(c: CLLocationCoordinate2D) -> CLLocationCoordinate2D {
         if c.longitude < 0 { return CLLocationCoordinate2DMake(c.latitude, 360 + c.longitude) }
         return c
     }
 
     // Latitude 0...360 -> -180...180
+    /// Moves a place's longitude from 0…360 back to −180…180.
     private static func inverseTransform(c: CLLocationCoordinate2D) -> CLLocationCoordinate2D {
         if c.longitude > 180 { return CLLocationCoordinate2DMake(c.latitude, -360 + c.longitude) }
         return c
     }
 
+    /// A change to a place.
     private typealias Transform = (CLLocationCoordinate2D) -> (CLLocationCoordinate2D)
 
+    /// The region around some places, found after a change to them that is undone for its center. `nil` without places.
     private static func region(for coordinates: [CLLocationCoordinate2D],
                                transform: Transform,
                                inverseTransform: Transform) -> MKCoordinateRegion? {

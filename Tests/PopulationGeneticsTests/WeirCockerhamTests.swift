@@ -16,7 +16,7 @@
 //  hierfstat::wc() and gstudio's AMOVA distances.
 //
 //  Created by Rodney Dyer on 2026.11.07.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -24,43 +24,43 @@ import Testing
 import Matrix
 @testable import PopulationGenetics
 
-/// One locus of `structure_fixtures.json`.
-private struct WCFixture: Decodable {
-    let locus: String
-    let individuals: Int
-    let strata: Int
-    let nc: Double
-    let sigmaAmong: Double
-    let sigmaIndividuals: Double
-    let sigmaWithin: Double
-    let theta: Double
-    let fIS: Double
-    let fIT: Double
-    let df: [Int]
-    let ss: [Double]
-    let ms: [Double]
-}
-
-/// The multilocus AMOVA of `structure_fixtures.json`.
-private struct AMOVAFixture: Decodable {
-    let individuals: [String]
-    let dfAmong: Int
-    let dfWithin: Int
-    let ssAmong: Double
-    let ssWithin: Double
-    let ssTotal: Double
-    let sigmaAmong: Double
-    let sigmaWithin: Double
-    let phiST: Double
-}
-
-/// The whole fixture file.
-private struct StructureFixtures: Decodable {
-    let weirCockerham: [WCFixture]
-    let amova: AMOVAFixture
-}
-
 struct WeirCockerhamTests {
+
+    /// One locus of `structure_fixtures.json`.
+    private struct WCFixture: Decodable {
+        let locus: String
+        let individuals: Int
+        let strata: Int
+        let nc: Double
+        let sigmaAmong: Double
+        let sigmaIndividuals: Double
+        let sigmaWithin: Double
+        let theta: Double
+        let fIS: Double
+        let fIT: Double
+        let df: [Int]
+        let ss: [Double]
+        let ms: [Double]
+    }
+
+    /// The multilocus AMOVA of `structure_fixtures.json`.
+    private struct AMOVAFixture: Decodable {
+        let individuals: [String]
+        let dfAmong: Int
+        let dfWithin: Int
+        let ssAmong: Double
+        let ssWithin: Double
+        let ssTotal: Double
+        let sigmaAmong: Double
+        let sigmaWithin: Double
+        let phiST: Double
+    }
+
+    /// The whole fixture file.
+    private struct StructureFixtures: Decodable {
+        let weirCockerham: [WCFixture]
+        let amova: AMOVAFixture
+    }
 
     // MARK: - Fixtures
 

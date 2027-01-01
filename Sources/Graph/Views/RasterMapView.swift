@@ -11,7 +11,7 @@
 //  Graph
 //
 //  Created by Rodney Dyer on 2026.11.03.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 #if !os(watchOS)
@@ -62,6 +62,7 @@ public struct RasterMapView: View {
 
     // MARK: - Body
 
+    /// The map, with the raster's legend.
     public var body: some View {
         RasterMapRepresentable(raster: raster, graph: graph, colorRamp: colorRamp, valueRange: valueRange,
                                opacity: opacity)
@@ -71,36 +72,6 @@ public struct RasterMapView: View {
                         .padding()
                 }
             }
-    }
-}
-
-// MARK: - RasterLegend
-
-/// The layer name over a colour bar labelled with its lowest and highest values.
-private struct RasterLegend: View {
-    let name: String
-    let colorRamp: RasterColorRamp
-    let range: ClosedRange<Float>
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(name)
-                .font(.caption.bold())
-            LinearGradient(stops: colorRamp.stops.map {
-                Gradient.Stop(color: Color(red: $0.red, green: $0.green, blue: $0.blue), location: $0.position)
-            }, startPoint: .leading, endPoint: .trailing)
-            .frame(width: 160, height: 10)
-            .clipShape(.rect(cornerRadius: 2))
-            HStack {
-                Text(range.lowerBound, format: .number.precision(.significantDigits(4)))
-                Spacer()
-                Text(range.upperBound, format: .number.precision(.significantDigits(4)))
-            }
-            .font(.caption2.monospacedDigit())
-        }
-        .frame(width: 160)
-        .padding(8)
-        .background(.regularMaterial, in: .rect(cornerRadius: 8))
     }
 }
 

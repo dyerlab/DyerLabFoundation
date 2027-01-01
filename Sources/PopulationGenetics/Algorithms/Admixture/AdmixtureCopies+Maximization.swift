@@ -13,7 +13,7 @@
 //  Expectation-maximization for the admixture model, from one starting point (Tang et al. 2005).
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -22,9 +22,13 @@ extension AdmixtureCopies {
 
     /// Where one run of the algorithm stopped.
     struct Maximum: Sendable {
+        /// The estimates there.
         let parameters: Parameters
+        /// The log likelihood there.
         let logLikelihood: Double
+        /// The iterations it took.
         let iterations: Int
+        /// Whether it stopped because the likelihood had stopped rising, and not for lack of iterations.
         let converged: Bool
     }
 

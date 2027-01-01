@@ -11,7 +11,7 @@
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2026.12.31.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -56,7 +56,8 @@ struct IslandModelNull: Sendable {
         let simulated = concurrentMap(count: batches) { batch -> [(h: Double, f: Double)] in
             var rng = RMersenneTwister(seed: starts[batch])
             return (0..<Self.batch).compactMap { _ in
-                let p = rng.unifRand(), sizes = designs[min(designs.count - 1, Int(rng.unifRand() * Double(designs.count)))]
+                let p = rng.unifRand(),
+                    sizes = designs[min(designs.count - 1, Int(rng.unifRand() * Double(designs.count)))]
                 let copies = sizes.map { size -> Int in
                     let a = rng.gamma(shape: p * concentration), b = rng.gamma(shape: (1 - p) * concentration)
                     // With very small shapes both round to 0, and the island is fixed for one allele.
@@ -103,9 +104,11 @@ struct IslandModelNull: Sendable {
     func range(at heterozygosity: Double, holding share: Double) -> ClosedRange<Double> {
         let near = Array(window(at: heterozygosity))
         guard !near.isEmpty else { return 0...0 }
-        return empiricalQuantile(near, probability: (1 - share) / 2)...empiricalQuantile(near, probability: (1 + share) / 2)
+        let lower = empiricalQuantile(near, probability: (1 - share) / 2)
+        return lower...empiricalQuantile(near, probability: (1 + share) / 2)
     }
 
+    /// The simulated Fst of the loci whose heterozygosity is nearest a value.
     private func window(at value: Double) -> ArraySlice<Double> {
         let size = min(fst.count, max(Int(Self.share * Double(fst.count)), Self.smallestWindow))
         var low = 0, high = heterozygosity.count

@@ -11,7 +11,7 @@
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2025.05.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -24,20 +24,22 @@ struct StrataList: View {
     /// The data store providing stratum data.
     @EnvironmentObject var dataStore: PopGenStore
 
+    /// The strata listed.
     private var strata: [StratumReference] {
         dataStore.getAllStrata()
     }
 
+    /// The levels the strata are at, in natural order.
     private var levels: [String] {
         Array(Set(self.strata.map { $0.level })).naturalSorted()
     }
 
+    /// The strata at one level.
     private func strataForLevel(_ level: String) -> [StratumReference] {
         self.strata.filter { $0.level == level }
     }
 
-    @State var selectedLevel: String? = nil
-
+    /// The strata, under a heading for each level.
     var body: some View {
         ScrollView {
             VStack(alignment: .leading) {

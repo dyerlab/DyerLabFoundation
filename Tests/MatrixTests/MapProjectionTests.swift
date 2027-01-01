@@ -13,38 +13,38 @@
 //  PROJ parity cases come from Fixtures/generate_projection_fixtures.R.
 //
 //  Created by Rodney Dyer on 2026.11.04.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
 import Testing
 @testable import Matrix
 
-private struct ProjectionFixtureFile: Decodable {
-    let cases: [ProjectionFixture]
-}
-
-private struct ProjectionFixture: Decodable {
-    let id: String
-    let crs: String
-    let points: [ProjectedPoint]
-}
-
-private struct ProjectedPoint: Decodable {
-    let longitude: Double
-    let latitude: Double
-    let x: Double
-    let y: Double
-}
-
-private func loadProjectionFixtures() throws -> [String: ProjectionFixture] {
-    let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-        .appendingPathComponent("Fixtures/projection_fixtures.json")
-    let file = try JSONDecoder().decode(ProjectionFixtureFile.self, from: Data(contentsOf: url))
-    return Dictionary(uniqueKeysWithValues: file.cases.map { ($0.id, $0) })
-}
-
 struct MapProjectionTests {
+
+    private struct ProjectionFixtureFile: Decodable {
+        let cases: [ProjectionFixture]
+    }
+
+    private struct ProjectionFixture: Decodable {
+        let id: String
+        let crs: String
+        let points: [ProjectedPoint]
+    }
+
+    private struct ProjectedPoint: Decodable {
+        let longitude: Double
+        let latitude: Double
+        let x: Double
+        let y: Double
+    }
+
+    private func loadProjectionFixtures() throws -> [String: ProjectionFixture] {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("Fixtures/projection_fixtures.json")
+        let file = try JSONDecoder().decode(ProjectionFixtureFile.self, from: Data(contentsOf: url))
+        return Dictionary(uniqueKeysWithValues: file.cases.map { ($0.id, $0) })
+    }
 
     // MARK: - PROJ parity
 
@@ -142,6 +142,7 @@ struct MapProjectionTests {
         #expect(abs(extent.north - northEast.y) < 1e-6)
         #expect(extent.south < southWest.y)
         let back = try #require(crs.geographicBounds(enclosing: extent))
-        #expect(back.west <= area.west && back.east >= area.east && back.south <= area.south && back.north >= area.north)
+        #expect(back.west <= area.west && back.east >= area.east && back.south <= area.south
+                && back.north >= area.north)
     }
 }

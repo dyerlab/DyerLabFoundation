@@ -11,7 +11,7 @@
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2025.06.25.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -24,6 +24,7 @@ struct ContigMap: View {
     /// The loci to display on the contig map.
     var loci: [Locus]
 
+    /// Where the first locus is.
     private var scaleMin: Double {
         if let locus = loci.first {
             return Double(locus.location)
@@ -32,6 +33,7 @@ struct ContigMap: View {
         }
     }
 
+    /// Where the last locus is.
     private var scaleMax: Double {
         if let locus = loci.last {
             return Double(locus.location)
@@ -40,6 +42,7 @@ struct ContigMap: View {
         }
     }
 
+    /// An empty space: the map isn't drawn yet.
     var body: some View {
         VStack {
             Spacer()

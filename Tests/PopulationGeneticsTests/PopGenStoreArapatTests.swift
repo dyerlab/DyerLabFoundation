@@ -16,7 +16,7 @@
 //  not carried over from the old hardcoded-array preview dataset.
 //
 //  Created by Rodney Dyer on 2025.06.02.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation

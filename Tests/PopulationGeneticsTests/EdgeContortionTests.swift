@@ -14,7 +14,7 @@
 //  "paths") (Fixtures/generate_contortion_fixtures.R).
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import CoreLocation
@@ -35,7 +35,7 @@ struct EdgeContortionTests {
         let from: [String], to: [String], steps: [Int], cGD: [Double], distance: [Double], contortion: [Double?]
         let line: [Double]
     }
-    struct Design: Decodable { let dims: Int, constant_within: Int, rank_within: Int, rank_between: Int }
+    struct Design: Decodable { let dims: Int, constantWithin: Int, rankWithin: Int, rankBetween: Int }
     struct Fixtures: Decodable {
         let cases: [Case], nodes: [String], longitude: [Double], latitude: [Double], paths: Paths, design: Design
     }
@@ -103,8 +103,8 @@ struct EdgeContortionTests {
 
     @Test func theDesignIsRecorded() throws {
         let (fixtures, _, design, _, groups) = try load()
-        #expect(design.variables == fixtures.design.dims && design.constantWithin == fixtures.design.constant_within)
-        #expect(design.rankWithin == fixtures.design.rank_within && design.rankBetween == fixtures.design.rank_between)
+        #expect(design.variables == fixtures.design.dims && design.constantWithin == fixtures.design.constantWithin)
+        #expect(design.rankWithin == fixtures.design.rankWithin && design.rankBetween == fixtures.design.rankBetween)
         #expect(design.individualCount == groups.count)
         #expect(design.degreesOfFreedomWithin == groups.count - fixtures.nodes.count)
     }

@@ -11,7 +11,7 @@
 //  Graph
 //
 //  Created by Rodney Dyer on 2026.08.08.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -20,7 +20,10 @@ import SwiftUI
 /// reset/reheat/fit, and the node-label toggle.
 public struct GraphControlPanel: View {
 
+    /// The simulation the buttons control.
     let orchestrator: LayoutOrchestrator
+    /// The part of the layout in view.
+    /// What is drawn, and how.
     @Binding var camera: Camera2D
     @Binding var options: GraphLayoutOptions
 
@@ -36,6 +39,7 @@ public struct GraphControlPanel: View {
         self._options = options
     }
 
+    /// The state of the layout, above its buttons and sliders.
     public var body: some View {
         VStack(spacing: 12) {
             // Stats row

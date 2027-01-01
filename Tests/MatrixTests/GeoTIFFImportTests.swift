@@ -16,108 +16,12 @@
 //  Values are compared at Float precision, since that's what Raster holds.
 //
 //  Created by Rodney Dyer on 2026.11.03.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
 import Testing
 @testable import Matrix
-
-private struct GeoTIFFFixtureFile: Decodable {
-    let cases: [GeoTIFFFixture]
-}
-
-private struct GeoTIFFFixture: Decodable {
-    let id: String
-    let file: String
-    let expected: ExpectedRaster
-    let crop: CropBox?
-    let cropped: ExpectedRaster?
-    let points: [SampledPoint]?
-}
-
-private struct CellCenter: Decodable {
-    let row: Int
-    let col: Int
-    let longitude: Double
-    let latitude: Double
-}
-
-private struct SampledPoint: Decodable {
-    let population: String
-    let longitude: Double
-    let latitude: Double
-    let value: Double?
-}
-
-private struct CropBox: Decodable {
-    let west: Double
-    let east: Double
-    let south: Double
-    let north: Double
-}
-
-private struct ExpectedRaster: Decodable {
-    let rows: Int
-    let cols: Int
-    let west: Double
-    let east: Double
-    let south: Double
-    let north: Double
-    let epsg: Int?
-    let proj: String?
-    let centers: [CellCenter]?
-    let missing: Int
-    let sum: Double
-    let sumOfSquares: Double
-    let values: [Double?]?
-}
-
-private let fixtureDirectory = URL(fileURLWithPath: #filePath)
-    .deletingLastPathComponent()
-    .appendingPathComponent("Fixtures")
-
-private func loadFixtures() throws -> [String: GeoTIFFFixture] {
-    let url = fixtureDirectory.appendingPathComponent("geotiff_fixtures.json")
-    let file = try JSONDecoder().decode(GeoTIFFFixtureFile.self, from: Data(contentsOf: url))
-    return Dictionary(uniqueKeysWithValues: file.cases.map { ($0.id, $0) })
-}
-
-private func expectMatches(_ raster: Raster, _ expected: ExpectedRaster) {
-    #expect(raster.rows == expected.rows)
-    #expect(raster.cols == expected.cols)
-    #expect(abs(raster.extent.west - expected.west) < 1e-9 * max(abs(expected.west), 1))
-    #expect(abs(raster.extent.east - expected.east) < 1e-9 * max(abs(expected.east), 1))
-    #expect(abs(raster.extent.south - expected.south) < 1e-9 * max(abs(expected.south), 1))
-    #expect(abs(raster.extent.north - expected.north) < 1e-9 * max(abs(expected.north), 1))
-    #expect(raster.epsg == expected.epsg)
-    if let proj = expected.proj {
-        // PROJ's own definition of the file's system, read by our parser, is the projection we imported.
-        #expect(CoordinateReferenceSystem(definition: proj)?.projection == raster.crs.projection)
-    }
-    for center in expected.centers ?? [] {
-        let actual = raster.cellCenter(row: center.row, col: center.col)
-        #expect(abs(actual.longitude - center.longitude) < 1e-9)
-        #expect(abs(actual.latitude - center.latitude) < 1e-9)
-    }
-    #expect(raster.missingCount == expected.missing)
-    let present = raster.values.filter { !$0.isNaN }.map(Double.init)
-    let sum = present.reduce(0, +)
-    let sumOfSquares = present.reduce(0) { $0 + $1 * $1 }
-    #expect(abs(sum - expected.sum) <= 1e-6 * max(abs(expected.sum), 1))
-    #expect(abs(sumOfSquares - expected.sumOfSquares) <= 1e-6 * max(abs(expected.sumOfSquares), 1))
-    guard let values = expected.values else { return }
-    #expect(values.count == raster.values.count)
-    var mismatches = 0
-    for (actual, wanted) in zip(raster.values, values) {
-        if let wanted {
-            if Float(wanted) != actual { mismatches += 1 }
-        } else if !actual.isNaN {
-            mismatches += 1
-        }
-    }
-    #expect(mismatches == 0)
-}
 
 struct GeoTIFFImportTests {
 
@@ -130,7 +34,7 @@ struct GeoTIFFImportTests {
                       "float32_custom_albers", "float32_custom_tmerc"])
     func readsWhatTerraWrote(_ id: String) throws {
         let fixture = try #require(try loadFixtures()[id])
-        let raster = try importGeoTIFF(contentsOf: fixtureDirectory.appendingPathComponent(fixture.file))
+        let raster = try importGeoTIFF(contentsOf: Self.fixtureDirectory.appendingPathComponent(fixture.file))
         #expect(raster.name == id)
         expectMatches(raster, fixture.expected)
     }
@@ -142,7 +46,7 @@ struct GeoTIFFImportTests {
         let box = try #require(fixture.crop)
         let expected = try #require(fixture.cropped)
         let area = try #require(GeographicBounds(west: box.west, east: box.east, south: box.south, north: box.north))
-        let url = fixtureDirectory.appendingPathComponent(fixture.file)
+        let url = Self.fixtureDirectory.appendingPathComponent(fixture.file)
         let raster = try importGeoTIFF(contentsOf: url, name: "cropped", cropTo: area)
         expectMatches(raster, expected)
         // Cropping on import and cropping afterwards give the same layer.
@@ -158,13 +62,14 @@ struct GeoTIFFImportTests {
         let fixture = try #require(try loadFixtures()[id])
         let box = try #require(fixture.crop)
         let target = try #require(RasterExtent(west: box.west, east: box.east, south: box.south, north: box.north))
-        let whole = try importGeoTIFF(contentsOf: fixtureDirectory.appendingPathComponent(fixture.file), name: "cropped")
+        let whole = try importGeoTIFF(contentsOf: Self.fixtureDirectory.appendingPathComponent(fixture.file),
+                                      name: "cropped")
         let cropped = try #require(whole.cropped(to: target))
         expectMatches(cropped, try #require(fixture.cropped))
     }
 
     @Test func cropsProjectedRasterToAStudyAreaOnImport() throws {
-        let url = fixtureDirectory.appendingPathComponent("geotiff/float32_conus_albers_tiled.tif")
+        let url = Self.fixtureDirectory.appendingPathComponent("geotiff/float32_conus_albers_tiled.tif")
         let area = try #require(GeographicBounds(west: -77.45, east: -77.35, south: 37.48, north: 37.56))
         let raster = try importGeoTIFF(contentsOf: url, cropTo: area)
         #expect(raster.crs == CoordinateReferenceSystem(epsg: 5070))
@@ -178,7 +83,7 @@ struct GeoTIFFImportTests {
     }
 
     @Test func projectedCellsAreSizedInMetres() throws {
-        let url = fixtureDirectory.appendingPathComponent("geotiff/float32_wgs84_utm18n_lzw.tif")
+        let url = Self.fixtureDirectory.appendingPathComponent("geotiff/float32_wgs84_utm18n_lzw.tif")
         let raster = try importGeoTIFF(contentsOf: url)
         let size = raster.cellSize(atRow: 0)
         #expect(size.width == raster.cellWidth && size.height == raster.cellHeight)
@@ -189,7 +94,7 @@ struct GeoTIFFImportTests {
 
     @Test func readsWorldClimElevationOverBaja() throws {
         let fixture = try #require(try loadFixtures()["alt_baja"])
-        let raster = try importGeoTIFF(contentsOf: fixtureDirectory.appendingPathComponent(fixture.file))
+        let raster = try importGeoTIFF(contentsOf: Self.fixtureDirectory.appendingPathComponent(fixture.file))
         #expect(raster.name == "alt_baja")
         expectMatches(raster, fixture.expected)
     }
@@ -204,7 +109,7 @@ struct GeoTIFFImportTests {
         #expect(abs(area.west - box.west) < 1e-9 && abs(area.east - box.east) < 1e-9)
         #expect(abs(area.south - box.south) < 1e-9 && abs(area.north - box.north) < 1e-9)
 
-        let url = fixtureDirectory.appendingPathComponent(fixture.file)
+        let url = Self.fixtureDirectory.appendingPathComponent(fixture.file)
         let raster = try importGeoTIFF(contentsOf: url, cropTo: area)
         expectMatches(raster, try #require(fixture.cropped))
         #expect(try importGeoTIFF(contentsOf: url).cropped(to: area) == raster)
@@ -213,7 +118,7 @@ struct GeoTIFFImportTests {
     @Test func elevationAtEachArapatSiteMatchesTerra() throws {
         let fixture = try #require(try loadFixtures()["alt_baja"])
         let sites = try #require(fixture.points)
-        let raster = try importGeoTIFF(contentsOf: fixtureDirectory.appendingPathComponent(fixture.file))
+        let raster = try importGeoTIFF(contentsOf: Self.fixtureDirectory.appendingPathComponent(fixture.file))
         for site in sites {
             let value = raster.value(longitude: site.longitude, latitude: site.latitude)
             if let expected = site.value {
@@ -227,21 +132,21 @@ struct GeoTIFFImportTests {
     // MARK: - Rejections
 
     @Test func rejectsUnsupportedProjection() throws {
-        let url = fixtureDirectory.appendingPathComponent("geotiff/projected_lcc.tif")
+        let url = Self.fixtureDirectory.appendingPathComponent("geotiff/projected_lcc.tif")
         #expect(throws: RasterImportError.unsupportedCoordinateSystem("EPSG:6372, \"Mexico ITRF2008 / LCC\"")) {
             try importGeoTIFF(contentsOf: url)
         }
     }
 
     @Test func rejectsMultibandRaster() throws {
-        let url = fixtureDirectory.appendingPathComponent("geotiff/two_bands.tif")
+        let url = Self.fixtureDirectory.appendingPathComponent("geotiff/two_bands.tif")
         #expect(throws: RasterImportError.multipleBands(2)) {
             try importGeoTIFF(contentsOf: url)
         }
     }
 
     @Test func rejectsCropOutsideRaster() throws {
-        let url = fixtureDirectory.appendingPathComponent("geotiff/uint8_packbits_strips.tif")
+        let url = Self.fixtureDirectory.appendingPathComponent("geotiff/uint8_packbits_strips.tif")
         let elsewhere = try #require(GeographicBounds(west: 10, east: 11, south: 10, north: 11))
         #expect(throws: RasterImportError.cropOutsideRaster) {
             try importGeoTIFF(contentsOf: url, cropTo: elsewhere)
@@ -255,7 +160,7 @@ struct GeoTIFFImportTests {
     }
 
     @Test func reportsMissingFile() {
-        let url = fixtureDirectory.appendingPathComponent("geotiff/does_not_exist.tif")
+        let url = Self.fixtureDirectory.appendingPathComponent("geotiff/does_not_exist.tif")
         #expect(throws: RasterImportError.self) {
             try importGeoTIFF(contentsOf: url)
         }

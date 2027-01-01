@@ -69,3 +69,9 @@ UI dependency on this target.
   allowed.
 - ``ResultDocument`` — a result at full precision, written as Markdown, JSON or pictures.
 - ``TableDataset`` — a table to run the numeric capabilities on. `GraphSnapshot` serves the graph ones.
+- On a table: ``ColumnSummaryCapability``, ``TableRowsCapability``, ``PlotColumnsCapability``,
+  ``CorrelationCapability``, ``LinearRegressionCapability``, ``PrincipalComponentsCapability``,
+  ``RowDistanceCapability``, ``EigenCapability`` and ``MantelCapability``.
+- On a graph: ``GraphSummaryCapability``, ``GraphEdgesCapability``, ``GraphCentralityCapability``,
+  ``GraphDistancesCapability``, ``ShortestPathCapability``, ``GraphSourceSinkCapability``,
+  ``GraphCongruenceCapability``, ``RandomizeGraphCapability``, ``GraphPlotCapability`` and ``GraphMapCapability``.

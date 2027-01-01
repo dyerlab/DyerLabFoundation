@@ -158,6 +158,17 @@ logic lives.
 
 ### Capabilities
 
-- ``GeneticStructureCapability``, ``DiversityCapability`` and the other `…Capability` types — the analyses as self-describing
-  capabilities (`Capability`, PresentationZen) on an ``ImportedDataset``, which `DyerlabService` offers to apps and
-  language models.
+The analyses as types that describe themselves (`Capability`, PresentationZen), which `DyerlabService` offers to apps
+and language models. They run on an ``ImportedDataset``, or on a graph for the last group.
+
+- One for each kind of question: ``DiversityCapability``, ``GeneticStructureCapability``,
+  ``GeneticDistanceCapability`` and ``GeneticIsolationCapability``.
+- Describing the data: ``PopulationSummaryCapability``, ``LocusSummaryCapability``, ``AlleleFrequencyCapability`` and
+  ``PopulationMapCapability``.
+- Choosing part of the data: ``FilterLociCapability``, ``FilterPopulationsCapability``, ``SelectLociCapability``,
+  ``SelectPopulationsCapability`` and ``SelectGroupsCapability``.
+- Other analyses: ``HardyWeinbergCapability``, ``RarefactionCapability``, ``GenotypeComponentsCapability``,
+  ``AssignmentCapability``, ``AdmixtureCapability`` and ``OutlierCapability``.
+- Population graphs: ``PopulationGraphCapability``, ``PopulationGraphDiagnosticsCapability`` and
+  ``EdgeSupportCapability``.
+- On a graph: ``GraphIsolationCapability``, ``EdgeContortionCapability`` and ``SourceSinkGradientCapability``.

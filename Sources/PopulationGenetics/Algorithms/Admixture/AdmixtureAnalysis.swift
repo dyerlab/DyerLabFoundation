@@ -15,7 +15,7 @@
 //  in distribution. Fixture: Fixtures/generate_admixture_fixtures.R.
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -82,7 +82,8 @@ public struct AdmixtureAnalysis: Analysis {
             return outcome(best.parameters, fit: .maximumLikelihood(starts: values, iterations: best.iterations,
                                                                     converged: best.converged))
         case .gibbs(let burnIn, let iterations, let alpha, let lambda, let updatesAlpha):
-            guard let posterior = copies.sample(clusters: clusters, burnIn: burnIn, iterations: iterations, alpha: alpha,
+            guard let posterior = copies.sample(clusters: clusters, burnIn: burnIn, iterations: iterations,
+                                                alpha: alpha,
                                           lambda: lambda, updatesAlpha: updatesAlpha, using: &rng) else { return nil }
             return outcome(posterior.mean, deviation: posterior.deviation,
                            fit: .posterior(alpha: posterior.alpha, logEvidence: posterior.logEvidence,

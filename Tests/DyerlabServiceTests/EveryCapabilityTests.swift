@@ -11,7 +11,7 @@
 //  DyerlabServiceTests
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -62,7 +62,9 @@ struct EveryCapabilityTests {
             let shares = (0..<4).map { _ in Double.random(in: 0.25...0.75, using: &rng) }
             return BiallelicColumn(codebook: AlleleCodebook(alleles: ["A", "G"]), codes: people.indices.map { person in
                 let p = shares[person / 15]
-                return 1 + (0..<2).reduce(UInt8(0)) { sum, _ in sum + (Double.random(in: 0..<1, using: &rng) < p ? 1 : 0) }
+                return 1 + (0..<2).reduce(UInt8(0)) { sum, _ in
+                    sum + (Double.random(in: 0..<1, using: &rng) < p ? 1 : 0)
+                }
             })
         }
         return ImportedDataset(

@@ -11,7 +11,7 @@
 //  PopulationGeneticsTests
 //
 //  Created by Rodney Dyer on 2026.12.31.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -69,7 +69,8 @@ struct OutlierAnalysisTests {
         #expect(abs(outcome.neutralFst - 0.05) < 0.006)
         #expect(abs((outcome.degreesOfFreedom ?? 0) - 9) < 3)
         for method in outcome.methods {
-            let share = Double(outcome.loci.count { ($0.findings[method]?.pValue ?? 1) <= 0.05 }) / Double(outcome.loci.count)
+            let share = Double(outcome.loci.count { ($0.findings[method]?.pValue ?? 1) <= 0.05 })
+                / Double(outcome.loci.count)
             // Four binomial standard errors either way.
             #expect(abs(share - 0.05) < 0.031, "\(method) \(share)")
         }
@@ -79,7 +80,8 @@ struct OutlierAnalysisTests {
         let analysis = try #require(OutlierAnalysis(dataset: Self.dataset(loci: 400, high: 10, low: 5)))
         let outcome = try #require(analysis.run(options: Self.options))
         for locus in outcome.loci.prefix(10) {
-            #expect(locus.calledBy == OutlierMethod.allCases && locus.findings.values.allSatisfy { $0.direction == .high })
+            #expect(locus.calledBy == OutlierMethod.allCases
+                    && locus.findings.values.allSatisfy { $0.direction == .high })
         }
         // Only the island model looks for low Fst.
         for locus in outcome.loci[10..<15] {
@@ -103,7 +105,8 @@ struct OutlierAnalysisTests {
     @Test func fittingRecoversAChiSquareFromItsMiddle() throws {
         var rng = RMersenneTwister(seed: 8)
         // Chi-square with 7 degrees of freedom and mean 0.1, and a tail of larger values that isn't part of it.
-        let values = (0..<20_000).map { _ in rng.gamma(shape: 3.5) * 2 * 0.1 / 7 } + [Double](repeating: 0.9, count: 400)
+        let values = (0..<20_000).map { _ in rng.gamma(shape: 3.5) * 2 * 0.1 / 7 }
+            + [Double](repeating: 0.9, count: 400)
         let sorted = values.sorted()
         let fit = try #require(TruncatedChiSquare(fitting: values, from: sorted[1000], to: sorted[19_000]))
         #expect(abs(fit.mean - 0.1) < 0.002 && abs(fit.degreesOfFreedom - 7) < 0.4)
@@ -121,7 +124,8 @@ struct OutlierAnalysisTests {
 
     @Test(arguments: ["plot", "position", "table"])
     func theCapabilityShowsThem(output: String) throws {
-        let arguments = CapabilityArguments(values: ["output": .text(output), "simulations": .integer(20_000), "seed": .integer(1),
+        let arguments = CapabilityArguments(values: ["output": .text(output), "simulations": .integer(20_000),
+                                                     "seed": .integer(1),
                                              "threshold": .number(0.05)])
         let result = try OutlierCapability.perform(Self.dataset(loci: 150, high: 5), arguments,
                                                    context: CapabilityContext(datasetName: "x")).result
@@ -139,7 +143,8 @@ struct OutlierAnalysisTests {
             return MultiallelicColumn(codebook: AlleleCodebook(alleles: ["A", "G"]), left: pairs.map { $0?.0 ?? 0 },
                                       right: pairs.map { $0?.1 ?? 0 })
         }
-        let data = ImportedDataset(matrix: GenotypeMatrix(individuals: whole.matrix.individuals, loci: whole.matrix.loci,
+        let data = ImportedDataset(matrix: GenotypeMatrix(individuals: whole.matrix.individuals,
+                                                          loci: whole.matrix.loci,
                                                           columns: columns),
                                    parentage: whole.parentage, strata: whole.strata)
         #expect(OutlierAnalysis(dataset: data) == nil)

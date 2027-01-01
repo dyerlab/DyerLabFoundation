@@ -13,7 +13,7 @@
 //  Statistics with a value at each locus, as densities, a summary or plots along contigs.
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import DyerlabCore
@@ -130,6 +130,7 @@ struct LocusValues {
         }, caption: caption), withoutContig)
     }
 
+    /// The contigs in natural order, each with the loci on it.
     private func members() throws -> [(name: String, indices: [Int])] {
         let byName = Dictionary(grouping: loci.indices) { loci[$0].contig }, names = Self.contigs(of: loci)
         guard !names.isEmpty else {
@@ -139,6 +140,7 @@ struct LocusValues {
         return names.map { ($0, byName[$0] ?? []) }
     }
 
+    /// A note on the loci whose contig is unknown, if there are any.
     private var withoutContig: [String] {
         let count = loci.count { $0.contig.isEmpty }
         return count == 0 ? [] : ["\(count.formatted()) of the loci aren’t included because their contig is unknown."]
@@ -163,8 +165,10 @@ struct LocusValues {
                 let place = group.name.isEmpty ? "Position" : Self.title(group.name)
                 return .plot(ResultPlot(ResultTable([
                     FigureColumn(name: "locus", role: .label, values: .text(indices.map { loci[$0].name })),
-                    FigureColumn(name: "position", role: .x, values: .numbers(indices.map { Double(loci[$0].location) })),
-                    FigureColumn(name: statistic.symbol, role: .y, values: .numbers(indices.map { statistic.values[$0] })),
+                    FigureColumn(name: "position", role: .x,
+                                 values: .numbers(indices.map { Double(loci[$0].location) })),
+                    FigureColumn(name: statistic.symbol, role: .y,
+                                 values: .numbers(indices.map { statistic.values[$0] })),
                 ] + (kinds.isEmpty ? [] : [
                     FigureColumn(name: "kind", role: .series, values: .text(indices.map { kinds[$0] })),
                 ]), caption: "\(statistic.symbol) at \(indices.count.formatted()) loci by position"
@@ -192,10 +196,14 @@ struct LocusValues {
     }
 
     /// A contig's name with the word before it, unless the name has one.
+    ///
+    /// - Parameter contig: The contig's name.
+    /// - Returns: The name, as “Contig 3” if it is only a number or two characters long.
     static func title(_ contig: String) -> String {
         contig.first?.isNumber == true || contig.count <= 2 ? "Contig \(contig)" : contig
     }
 
+    /// The contigs in natural order, each with its loci that have a position, in order along it.
     private func located() throws -> [(name: String, indices: [Int])] {
         let placed = loci.indices.filter { loci[$0].location > 0 }
         guard !placed.isEmpty else {
@@ -208,6 +216,7 @@ struct LocusValues {
         }
     }
 
+    /// Notes on the loci a plot along contigs leaves out.
     private func unplaced(_ groups: [(name: String, indices: [Int])]) -> [String] {
         let count = loci.count - groups.reduce(0) { $0 + $1.indices.count }
         let note = count == 1 ? "1 locus isn’t shown because it has no position."

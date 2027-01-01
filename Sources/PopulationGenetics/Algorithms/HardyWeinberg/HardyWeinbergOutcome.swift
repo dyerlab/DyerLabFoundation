@@ -14,7 +14,7 @@
 //  table (Stratum, Locus, statistic, df, p.value, method).
 //
 //  Created by Rodney Dyer on 2026.11.16.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Matrix

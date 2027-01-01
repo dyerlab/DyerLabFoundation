@@ -17,7 +17,7 @@
 //  connection.
 //
 //  Created by Rodney Dyer on 2026.11.07.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -27,6 +27,7 @@ struct DocumentationPage: View {
     /// The help being browsed.
     let library: DocumentationLibrary
 
+    /// The selected entry's page, or a prompt to choose one.
     var body: some View {
         if let entry = library.selectedEntry {
             content(for: entry)
@@ -40,6 +41,7 @@ struct DocumentationPage: View {
         }
     }
 
+    /// An entry's page, or an overview of its children if it has none.
     @ViewBuilder
     private func content(for entry: DocumentationEntry) -> some View {
         if let page = library.page(of: entry) {
@@ -54,6 +56,7 @@ struct DocumentationPage: View {
         }
     }
 
+    /// The button that opens the page's address in a browser, if it has one.
     @ToolbarContentBuilder
     private func onlineItem(for entry: DocumentationEntry, page: URL) -> some ToolbarContent {
         if let url = entry.url {

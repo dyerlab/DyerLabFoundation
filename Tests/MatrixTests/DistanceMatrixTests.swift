@@ -16,22 +16,22 @@
 //  depend on what those markers mean, only that they're distinct types.
 //
 //  Created by Rodney Dyer on 2026.07.14.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
 import Testing
 @testable import Matrix
 
-private enum TestMeasureA: PairwiseMeasure {
-    static let columnName = "MeasureA"
-}
-
-private enum TestMeasureB: PairwiseMeasure {
-    static let columnName = "MeasureB"
-}
-
 struct DistanceMatrixTests {
+
+    private enum TestMeasureA: PairwiseMeasure {
+        static let columnName = "MeasureA"
+    }
+
+    private enum TestMeasureB: PairwiseMeasure {
+        static let columnName = "MeasureB"
+    }
 
     @Test func initializesToZero() async throws {
         let m = DistanceMatrix<TestMeasureA>(groupNames: ["X", "Y", "Z"])

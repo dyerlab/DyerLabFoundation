@@ -11,7 +11,7 @@
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Matrix
@@ -31,7 +31,8 @@ public enum HardyWeinbergCapability: Capability {
                 ParameterChoice("exact", "Exact test"),
                 ParameterChoice("chi_square", "Chi-square test", synonyms: ["chi-squared", "chisq", "χ²"]),
             ]), whenOmitted: .uses(.text("exact"))),
-            ParameterDescription("table", "Whether to summarize the tests, count rejections per locus or list every test.", .choice([
+            ParameterDescription("table", "Whether to summarize the tests, count rejections per locus or list "
+                                          + "every test.", .choice([
                 ParameterChoice("summary", "The P-values’ histogram and the number of rejections"),
                 ParameterChoice("locus", "One row per locus", synonyms: ["loci", "table"]),
                 ParameterChoice("tests", "Every test", synonyms: ["population", "all"]),
@@ -98,7 +99,9 @@ public enum HardyWeinbergCapability: Capability {
         let tested = outcomes.filter { $0.pValue != nil }, p = tested.compactMap(\.pValue)
         let rejected = byLocus.values.map { $0.count { ($0.pValue ?? 1) < 0.05 } }
         let table = ResultTable(statistics: [
-            ("loci", Double(count)), ("loci that vary enough to test", Double(byLocus.count)), ("tests", Double(p.count)),
+            ("loci", Double(count)),
+            ("loci that vary enough to test", Double(byLocus.count)),
+            ("tests", Double(p.count)),
             ("tests with P < 0.05", Double(p.count { $0 < 0.05 })),
             ("expected by chance", 0.05 * Double(p.count)),
             ("loci with P < 0.05 in any test", Double(rejected.count { $0 > 0 })),

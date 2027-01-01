@@ -16,7 +16,7 @@
 //  agree on.
 //
 //  Created by Rodney Dyer on 2026.11.08.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -27,12 +27,13 @@ enum DistanceFixtureData {
 
     /// The fixture file, `Fixtures/distance_fixtures.json`.
     static var url: URL {
-        URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/distance_fixtures.json")
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("Fixtures/distance_fixtures.json")
     }
 
-    /// A decoder that reads R's `Inf` and `NaN`.
+    /// A decoder that reads R's `Inf` and `NaN`, and its snake_case names.
     static var decoder: JSONDecoder {
-        let decoder = JSONDecoder()
+        let decoder = JSONDecoder.fixtures
         decoder.nonConformingFloatDecodingStrategy = .convertFromString(positiveInfinity: "Inf",
                                                                         negativeInfinity: "-Inf", nan: "NaN")
         return decoder
@@ -40,7 +41,8 @@ enum DistanceFixtureData {
 
     /// The arapat individuals genotyped at every locus, where gstudio's zero-filled missing data doesn't matter.
     static func completeArapat() throws -> ImportedDataset {
-        let lines = try ExampleData.text("arapat", extension: "csv").split(separator: "\n", omittingEmptySubsequences: true)
+        let lines = try ExampleData.text("arapat", extension: "csv")
+            .split(separator: "\n", omittingEmptySubsequences: true)
         let complete = lines.dropFirst().filter { line in
             !line.split(separator: ",", omittingEmptySubsequences: false).dropFirst(6).contains { $0.isEmpty }
         }

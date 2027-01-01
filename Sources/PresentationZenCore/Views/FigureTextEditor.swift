@@ -14,7 +14,7 @@
 //  document rather than one per keystroke.
 //
 //  Created by Rodney Dyer on 2026.11.06.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -26,6 +26,9 @@ public struct FigureTextEditor: View {
     /// Called with the trimmed title and legend when the user confirms.
     public let commit: (_ title: String, _ legend: String) -> Void
 
+    /// Closes the editor.
+    /// The legend as it is being edited.
+    /// The title as it is being edited.
     @Environment(\.dismiss) private var dismiss
     @State private var title: String
     @State private var legend: String
@@ -49,12 +52,14 @@ public struct FigureTextEditor: View {
         _legend = State(initialValue: legend)
     }
 
+    /// The title without spaces around it.
     private var trimmedTitle: String {
         title.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     // MARK: - Body
 
+    /// The fields for the title and legend.
     public var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(heading)

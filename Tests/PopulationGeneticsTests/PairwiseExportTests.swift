@@ -14,7 +14,7 @@
 //  DataTable(pairwise:) — the DistanceMatrix<Kind> umbrella's export path.
 //
 //  Created by Rodney Dyer on 2026.07.14.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Testing

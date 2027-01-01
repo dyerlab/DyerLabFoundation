@@ -11,7 +11,7 @@
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2026.11.06.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -95,6 +95,7 @@ public struct DiversityPlotControls: View {
 
     // MARK: - Variables
 
+    /// The pickers for what is plotted, after the button that plots it if there is one.
     @ViewBuilder
     private var variables: some View {
         if let action {
@@ -117,6 +118,7 @@ public struct DiversityPlotControls: View {
 
     // MARK: - Details
 
+    /// The pickers that depend on the x-axis.
     @ViewBuilder
     private var details: some View {
         if spec.predictor == .none {
@@ -138,6 +140,7 @@ public struct DiversityPlotControls: View {
         }
     }
 
+    /// The picker for how a distribution is drawn.
     @ViewBuilder
     private var distributionStyle: some View {
         if spec.predictor == .none {
@@ -154,6 +157,7 @@ public struct DiversityPlotControls: View {
         }
     }
 
+    /// The picker for whether individuals are pooled or taken by population.
     private var samplePicker: some View {
         Picker("Sample", selection: $spec.sample) {
             Text("All adults (pooled)").tag(DiversityPlotSpec.Sample.pooled)

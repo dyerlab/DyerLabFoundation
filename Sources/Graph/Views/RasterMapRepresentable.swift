@@ -17,7 +17,7 @@
 //  colour-mapping millions of cells on every SwiftUI update would stall the UI.
 //
 //  Created by Rodney Dyer on 2026.11.03.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 #if !os(watchOS)
@@ -28,16 +28,25 @@ import SwiftUI
 /// Hosts an `MKMapView` showing a raster overlay and, optionally, a graph.
 @MainActor
 struct RasterMapRepresentable {
+    /// The raster.
     let raster: Raster
+    /// The graph drawn above it, if any.
     let graph: Graph?
+    /// The raster's colors.
     let colorRamp: RasterColorRamp
+    /// The values at the two ends of the colors; `nil` uses the raster's own range.
     let valueRange: ClosedRange<Float>?
+    /// How opaque the raster is, from 0 to 1.
     let opacity: Double
 
+    /// Makes the object that draws the overlays.
+    ///
+    /// - Returns: The coordinator.
     func makeCoordinator() -> Coordinator {
         Coordinator()
     }
 
+    /// Makes the map, showing the whole raster.
     private func makeMapView(coordinator: Coordinator) -> MKMapView {
         let mapView = MKMapView()
         mapView.delegate = coordinator
@@ -52,6 +61,7 @@ struct RasterMapRepresentable {
         return mapView
     }
 
+    /// Brings the map up to date, rebuilding only what changed.
     private func update(_ mapView: MKMapView, coordinator: Coordinator) {
         let style = Coordinator.Style(raster: raster, colorRamp: colorRamp, valueRange: valueRange)
         if coordinator.style != style {
@@ -71,6 +81,7 @@ struct RasterMapRepresentable {
         }
     }
 
+    /// Replaces the lines and markers on the map with the graph's.
     private func showGraph(on mapView: MKMapView) {
         mapView.removeOverlays(mapView.overlays.filter { $0 is MKPolyline })
         mapView.removeAnnotations(mapView.annotations)
@@ -81,7 +92,7 @@ struct RasterMapRepresentable {
             mapView.addOverlay(MKPolyline(coordinates: [from, to], count: 2), level: .aboveRoads)
         }
         mapView.addAnnotations(graph.nodes.compactMap { node in
-            node.coordinate.map { NodeAnnotation(coordinate: $0, title: node.name, color: node.color) }
+            node.coordinate.map { RasterNodeAnnotation(coordinate: $0, title: node.name, color: node.color) }
         })
     }
 
@@ -93,15 +104,27 @@ struct RasterMapRepresentable {
 
         /// Everything the overlay image depends on.
         struct Style: Equatable {
+            /// The raster.
             let raster: Raster
+            /// Its colors.
             let colorRamp: RasterColorRamp
+            /// The values at the two ends of the colors.
             let valueRange: ClosedRange<Float>?
         }
 
+        /// How the raster on the map was drawn; `nil` before there is one.
         var style: Style?
+        /// How opaque the raster is, from 0 to 1.
         var opacity: Double = 1
+        /// The graph on the map.
         var graphID: ObjectIdentifier?
 
+        /// Draws an overlay: the raster, or an edge as a white line.
+        ///
+        /// - Parameters:
+        ///   - mapView: The map.
+        ///   - overlay: The overlay.
+        /// - Returns: Its renderer.
         func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
             if let raster = overlay as? RasterOverlay {
                 let renderer = RasterOverlayRenderer(overlay: raster)
@@ -117,8 +140,14 @@ struct RasterMapRepresentable {
             return MKOverlayRenderer(overlay: overlay)
         }
 
+        /// Draws a node as a dot in its color.
+        ///
+        /// - Parameters:
+        ///   - mapView: The map.
+        ///   - annotation: The annotation.
+        /// - Returns: The dot, or `nil`, which leaves the annotation to MapKit, if it isn't a node.
         func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
-            guard let node = annotation as? NodeAnnotation else { return nil }
+            guard let node = annotation as? RasterNodeAnnotation else { return nil }
             let identifier = "node"
             let view = mapView.dequeueReusableAnnotationView(withIdentifier: identifier)
                 ?? MKAnnotationView(annotation: node, reuseIdentifier: identifier)
@@ -140,39 +169,42 @@ struct RasterMapRepresentable {
     }
 }
 
-// MARK: - NodeAnnotation
-
-/// A graph node's marker on the map.
-private final class NodeAnnotation: NSObject, MKAnnotation {
-    let coordinate: CLLocationCoordinate2D
-    let title: String?
-    let color: Color
-
-    init(coordinate: CLLocationCoordinate2D, title: String, color: Color) {
-        self.coordinate = coordinate
-        self.title = title
-        self.color = color
-    }
-}
-
 // MARK: - Platform hosting
 
 #if os(macOS)
 extension RasterMapRepresentable: NSViewRepresentable {
+    /// Makes the map.
+    ///
+    /// - Parameter context: Holds the coordinator.
+    /// - Returns: The map.
     func makeNSView(context: Context) -> MKMapView {
         makeMapView(coordinator: context.coordinator)
     }
 
+    /// Brings the map up to date.
+    ///
+    /// - Parameters:
+    ///   - mapView: The map.
+    ///   - context: Holds the coordinator.
     func updateNSView(_ mapView: MKMapView, context: Context) {
         update(mapView, coordinator: context.coordinator)
     }
 }
 #else
 extension RasterMapRepresentable: UIViewRepresentable {
+    /// Makes the map.
+    ///
+    /// - Parameter context: Holds the coordinator.
+    /// - Returns: The map.
     func makeUIView(context: Context) -> MKMapView {
         makeMapView(coordinator: context.coordinator)
     }
 
+    /// Brings the map up to date.
+    ///
+    /// - Parameters:
+    ///   - mapView: The map.
+    ///   - context: Holds the coordinator.
     func updateUIView(_ mapView: MKMapView, context: Context) {
         update(mapView, coordinator: context.coordinator)
     }

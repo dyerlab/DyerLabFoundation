@@ -19,7 +19,7 @@
 //  question-mark button on iPadOS, which has no `HelpLink`.
 //
 //  Created by Rodney Dyer on 2026.11.07.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -30,6 +30,8 @@ public struct DocumentationLink {
     /// The topic's entry id.
     public let topic: DocumentationEntry.ID
 
+    /// The app's help, if the environment has it.
+    /// Opens the help window.
     @Environment(DocumentationLibrary.self) var library: DocumentationLibrary?
     @Environment(\.openWindow) var openWindow
 

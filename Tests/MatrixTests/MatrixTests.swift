@@ -11,7 +11,7 @@
 //  MatrixTests
 //
 //  Created by Rodney Dyer on 2021.06.07.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Testing
@@ -136,7 +136,7 @@ struct MatrixTests {
 
     }
 
-    @Test func conversion_DistanceCovarianceDistance() {
+    @Test func distancesSurviveConversionToCovariance() {
 
         var D = Matrix(3,3,0.0)
         D[0,1] = 2.0

@@ -13,7 +13,7 @@
 //  The values at many loci in each of several groups, as a plot.
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import PresentationZen
@@ -53,7 +53,8 @@ struct LocusSpread {
         let shown = groups.filter { !$0.values.isEmpty }, absent = groups.filter(\.values.isEmpty).map(\.name)
         guard !shown.isEmpty else { throw RequestProblem("\(symbol) has no values to plot.") }
         guard shown.count <= Self.mostGroups else {
-            throw RequestProblem("There are \(shown.count) groups, too many to draw side by side. Ask for a table instead.")
+            throw RequestProblem("There are \(shown.count) groups, too many to draw side by side. Ask for a table "
+                                 + "instead.")
         }
         let notes = absent.isEmpty ? [] : ["\(symbol) has no values in \(absent.joined(separator: ", "))."]
         let most = shown.map(\.values.count).max() ?? 0
@@ -70,9 +71,11 @@ struct LocusSpread {
             ], .bars, most == 1 ? "There is one locus in each \(grouping)." : "Bars are means over loci."), notes)
         }
         let shape = shown.count > ViolinPlot.violinLimit
-            ? "Boxes span the middle half of the loci, with a line at the median and whiskers to the lowest and highest."
+            ? "Boxes span the middle half of the loci, with a line at the median and whiskers to the lowest and "
+              + "highest."
             : "Widths show how the values are spread, each scaled to the same greatest width."
-        let pairing = isPaired ? " The same loci are in every \(grouping), so overlap doesn’t show that they are alike." : ""
+        let pairing = isPaired ? " The same loci are in every \(grouping), so overlap doesn’t show that they "
+                                 + "are alike." : ""
         return (result([
             FigureColumn(name: "locus", values: .text(shown.flatMap { $0.values.map(\.locus) })),
             FigureColumn(name: grouping, role: .x, values: .text(shown.flatMap { group in

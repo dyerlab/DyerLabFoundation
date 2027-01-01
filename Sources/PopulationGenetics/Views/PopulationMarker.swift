@@ -11,7 +11,7 @@
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2026.11.06.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -33,6 +33,7 @@ public struct PopulationMarker: View {
         self.action = action
     }
 
+    /// A button that shows the number of individuals.
     public var body: some View {
         Button(action: action) {
             Text(count, format: .number)

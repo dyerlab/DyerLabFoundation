@@ -11,7 +11,7 @@
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2026.12.31.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Matrix
@@ -23,20 +23,23 @@ public enum FilterLociCapability: Capability {
     /// What it is, what it needs and its options.
     public static let description = CapabilityDescription(
         id: "filter_loci", title: "Filter loci",
-        summary: "Makes a new dataset by keeping or removing the loci that meet one condition on minor allele frequency "
-            + "(MAF), Ae, heterozygosity or another diversity statistic, or on θ (Fst), Gst or other differentiation. For two conditions, filter the new dataset again.",
+        summary: "Makes a new dataset by keeping or removing the loci that meet one condition on minor allele "
+            + "frequency (MAF), Ae, heterozygosity or another diversity statistic, or on θ (Fst), Gst or other "
+            + "differentiation. For two conditions, filter the new dataset again.",
         isNotFor: "Loci chosen by name: use select_loci. Seeing the values first: use genetic_diversity (MAF, Ae, He) "
             + "or genetic_structure (θ, Gst) by locus.",
         synonyms: ["MAF filter", "remove rare alleles", "drop monomorphic loci", "subset markers"],
         example: "Filter loci by MAF > 0.05", accepts: .genotypes, requirements: [DataRequirement(2, .loci)],
         parameters: [
-            ParameterDescription("action", "What happens to the loci that meet the condition. “Filter by MAF > 0.05” is "
+            ParameterDescription("action",
+                                 "What happens to the loci that meet the condition. “Filter by MAF > 0.05” is "
                                  + "keep; “filter out” is remove.", .choice([
                 ParameterChoice("keep", "Keep them and remove the rest", synonyms: ["only", "include", "filter"]),
                 ParameterChoice("remove", "Remove them and keep the rest",
                                 synonyms: ["drop", "exclude", "discard", "filter out"]),
             ])),
-            ParameterDescription("quantity", "What the condition is on, from all adults. MAF is the usual choice; Ae uses every "
+            ParameterDescription("quantity",
+                                 "What the condition is on, from all adults. MAF is the usual choice; Ae uses every "
                                  + "allele, and a MAF of 0.05 at a locus with two is an Ae of 1.105.",
                                  .choice(DiversityType.capabilityChoices + [
                 ParameterChoice("theta", "Weir & Cockerham’s θ among populations", synonyms: ["Fst", "θ"]),
@@ -94,7 +97,8 @@ public enum FilterLociCapability: Capability {
             default: range.contains(value)
             }
         }
-        let kept = meets.indices.filter { meets[$0] != removes }, count = meets.count, unknown = values.count { $0 == nil }
+        let kept = meets.indices.filter { meets[$0] != removes },
+            count = meets.count, unknown = values.count { $0 == nil }
         guard !kept.isEmpty, kept.count < count else {
             throw RequestProblem("\(kept.isEmpty ? "No" : "Every") locus would be left, so no dataset was made: "
                                  + "\(meets.count { $0 }.formatted()) of \(count.formatted()) loci have \(condition).")
@@ -105,19 +109,22 @@ public enum FilterLociCapability: Capability {
         ], notes: (unknown == 0 ? [] : [
             "\(unknown.formatted()) \(unknown == 1 ? "locus has" : "loci have") no \(quantity), so "
                 + "\(unknown == 1 ? "it was" : "they were") \(removes ? "kept" : "removed").",
-        ]) + (quantity == "MAF" ? [input.minorAlleleNote()].compactMap(\.self) : [])), dataset: DerivedDataset(name: "\(context.datasetName): \(words)", content: input.subset(loci: kept)))
+        ]) + (quantity == "MAF" ? [input.minorAlleleNote()].compactMap(\.self) : [])),
+        dataset: DerivedDataset(name: "\(context.datasetName): \(words)", content: input.subset(loci: kept)))
     }
 
     /// Each locus's value, computed as the plots of it are; `nil` where there is none.
     private static func values(of quantity: String, in input: ImportedDataset, level: String) throws -> [Double?] {
         if let type = DiversityType(rawValue: quantity) {
-            return DiversityPlotCalculator(dataset: input, options: DiversityPlotOptions(dataset: input), response: type)
+            return DiversityPlotCalculator(dataset: input, options: DiversityPlotOptions(dataset: input),
+                                           response: type)
                 .locusValues(sample: .pooled).map(\.value)
         }
         let column = GeneticStructureCapability.column(quantity)
         let spec = StructureSpec(table: .perLocus, columns: [column], heterozygosity: .neiChesser, level: level)
         guard let analysis = StructureAnalysis(spec: spec, dataset: input) else {
-            throw RequestProblem(parameter: "quantity", "\(column.header) can’t be estimated from these genotypes. It takes two or more "
+            throw RequestProblem(parameter: "quantity",
+                                 "\(column.header) can’t be estimated from these genotypes. It takes two or more "
                                  + "populations.")
         }
         var workspace = analysis.data.makeWorkspace()

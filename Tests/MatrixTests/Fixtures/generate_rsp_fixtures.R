@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# Generates fixtures for the randomized-shortest-path (RSP) distances in Sources/Matrix/Resistance/:
+# Generates fixtures for the randomized-shortest-path (RSP) distances in Sources/Matrix/Models/Resistance/:
 # small resistance landscapes, their sites, and gdistance's distances between them. Run with gdistance (which
 # brings raster), terra and jsonlite:
 #

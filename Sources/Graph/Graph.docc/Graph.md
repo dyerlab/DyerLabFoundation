@@ -39,6 +39,7 @@ Ports of gstudio's genetic-gravity core (≥ 1.15), one sign convention througho
 - ``IsolationByGraphDistance(graph:separation:permutations:seed:)`` — cGD against separation with a Mantel permutation test (`ibgd(mode = "cGD")`).
 - ``DirectionalIsolationByGraphDistance(graph:separation:gamma:)`` — does directed dcGD with forward/reverse slopes fit better than cGD? Reports `ΔR²` and the slope ratio; no p-value (`ibgd(mode = "dcGD")`).
 - ``IsolationByGraphDistanceAnalysis`` / ``DirectionalIsolationByGraphDistanceAnalysis`` — the same two tests as `Matrix` `Analysis` conformers (the functions above delegate to them), whose outcomes also carry each pair's points and fitted lines (forward and reverse for dcGD) for plotting. A node with no finite separation to any other is left out of the fits, though paths between the others still pass through it, so a stratum with no known position can stay in the graph.
+- ``GravityCongruenceAnalysis`` — whether two graphs of the same populations agree on the direction of gene flow.
 
 - ``EdgeContortions`` / ``EdgeContortion`` — how compressed or extended each edge is in physical space, against the
   isolation-by-graph-distance line or the graph's typical edge (``ContortionReference``; `edge_contortion()`).

@@ -11,7 +11,7 @@
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import PresentationZen
@@ -75,8 +75,8 @@ public enum PopulationSummaryCapability: Capability {
                 }
                 return cells > 0 ? 100 * Double(found) / Double(cells) : nil
             })),
-        ] + input.attributeColumns(for: populations.map(\.name)), caption: "Adults in each population, their mean coordinates in "
-            + "decimal degrees, and the percentage of their genotypes that aren’t missing.")
+        ] + input.attributeColumns(for: populations.map(\.name)), caption: "Adults in each population, their mean "
+            + "coordinates in decimal degrees, and the percentage of their genotypes that aren’t missing.")
         return CapabilityOutput(ResultDocument("Populations", [.table(table)]))
     }
 
@@ -95,6 +95,7 @@ public enum PopulationSummaryCapability: Capability {
         return output
     }
 
+    /// The sample sizes as bars.
     private static func bars(_ names: [String], _ counts: [Int], by grouping: String) -> CapabilityOutput {
         CapabilityOutput(ResultDocument("Sample sizes", [.plot(ResultPlot(ResultTable([
             FigureColumn(name: grouping, role: .x, values: .text(names)),
@@ -102,6 +103,7 @@ public enum PopulationSummaryCapability: Capability {
         ], caption: "Adults in each \(grouping)."), form: .bars, xLabel: grouping, yLabel: "N"))]))
     }
 
+    /// The sample sizes against latitude or longitude.
     private static func scatter(_ populations: [DiversityPlotOptions.Group], against axis: DiversityPlotSpec.Predictor,
                                 _ calculator: DiversityPlotCalculator) throws -> CapabilityOutput {
         let located = populations.compactMap { population in
@@ -115,6 +117,7 @@ public enum PopulationSummaryCapability: Capability {
             FigureColumn(name: "N", role: .y, values: .numbers(located.map { Double($0.0.ordinals.count) })),
         ], caption: "Adults in each population, at its mean coordinates."), form: .scatter,
             xLabel: "\(axis.title) (decimal degrees)", yLabel: "N"))],
-            notes: missing == 0 ? [] : ["\(missing) of the populations aren’t shown because they have no coordinates."]))
+            notes: missing == 0 ? [] : ["\(missing) of the populations aren’t shown because they have no "
+                                        + "coordinates."]))
     }
 }

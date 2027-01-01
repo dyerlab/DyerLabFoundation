@@ -11,7 +11,7 @@
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Graph
@@ -67,7 +67,8 @@ public enum SourceSinkGradientCapability: Capability {
         let scores = test.scores.scores
         return CapabilityOutput(ResultDocument("Source–sink gradient", [
             .table(ResultTable(statistics: rows, caption: "P is two-sided, by Moran spectral randomization on "
-                                   + "the graph. Report the degree share, the asymmetry that degree alone explains, with it.")),
+                                   + "the graph. Report the degree share, the asymmetry that degree alone explains, "
+                                   + "with it.")),
             .plot(ResultPlot(ResultTable([
                 FigureColumn(name: axis, role: .x, values: .numbers(scores.map { positions[$0.stratum] })),
                 FigureColumn(name: "S", role: .y, values: .numbers(scores.map(\.s))),

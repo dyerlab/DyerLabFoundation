@@ -11,7 +11,7 @@
 //  PresentationZenCore
 //
 //  Created by Rodney Dyer on 2025.03.05.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 #if os(iOS) || os(visionOS)
@@ -62,6 +62,9 @@ public struct MediaPicker: UIViewControllerRepresentable {
     // MARK: - Conformance
 
     /// Creates the image picker, limited to images.
+    ///
+    /// - Parameter context: The context SwiftUI provides, holding the coordinator.
+    /// - Returns: The picker.
     public func makeUIViewController(context: Context) -> UIImagePickerController {
         let picker = UIImagePickerController()
         picker.mediaTypes = ["public.image"]
@@ -71,9 +74,15 @@ public struct MediaPicker: UIViewControllerRepresentable {
     }
 
     /// Does nothing. The picker has no state to update.
+    ///
+    /// - Parameters:
+    ///   - uiViewController: The picker.
+    ///   - context: The context SwiftUI provides.
     public func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) {}
 
     /// Creates the delegate that receives the picked image.
+    ///
+    /// - Returns: The delegate.
     public func makeCoordinator() -> Coordinator {
         Coordinator(self)
     }
@@ -86,11 +95,17 @@ public struct MediaPicker: UIViewControllerRepresentable {
         let parent: MediaPicker
 
         /// Creates a coordinator for the given picker.
+        ///
+        /// - Parameter parent: The picker that owns it.
         init(_ parent: MediaPicker) {
             self.parent = parent
         }
 
         /// Compresses the picked image, writes it to the parent's binding, and dismisses the picker.
+        ///
+        /// - Parameters:
+        ///   - picker: The picker.
+        ///   - info: What was picked.
         public func imagePickerController(_ picker: UIImagePickerController,
                                           didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
             if let image = info[.originalImage] as? UIImage {
@@ -100,6 +115,8 @@ public struct MediaPicker: UIViewControllerRepresentable {
         }
 
         /// Dismisses the picker without changing the binding.
+        ///
+        /// - Parameter picker: The picker.
         public func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
             picker.dismiss(animated: true)
         }

@@ -17,7 +17,7 @@
 //  in RealityGraphView itself.
 //
 //  Created by Rodney Dyer on 2026.08.09.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import RealityKit
@@ -35,6 +35,7 @@ enum RealityGraphEntityBuilder {
     /// Carries the sphere radius an entity was created with, so `attachPhysics`
     /// can size a matching collision shape without re-deriving it from mesh bounds.
     private struct NodeRadiusComponent: Component {
+        /// The node's radius, in meters.
         var radius: Float
     }
 
@@ -50,7 +51,7 @@ enum RealityGraphEntityBuilder {
         graph.nodes.map { node in
             let radius = max(Float(node.size * options.nodeSizeMultiplier), 0.001)
             let mesh = MeshResource.generateSphere(radius: radius)
-            let material = SimpleMaterial(color: platformColor(from: node.color), isMetallic: false)
+            let material = SimpleMaterial(color: realityColor(from: node.color), isMetallic: false)
             let entity = ModelEntity(mesh: mesh, materials: [material])
             entity.name = node.name
             entity.components.set(NodeRadiusComponent(radius: radius))
@@ -80,7 +81,7 @@ enum RealityGraphEntityBuilder {
     ///   - options: Supplies the edge thickness.
     /// - Returns: One entity per edge, in edge order.
     static func makeEdgeEntities(for graph: Graph, options: RealityGraphOptions) -> [Entity] {
-        let material = SimpleMaterial(color: platformColor(from: .gray), isMetallic: false)
+        let material = SimpleMaterial(color: realityColor(from: .gray), isMetallic: false)
         return graph.edges.map { _ in
             let mesh = MeshResource.generateCylinder(height: 1.0, radius: options.edgeThickness)
             return ModelEntity(mesh: mesh, materials: [material])
@@ -172,15 +173,4 @@ enum RealityGraphEntityBuilder {
         let upper = idealLength * (1 + tolerance)
         return min(lower, upper)...max(lower, upper)
     }
-}
-
-/// Converts a SwiftUI `Color` to RealityKit's `Material.Color` (`UIColor` on
-/// iOS/visionOS, `NSColor` on macOS — a nested typealias on `Material`, not a
-/// standalone `RealityKit.Color` type) via `Color.Resolved`'s linear RGB
-/// components. `Material.Color`'s underlying type always has a matching
-/// `init(red:green:blue:alpha:)`, so this needs no platform branching.
-private func platformColor(from color: SwiftUI.Color) -> RealityKit.Material.Color {
-    let resolved = color.resolve(in: EnvironmentValues())
-    return RealityKit.Material.Color(red: CGFloat(resolved.red), green: CGFloat(resolved.green),
-                                      blue: CGFloat(resolved.blue), alpha: CGFloat(resolved.opacity))
 }

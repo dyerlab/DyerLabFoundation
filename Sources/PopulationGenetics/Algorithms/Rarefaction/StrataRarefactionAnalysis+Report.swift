@@ -15,7 +15,7 @@
 //  strata (or each locus's, with one locus).
 //
 //  Created by Rodney Dyer on 2026.11.16.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Matrix
@@ -82,7 +82,8 @@ extension StrataRarefactionAnalysis {
                                       + shortCells.joined(separator: ", ") + "."))
         }
         let methods = AnalysisReportTemplate.fill(template.methods, with: methodsValues(options: options))
-        let results = AnalysisReportTemplate.fill(template.results, with: ["summaries": summaries.joined(separator: " ")])
+        let results = AnalysisReportTemplate.fill(template.results,
+                                                  with: ["summaries": summaries.joined(separator: " ")])
         return AnalysisReport(analysisType: .rarefaction, tag: .strataRarefaction, options: options,
                               methods: methods, results: results, notes: notes)
     }

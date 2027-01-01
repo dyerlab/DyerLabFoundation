@@ -11,7 +11,7 @@
 //  PresentationZen
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Graph
@@ -55,7 +55,8 @@ public enum GraphCongruenceCapability: Capability {
             ("degrees of freedom", Double(test.df)), ("P", test.pValue),
         ]
         let table = ResultTable(statistics: rows, caption: "Pearson correlation of shortest-path distances over "
-                                + "node pairs connected in both graphs, as gstudio’s test_congruence(). P treats the pairs as independent.")
+                                + "node pairs connected in both graphs, as gstudio’s test_congruence(). P treats the "
+                                + "pairs as independent.")
         return CapabilityOutput(ResultDocument("Graph congruence", [.table(table)]))
     }
 }

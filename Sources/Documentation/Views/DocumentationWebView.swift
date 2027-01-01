@@ -18,7 +18,7 @@
 //  `UIViewRepresentable` conformances.
 //
 //  Created by Rodney Dyer on 2026.11.07.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -35,11 +35,16 @@ struct DocumentationWebView {
     let readAccess: URL?
 
     /// Makes the object that follows the view's navigation.
+    ///
+    /// - Returns: The coordinator.
     func makeCoordinator() -> Coordinator {
         Coordinator()
     }
 
     /// Makes the web view and loads the page.
+    ///
+    /// - Parameter coordinator: The object that follows its navigation.
+    /// - Returns: The web view.
     func makeWebView(coordinator: Coordinator) -> WKWebView {
         let webView = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
         webView.navigationDelegate = coordinator
@@ -48,6 +53,11 @@ struct DocumentationWebView {
     }
 
     /// Brings the web view to this page and anchor.
+    ///
+    /// - Parameters:
+    ///   - webView: The web view.
+    ///   - coordinator: The object that follows its navigation.
+    ///   - openURL: Opens links outside the help.
     func update(_ webView: WKWebView, coordinator: Coordinator, openURL: OpenURLAction) {
         coordinator.openURL = openURL
         coordinator.readAccess = readAccess

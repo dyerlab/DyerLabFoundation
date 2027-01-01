@@ -11,7 +11,7 @@
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2025.05.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -24,10 +24,12 @@ struct IndividualList: View {
     /// The data store providing individual data.
     @EnvironmentObject var dataStore: PopGenStore
 
+    /// The individuals listed.
     private var individuals: [Individual] {
         dataStore.fetchIndividuals()
     }
 
+    /// The individuals, one to a row.
     var body: some View {
         List(individuals) { individual in
             IndividualPlacard(individual: individual)

@@ -21,7 +21,7 @@
 //  extended (see `AMOVA.swift`'s `AnalysisTag.amovaPhiST`).
 //
 //  Created by Rodney Dyer on 2026.07.25.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 /// An open, string-backed label identifying the category of a persisted log
@@ -39,6 +39,7 @@ public struct LogType: Sendable, Equatable, Hashable, CustomStringConvertible {
         self.rawValue = rawValue
     }
 
+    /// The type's raw text.
     public var description: String { rawValue }
 
     /// File import/export, save/load, or other on-disk I/O.

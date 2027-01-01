@@ -11,7 +11,7 @@
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2024.05.04.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -24,10 +24,12 @@ struct GenotypeFrequencyTable: View {
     /// The frequency data to display.
     var freq: GenotypeFrequencies
 
+    /// A column for each allele.
     var columns: [GridItem] {
         Array(repeating: GridItem.init(), count: freq.alleles.count)
     }
 
+    /// Each allele above its frequency.
     var body: some View {
         ScrollView(.horizontal)  {
             LazyVGrid(columns: self.columns, content: {

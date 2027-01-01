@@ -15,7 +15,7 @@
 //  in their own suites.
 //
 //  Created by Rodney Dyer on 2026.11.02.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Testing
@@ -191,11 +191,15 @@ struct PopulationGeneticsAnalysisTests {
         parameters.thinning = 5
         let options = AnalysisOptions(iterations: 19, seed: 1)
         let reports: [AnalysisReport] = [
-            try #require(AMOVAAnalysis(distance: distances(), strata: ["A", "B", "A", "B"])?.perform(options: options)).report,
-            try #require(DiversityRarefactionAnalysis(genotypes: genotypes(), type: .Ho, size: 10)?.perform(options: options)).report,
-            try #require(DiversityRarefactionAnalysis(genotypes: genotypes(), type: .A, size: 10)?.perform(options: options)).report,
+            try #require(AMOVAAnalysis(distance: distances(), strata: ["A", "B", "A", "B"])?
+                .perform(options: options)).report,
+            try #require(DiversityRarefactionAnalysis(genotypes: genotypes(), type: .Ho, size: 10)?
+                .perform(options: options)).report,
+            try #require(DiversityRarefactionAnalysis(genotypes: genotypes(), type: .A, size: 10)?
+                .perform(options: options)).report,
             try #require(CorrelatedPaternityAnalysis(matrix: matrix, design: design)?.perform(options: options)).report,
-            try #require(OutcrossingAnalysis(matrix: matrix, design: design, parameters: parameters)?.perform(options: options)).report,
+            try #require(OutcrossingAnalysis(matrix: matrix, design: design, parameters: parameters)?
+                .perform(options: options)).report,
         ]
         for report in reports {
             #expect(!(report.methods + report.results).contains("{"), "\(report.methods) \(report.results)")

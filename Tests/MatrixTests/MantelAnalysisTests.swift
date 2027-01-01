@@ -13,37 +13,37 @@
 //  vegan parity cases come from Fixtures/generate_mantel_fixtures.R.
 //
 //  Created by Rodney Dyer on 2026.11.02.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
 import Testing
 @testable import Matrix
 
-private struct MantelFixture: Decodable {
-    let n: Int
-    let seed: Int
-    let method: String
-    let permutations: Int
-    let predictor: [[Double]]
-    let response: [[Double]]
-    let statistic: Double
-    let perm: [Double]
-    let signif: Double
-}
-
-private func loadFixtures() throws -> [String: MantelFixture] {
-    let url = URL(fileURLWithPath: #filePath)
-        .deletingLastPathComponent()
-        .appendingPathComponent("Fixtures/mantel_fixtures.json")
-    return try JSONDecoder().decode([String: MantelFixture].self, from: Data(contentsOf: url))
-}
-
-private enum TestMeasure: PairwiseMeasure {
-    static let columnName = "Test"
-}
-
 struct MantelAnalysisTests {
+
+    private struct MantelFixture: Decodable {
+        let n: Int
+        let seed: Int
+        let method: String
+        let permutations: Int
+        let predictor: [[Double]]
+        let response: [[Double]]
+        let statistic: Double
+        let perm: [Double]
+        let signif: Double
+    }
+
+    private func loadFixtures() throws -> [String: MantelFixture] {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .appendingPathComponent("Fixtures/mantel_fixtures.json")
+        return try JSONDecoder().decode([String: MantelFixture].self, from: Data(contentsOf: url))
+    }
+
+    private enum TestMeasure: PairwiseMeasure {
+        static let columnName = "Test"
+    }
 
     /// Five units on a line; distances are |i − j|, response is distance squared.
     private let line: [[Double]] = (0..<5).map { i in (0..<5).map { j in Double(abs(i - j)) } }

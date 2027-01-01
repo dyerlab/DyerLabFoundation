@@ -11,7 +11,7 @@
 //  Graph
 //
 //  Created by Rodney Dyer on 2025.05.21.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -30,6 +30,8 @@ public struct MapView: View {
     /// Divisor applied to each node's `size` when drawing its marker.
     @Binding public var nodeScaling: CGFloat
 
+    /// The node that was clicked.
+    /// Whether the clicked node's details are showing.
     @State private var selectedNodeID: UUID? = nil
     @State private var isPresentingInspector: Bool = false
 
@@ -45,6 +47,7 @@ public struct MapView: View {
         self._nodeScaling = nodeScaling
     }
 
+    /// The graph on the map.
     public var body: some View {
 
         Map {
@@ -97,21 +100,6 @@ public struct MapView: View {
         }
         #endif
 
-    }
-}
-
-enum MapStyleOption: String, CaseIterable, Hashable {
-    case standard, imagery, hybrid
-
-    var mapStyle: MapStyle {
-        switch self {
-        case .standard:
-            return .standard(elevation: .realistic)
-        case .imagery:
-            return .imagery(elevation: .realistic)
-        case .hybrid:
-            return .hybrid(elevation: .realistic)
-        }
     }
 }
 

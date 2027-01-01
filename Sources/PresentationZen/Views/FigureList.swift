@@ -11,7 +11,7 @@
 //  PresentationZen
 //
 //  Created by Rodney Dyer on 2026.11.06.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -99,6 +99,7 @@ public struct FigureList: View {
 
     // MARK: - Body
 
+    /// The list, or what to do when it is empty.
     public var body: some View {
         Group {
             if figures.isEmpty {
@@ -119,6 +120,7 @@ public struct FigureList: View {
         }
     }
 
+    /// The figures, one to a row.
     private var figureRows: some View {
         let list = List(figures, selection: $selection) { figure in
             FigureRow(figure: figure, localSource: localSource)
@@ -133,6 +135,7 @@ public struct FigureList: View {
         #endif
     }
 
+    /// The button that saves the current figure.
     private var footer: some View {
         HStack {
             Button("Save \(itemName)…", systemImage: "plus", action: save)
@@ -145,6 +148,7 @@ public struct FigureList: View {
 
     // MARK: - Menu
 
+    /// What can be done with a figure.
     @ViewBuilder
     private func menuItems(for figure: StoredFigure) -> some View {
         Button("Edit Title & Legend…") { perform(.edit, figure) }

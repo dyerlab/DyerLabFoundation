@@ -11,7 +11,7 @@
 //  MatrixTests
 //
 //  Created by Rodney Dyer on 2021.06.07.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Testing
@@ -191,7 +191,7 @@ struct VectorTests {
     @Test
     func vectorRandom() throws {
         // Test uniform [0,1]
-        let v1 = Vector.random(length: 100, type: .uniform_0_1)
+        let v1 = Vector.random(length: 100, type: .unitUniform)
         #expect(v1.count == 100, "Should have 100 elements")
 
         let min1 = try #require(v1.minimum)
@@ -200,7 +200,7 @@ struct VectorTests {
         #expect(max1 <= 1.0, "Maximum should be <= 1")
 
         // Test uniform [-1,1]
-        let v2 = Vector.random(length: 100, type: .uniform_neg1_1)
+        let v2 = Vector.random(length: 100, type: .signedUniform)
         #expect(v2.count == 100, "Should have 100 elements")
 
         let min2 = try #require(v2.minimum)
@@ -210,7 +210,7 @@ struct VectorTests {
 
         // Test normal distribution: should be finite and actually vary
         // (a broken generator returning all-zeros or NaN would be caught here).
-        let v3 = Vector.random(length: 100, type: .normal_0_1)
+        let v3 = Vector.random(length: 100, type: .standardNormal)
         #expect(v3.count == 100, "Should have 100 elements")
         #expect(v3.allSatisfy { $0.isFinite }, "All normal samples should be finite")
         #expect(v3.variance > 0, "Normal samples should have non-zero spread")

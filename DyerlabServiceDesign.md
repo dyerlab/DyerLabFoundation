@@ -42,7 +42,7 @@ The two never meet: each program has its own copy of the service, and the apps c
 
 | Part | Where |
 |---|---|
-| `Capability`, descriptions, `ResultDocument` | `PresentationZen/Capabilities/`, which sees both `AnalysisReport` and `FigureColumn` |
+| `Capability`, descriptions, `ResultDocument` | `PresentationZen/Models/{Capability,ResultDocument}/`, which sees both `AnalysisReport` and `FigureColumn` |
 | Table, matrix and graph capabilities | `PresentationZen/Capabilities/{Table,Graph}/` |
 | Genetic capabilities, and graph ones that need great-circle distance | `PopulationGenetics/Capabilities/` |
 | `AnalysisService`, `CapabilityCatalog`, file loading, JSON Schemas | `DyerlabService` |
@@ -112,8 +112,8 @@ app described as keeping data on the Mac may use it without asking.
 - `DatasetProfile` answers most checks from `ProjectStore.readSummary()`-style counts, without decoding genotypes.
 - Genotypes are already stored as one blob per locus (`genotype_blobs`), but the public API only reads the whole matrix.
   Per-locus analyses (diversity, Hardy–Weinberg, by-locus structure) need a call that reads some loci at a time.
-- **Built 2026-12-30:** the data library (`DyerlabService/Library/`) and the `.requests` component (`RequestStorage.md`).
-  Decided with the user: `.dyerlab` files in `~/Documents/dyerlab`, one per import, holding its derived datasets, threads
+- **Built 2026-12-30:** the data library (`DyerlabService/Models/Library/`) and the `.requests` component (`RequestStorage.md`).
+  Decided with the user: `.gstudio` files in `~/Documents/GeneticStudio`, one per import, holding its derived datasets, threads
   and results. An open SQLite connection does **not** stop iCloud syncing, so a session edits a copy in place and replaces
   the library file when it disconnects. Derived genotypes are recipes; graphs, and tables up to 1,000,000 values, are
   stored whole. Results over 500,000 values per part are shortened.

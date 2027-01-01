@@ -18,7 +18,7 @@
 //  level that lacks the measure picks the level's first.
 //
 //  Created by Rodney Dyer on 2026.11.08.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -75,6 +75,7 @@ public struct DistanceControls: View {
         .background(.bar)
     }
 
+    /// The button that computes the matrix, and the pickers for its units and measure.
     @ViewBuilder
     private var controls: some View {
         Button("Compute", systemImage: "play.fill", action: compute)

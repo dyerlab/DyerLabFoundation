@@ -11,7 +11,7 @@
 //  Matrix
 //
 //  Created by Rodney Dyer on 2026.07.13.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 /// A symmetric matrix of a pairwise measure among named groups (typically
@@ -34,6 +34,7 @@ public struct DistanceMatrix<Kind: PairwiseMeasure>: PairwiseMatrix, Sendable, E
     /// Names of the groups, in row/column order.
     public let groupNames: [String]
 
+    /// The distances above the diagonal.
     private var storage: SymmetricUpperTriangle<Double>
 
     /// Creates a zero matrix for the given groups.

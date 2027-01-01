@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# Generates GeoTIFF fixtures for importGeoTIFF (Sources/Matrix/Raster/importGeoTIFF.swift).
+# Generates GeoTIFF fixtures for importGeoTIFF (Sources/Matrix/Models/Raster/importGeoTIFF.swift).
 # Run with terra + jsonlite:
 #
 #   Rscript generate_geotiff_fixtures.R Tests/MatrixTests/Fixtures

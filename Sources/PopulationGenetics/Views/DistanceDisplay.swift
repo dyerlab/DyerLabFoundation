@@ -16,7 +16,7 @@
 //  units.
 //
 //  Created by Rodney Dyer on 2026.11.08.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Matrix
@@ -53,6 +53,7 @@ public struct DistanceDisplay: View {
         }
     }
 
+    /// The distribution of the distances, with a summary beside it.
     private var distribution: some View {
         let values = data.pairValues
         let label = "Distance" + (data.units.map { " (\($0))" } ?? "")
@@ -73,6 +74,7 @@ public struct DistanceDisplay: View {
         }
     }
 
+    /// A row of the summary, with the distance's units.
     private func summaryRow(_ name: String, _ value: String) -> some View {
         GridRow {
             Text(name).foregroundStyle(.secondary)
@@ -80,6 +82,7 @@ public struct DistanceDisplay: View {
         }
     }
 
+    /// A distance to two decimals, or a dash if there is none.
     private func format(_ value: Double?) -> String {
         guard let value, value.isFinite else { return "–" }
         return value.formatted(.number.precision(.fractionLength(2)))

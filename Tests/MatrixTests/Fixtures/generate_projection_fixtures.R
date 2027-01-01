@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# Generates point fixtures for MapProjection (Sources/Matrix/Raster/MapProjection*.swift): longitude/latitude
+# Generates point fixtures for MapProjection (Sources/Matrix/Models/Raster/MapProjection*.swift): longitude/latitude
 # points and their projected coordinates from PROJ, through terra::project. Run with terra + jsonlite:
 #
 #   Rscript generate_projection_fixtures.R Tests/MatrixTests/Fixtures

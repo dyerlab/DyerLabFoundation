@@ -11,9 +11,8 @@
 //  DyerlabServiceTests
 //
 //  Created by Rodney Dyer on 2026.12.31.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
-
 
 import Foundation
 import PopulationGenetics
@@ -25,7 +24,7 @@ import Testing
 struct SavedHelpTests {
 
     @Test func onlyTheQuestionIsSaved() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).dyerlab")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).gstudio")
         defer { try? FileManager.default.removeItem(at: url) }
         let store = ProjectStore()
         try await store.create(at: url, components: [.requests], projectName: "Help")

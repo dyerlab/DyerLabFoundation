@@ -19,7 +19,7 @@
 //  alleles for Gst or too few for Dest.
 //
 //  Created by Rodney Dyer on 2026.11.07.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -113,6 +113,7 @@ public struct StructureControls: View {
 
     // MARK: - Analysis
 
+    /// The pickers for the table and its statistics.
     @ViewBuilder
     private var analysis: some View {
         Picker("Table", selection: $spec.table) {
@@ -180,10 +181,12 @@ public struct StructureControls: View {
 
     // MARK: - Running
 
+    /// The number of permutations, at least 1.
     private var permutationCount: Binding<Int> {
         Binding { permutations } set: { permutations = max(1, $0) }
     }
 
+    /// The button that estimates, and what sets how it runs.
     @ViewBuilder
     private var running: some View {
         Button("Estimate", systemImage: "play.fill", action: estimate)
@@ -222,6 +225,7 @@ public struct StructureControls: View {
 
     // MARK: - Description
 
+    /// What will be estimated, and any concerns about it.
     @ViewBuilder
     private var description: some View {
         VStack(alignment: .leading, spacing: 2) {

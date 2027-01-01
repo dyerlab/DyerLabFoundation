@@ -11,7 +11,7 @@
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2025.05.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -28,6 +28,7 @@ struct StratumPlacard: View {
     /// The number of individuals tagged with this stratum.
     var count: Int
 
+    /// The stratum's name and size.
     var body: some View {
         HStack(alignment: .bottom) {
             Text(name)

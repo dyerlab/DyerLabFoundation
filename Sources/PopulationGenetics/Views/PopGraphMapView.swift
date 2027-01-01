@@ -11,7 +11,7 @@
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2026.10.24.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import MapKit
@@ -41,6 +41,7 @@ public struct PopGraphMapView: View {
     /// Nodes are drawn here, so coordinate edits move them without re-estimating the graph.
     public let centroids: [String: CLLocationCoordinate2D]
 
+    /// The kind of map.
     @State private var style: MapBaseStyle = .standard
 
     /// Creates a map of a graph.
@@ -53,6 +54,7 @@ public struct PopGraphMapView: View {
         self.centroids = centroids
     }
 
+    /// The map, with a picker for its style.
     public var body: some View {
         let nodes = placedNodes
         let positions = Dictionary(uniqueKeysWithValues: nodes.map { ($0.id, $0.coordinate) })

@@ -13,7 +13,7 @@
 //  Draws a graph on a map.
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Graph
@@ -41,7 +41,8 @@ public enum GraphMapCapability: Capability {
     /// - Parameter size: The option's value.
     /// - Returns: The words.
     static func sizeWords(_ size: String) -> String {
-        size == "node_size" ? "node size, which in a population graph is the genetic variance within the population" : size
+        size == "node_size"
+            ? "node size, which in a population graph is the genetic variance within the population" : size
     }
 
     /// Draws the map.

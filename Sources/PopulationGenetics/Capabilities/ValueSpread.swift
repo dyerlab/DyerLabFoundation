@@ -11,7 +11,7 @@
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2026.12.31.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import DyerlabCore
@@ -51,8 +51,8 @@ struct ValueSpread {
                 FigureColumn(name: unit, values: .text(indices.map { names[$0] })),
                 FigureColumn(name: statistic.symbol, role: .y, values: .numbers(indices.map { statistic.values[$0] })),
             ]
-            let caption = "Density of \(statistic.symbol) across \(values.count.formatted()) \(units). The curve is smoothed, "
-                + "so it runs a little past the lowest and highest values."
+            let caption = "Density of \(statistic.symbol) across \(values.count.formatted()) \(units). The curve is "
+                + "smoothed, so it runs a little past the lowest and highest values."
             blocks.append(.plot(ResultPlot(ResultTable(columns, caption: caption), form: .density,
                                            xLabel: statistic.name, yLabel: "Density")))
         }

@@ -11,7 +11,7 @@
 //  PopulationGeneticsTests
 //
 //  Created by Rodney Dyer on 2026.11.02.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -19,11 +19,11 @@ import Testing
 import Matrix
 @testable import PopulationGenetics
 
-private enum TestKind: PairwiseMeasure {
-    static let columnName = "Test"
-}
-
 struct IsolationByDistanceTests {
+
+    private enum TestKind: PairwiseMeasure {
+        static let columnName = "Test"
+    }
 
     private let names = ["P1", "P2", "P3", "P4", "P5"]
 
@@ -48,7 +48,9 @@ struct IsolationByDistanceTests {
     private func linearized(log: Bool) -> (response: [[Double]], predictor: [[Double]]) {
         let (f, km) = matrices()
         let response = (0..<5).map { i in (0..<5).map { j in i == j ? 0 : f[i, j] / (1 - f[i, j]) } }
-        let predictor = (0..<5).map { i in (0..<5).map { j in i == j ? 0 : (log ? Foundation.log(km[i, j]) : km[i, j]) } }
+        let predictor = (0..<5).map { i in
+            (0..<5).map { j in i == j ? 0 : (log ? Foundation.log(km[i, j]) : km[i, j]) }
+        }
         return (response, predictor)
     }
 
@@ -75,7 +77,8 @@ struct IsolationByDistanceTests {
         let (_, shuffled) = matrices(separationOrder: ["P4", "P1", "P5", "P3", "P2"])
         let options = AnalysisOptions(iterations: 50, seed: 1)
         let a = try #require(IsolationByDistanceAnalysis(differentiation: f, separation: km)?.run(options: options))
-        let b = try #require(IsolationByDistanceAnalysis(differentiation: f, separation: shuffled)?.run(options: options))
+        let b = try #require(IsolationByDistanceAnalysis(differentiation: f, separation: shuffled)?
+                                 .run(options: options))
         #expect(a.distribution == b.distribution)
     }
 

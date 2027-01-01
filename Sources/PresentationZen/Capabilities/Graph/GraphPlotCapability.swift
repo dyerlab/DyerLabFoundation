@@ -13,7 +13,7 @@
 //  Draws a graph by its own connections, not on a map.
 //
 //  Created by Rodney Dyer on 2026.12.31.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Graph
@@ -27,8 +27,8 @@ public enum GraphPlotCapability: Capability {
     /// What it is, what it needs and its options.
     public static let description = CapabilityDescription(
         id: "graph_plot", title: "Graph plot",
-        summary: "Draws the graph as a network, laid out by its connections (Kamada–Kawai): nodes joined by short paths "
-            + "are close together. It needs no coordinates.",
+        summary: "Draws the graph as a network, laid out by its connections (Kamada–Kawai): nodes joined by "
+            + "short paths are close together. It needs no coordinates.",
         isNotFor: "Showing where the nodes are: use graph_map.",
         synonyms: ["plot the graph", "draw the network", "show the graph", "network layout", "graph space", "topology"],
         example: "Plot the graph", accepts: .graph, requirements: [DataRequirement(1, .nodes)],
@@ -41,6 +41,7 @@ public enum GraphPlotCapability: Capability {
     ///   - arguments: What the sizes show.
     ///   - context: The graph's name.
     /// - Returns: A network.
+    /// - Throws: `KamadaKawaiError` if the graph can't be laid out even with every edge equally long.
     public static func perform(_ input: GraphSnapshot, _ arguments: CapabilityArguments,
                                context: CapabilityContext) throws -> CapabilityOutput {
         let size = arguments.text("size") ?? "node_size", graph = input.makeGraph()
@@ -62,8 +63,8 @@ public enum GraphPlotCapability: Capability {
         let network = ResultNetwork(nodes, edges: edges, sizeName: size == "node_size" ? "node size" : size,
                                     caption: ResultMap.caption(
             "Nodes are placed by a Kamada–Kawai layout, so that distances on the page are close to those along the "
-                + "graph’s shortest paths. Every edge is drawn a little longer than its weight, so that short ones show. "
-                + "Only distances mean anything: not directions, nor how far apart separate "
+                + "graph’s shortest paths. Every edge is drawn a little longer than its weight, so that short "
+                + "ones show. Only distances mean anything: not directions, nor how far apart separate "
                 + "parts are", size: GraphMapCapability.sizeWords(size)))
         let unsized = nodes.filter { $0.size == nil }.map(\.name)
         if !unsized.isEmpty {

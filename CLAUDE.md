@@ -44,9 +44,9 @@ travel between workstations, so they're repeated here.
   closed enums.
 - **SwiftUI:** keep views shallow. Avoid single-child wrapper containers, and extract blocks repeated 3+ times into
   small subviews, so Xcode previews keep working.
-- **Swift Coding Protocol** : a file header, one declaration per file, DocC on every public
-  symbol, Swift Testing, `LocalizedError`, and previews for views. Analyses return `nil` from a failable init;
-  they don't throw.
+- **Swift code** follows `~/BrainTree/Reference/Agents/coding-guidelines-swift.md` (called the "Swift Coding Protocol"
+  elsewhere in this file). Read it before creating or substantially editing any `.swift` file; it isn't summarized here,
+  so that the two can't disagree. If the vault isn't on this machine, say so and match the surrounding code.
 - **Plans not finished:** the gravity-field plot (`GravityFieldPlan.md` in the repo root, rewritten 2026-12-30: the
   surface is done as `GravitySurface`, the rest not started; the renderer is still the user's call, 2D `Canvas` or
   RealityKit) and a multi-topology "chromosome walk" persistence schema (deferred
@@ -55,7 +55,7 @@ travel between workstations, so they're repeated here.
   JSON lists at that scale. Expected shape: shared nodes, a `graphs` table, and `graph_schema_version` 2, with
   existing files migrating so their edges become graph 1. All apps keep using `ProjectStore`'s schemes.
 - **Middle layer, built 2026-12-30** (design and open items in `DyerlabServiceDesign.md`). An analysis
-  describes itself with `Capability` (`PresentationZen/Capabilities/`; the genetic ones in
+  describes itself with `Capability` (`PresentationZen/Models/Capability/`; the genetic ones in
   `PopulationGenetics/Capabilities/`), `DyerlabService`'s `CapabilityCatalog.standard` lists it, and `AnalysisService`
   checks and runs requests. `~/Coding/DyerLabMCP` (its own package, MCP Swift SDK) turns every capability into an MCP
   tool. The user's requirements: it must be a valid MCP server for any model, and **GeneticStudio is a shell on the
@@ -85,9 +85,10 @@ travel between workstations, so they're repeated here.
   - The MCP server only reads, only in `--allow` folders, and refuses projects whose `local_only` metadata is `"true"`.
   - `BetweennessCentrality` counts one arbitrary path when several tie, so it can change between runs; capabilities use
     `GraphSnapshot.normalizedBetweenness()` (matches igraph) instead.
-- **Data library (2026-12-30):** `DyerlabService/Library/` (`DataLibrary`, `DataSession`) and the `.requests`
+- **Data library (2026-12-30):** `DyerlabService/Models/Library/` (`DataLibrary`, `DataSession`) and the `.requests`
   component (`datasets`, `dataset_columns`, `requests`, `request_results`; format in `RequestStorage.md`, a public format
-  R reads, so a schema change updates it and `requests_schema_version`). Files are `.dyerlab`. iCloud ignores SQLite
+  R reads, so a schema change updates it and `requests_schema_version`). Files are `.gstudio`
+  (user, 2027-01-01: for two days they were `.dyerlab`; the gstudio R package is to read them). iCloud ignores SQLite
   locks, so sessions work on a copy outside the folder and replace the file on disconnect; never open a library file for
   writing. `ProjectStore.saveSnapshot` doesn't carry `.requests`.
   - **One dataset per file, called a notebook in the app** (user, 2026-12-30): extracted genotypes and every graph get
@@ -111,7 +112,7 @@ travel between workstations, so they're repeated here.
   it, words are a request, so "? What is Ae" explains Ae and "What is Ae?" estimates it. Help is a card in the thread;
   the "…" menu on a result opens the same topic in a popover. The file keeps only `HelpReference` (topic id and words,
   `kind` `help`), so the text can change without touching notebooks.
-  - `DyerlabService/Help/`: `HelpLibrary` writes each analysis's topic from its description. Written by hand:
+  - `DyerlabService/Models/Help/`: `HelpLibrary` writes each analysis's topic from its description. Written by hand:
     `HelpTopic+Statistics` (so far Ae and those of `genetic_structure`; add the analysis to `everyStatisticIsExplained`
     when its statistics are done), and `guidance` and `furtherExamples` in `HelpTopic+Capability`.
   - **Definitions and assumptions belong to the analyses, not the app** (user, 2026-12-31): work on them here and in
@@ -202,7 +203,7 @@ travel between workstations, so they're repeated here.
   `AnalysisSymbol.names` (app) for each new capability; a test checks. Cards from before today show the date, not the
   time.
 - **Maps and diversity without a partition (2026-12-30):** `ResultDocument.Block.map(ResultMap)`
-  (`PresentationZen/Capabilities/Map/`; format in `RequestStorage.md`) comes from `population_map` (genotypes) and
+  (`PresentationZen/Models/ResultDocument/`; format in `RequestStorage.md`) comes from `population_map` (genotypes) and
   `graph_map`, with `size` naming what the circles show. `ResultMapView` fetches Apple's tiles for Standard and
   Satellite; its Plain background (`PlainMap`, also used for pictures) uses no network. `genetic_diversity` defaults to
   `by: none`, the density over loci from all adults pooled (user, 2026-12-30: thousands of loci are coming); `by` also
@@ -225,7 +226,7 @@ travel between workstations, so they're repeated here.
 - **Matrices schema v2 (2026-11-08):** the `matrices` table gained a nullable `spec` TEXT column (app-defined JSON,
   like a figure's `spec`); v1 files read with no spec and migrate in place when opened read-write — the first
   component migration. **Distance matrices are computed, never stored** (the user's decision, 2026-11-08: 5,000
-  individuals compute in ~90 ms but are ~450 MB of JSON and take ~3 s to decode). `PopulationGenetics/Distance/`:
+  individuals compute in ~90 ms but are ~450 MB of JSON and take ~3 s to decode). `PopulationGenetics/Models/Distance/`:
   `DistanceSpec`, `DistanceAnalysis`, haversine with R = 6371 km and strata at the mean of their distinct coordinates,
   both matching gstudio's `strata_distance()`/`strata_coordinates()` (`Fixtures/generate_distance_fixtures.R`).
   Genetic measures (`DistanceSpec+Measure`, raw values = gstudio `genetic_distance()` modes, plus `phi_st`):
@@ -332,8 +333,8 @@ Everything is committed and pushed: DyerlabFoundation `main`, DyerLabMCP `main`,
 `main` is still the document app). The user works on two machines with the same `~/Coding` layout. `git log` has the
 history, so don't record here what is or isn't committed.
 
-`swift test list` counts test functions: Matrix 237, Graph 133, PresentationZen 171, PopulationGenetics 631,
-DyerlabService 71, DyerlabCore 17, Documentation 7, umbrella 1. The app has 127 and DyerLabMCP 12. PopulationGenetics
+`swift test list` counts test functions: Matrix 237, Graph 133, PresentationZen 174, PopulationGenetics 631,
+DyerlabService 71, DyerlabCore 17, Documentation 7, umbrella 1. The app has 129 and DyerLabMCP 12. PopulationGenetics
 takes about 70 s; run the targets side by side with `--skip-build --filter`.
 
 **Next: move the log out of this file into Obsidian** (user, 2026-12-30; to be done on the laptop). This file keeps the
@@ -418,12 +419,28 @@ All SwiftUI views for `Matrix`/`Vector` (plus general data-communication views: 
 
 ### Source layout
 
+Reorganized 2027-01-01 (user). **Each target is laid out as if it could be its own package**, and who owns a type decides
+where its code goes:
+- `Models/<Object>/` holds everything about an object the target defines: the type, its `Type+Topic.swift` extensions,
+  its results and its errors. To find something about a graph, look in `Graph/Models/Graph/`.
+- **One declaration per file, named after it**, in sources and tests. Operators are one to a file in
+  `Matrix/Models/{Matrix,Vector}/Operators/`, named for the operation (`Matrix+ScalarAddition.swift`). A test suite's
+  helpers are nested in it or in `<Suite>+Fixtures.swift`; fixtures decode with `JSONDecoder.fixtures`, which turns R's
+  snake_case keys into lowerCamelCase properties.
+- `Extensions/` holds only extensions of types the target doesn't define, including those of other targets here
+  (`Graph/Extensions/AnalysisType+Graph.swift` extends Matrix's type).
+- `Types/` holds data types used across the target. An enum that serves one object stays with that object.
+- `Algorithms/` (`Analyses/` in PresentationZen), `Capabilities/`, `Protocols/` and `Views/` are as before; an
+  extension of a view or an analysis sits beside it.
+
 ```
 Sources/
-  Matrix/          — Matrices/, Vectors/, Algorithms/, Analysis/, Protocols/, Types/, Raster/, Resistance/,
-                     Operators.swift
-  Graph/           — Models/{Graph,Node,Edge,Path}.swift, Extensions/{Adjacency,Centrality}.swift
-                     Extensions/  ← also the downstream popgraph-analysis ports (domain-neutral, so
+  Matrix/          — Algorithms/, Extensions/, Models/{Analysis,Matrix,Random,Raster,Resistance,Vector}/,
+                     Protocols/, Types/
+  Graph/           — Extensions/, Models/, Views/
+                     Models/Graph/ ← Graph, GraphSnapshot, Node, Edge, Path, Adjacency, Centrality, with
+                                    Gravity/, Isolation/, Contortion/ and Import/ inside. Also
+                                    the downstream popgraph-analysis ports (domain-neutral, so
                                     here not in PopulationGenetics): GraphAsymmetries, AsymmetricWeights /
                                     AsymmetricPopulationGraph, CongruenceTopology / TestCongruence,
                                     Graph.subtractingEdges, GraphNeighborhood (undirected helpers);
@@ -436,7 +453,7 @@ Sources/
                                     tests/testthat/test-swift-parity.R asserts the R side.
                                     EdgeContortion / GraphPaths / GravitySurface ← edge_contortion(),
                                     to_sf(what = "paths"), gravity_surface() (1.17).
-                                    GeneticGravity.swift ← gstudio 1.15's genetic-gravity core:
+                                    Gravity/ ← gstudio 1.15's genetic-gravity core:
                                     NeighbourhoodWeights / GravityEdges / SourceSinkScores /
                                     DirectionalConditionalGeneticDistance(Graph) (neighbourhood_weights(),
                                     gravity_edges(), source_sink_scores(), dcgd()) — deterministic,
@@ -450,8 +467,8 @@ Sources/
                                     matters — exact while eigenvalues are distinct, distributional
                                     within a repeated eigenvalue. gravity_field()/plotting are R-only so far
                                     (GravityFieldPlan.md); the surface is GravitySurface.
-                     Layout/{Camera,Core,Simulation}/
-                             Core/KamadaKawai.swift ← rewritten 2026-12-31 (LayoutAlgorithm.kamadaKawai,
+                     Models/Layout/{Camera,Core,Simulation}/
+                             Core/KamadaKawaiSolver.swift ← rewritten 2026-12-31 (LayoutAlgorithm.kamadaKawai,
                              selectable alongside Fruchterman–Reingold; gstudio's layout = "kk" is the default
                              weighting). It reaches R's energy or close to it on the fixtures
                              (Tests/GraphTests/KamadaKawaiTests.swift), not R's coordinates.
@@ -461,18 +478,19 @@ Sources/
                                           (RealityKit-based 3D visualization; the intended long-term
                                           replacement for GraphCanvasView across iOS/macOS/visionOS — see
                                           realitykit_unification_decision)
-                     IO/     ← file import: importPGraph, importGeoJSON, GraphExampleData
+                     Models/Graph/Import/ ← file import: importPGraph, importGeoJSON, GraphExampleData
                      Data/   ← bundled example graph files (lopho.pgraph, lopho.geojson)
-  DyerlabCore/     — Array+Double, Date, String+CSV, String+Language, Double+Sentiment, NLPTags
-  PresentationZenCore/ — Analyses/ (PointCluster, internal kMeansClustering), Charts/, DataTable/, Extensions/,
-                     Models/, Protocols/, Tables/, Views/
-  PresentationZen/ — Analyses/, Charts/, DataTable/ (Matrix/R/null-distribution/pairwise/transforms extensions),
-                     Extensions/, Models/, Tables/, Views/
-                     MatrixViews/    ← Matrix + Vector SwiftUI views
-  PopulationGenetics/ — Genetic/, DataStore/, Persistence/, Simulation/, PopulationGraph/,
-                     Algorithms/, Models/, Protocols/, Types/, Extensions/, Views/, ExampleData/
-                     PopulationGraph/  ← also Phase 2b of the downstream popgraph-analysis port
-                                          (genotype-driven, so here rather than Graph's Extensions/):
+  DyerlabCore/     — Extensions/, Types/: Array+Double, Date, String+CSV, String+Language, Double+Sentiment, NLPTags
+  PresentationZenCore/ — Analyses/ (PointCluster, internal kMeansClustering), Extensions/, Models/{Charts,DataTable}/,
+                     Protocols/, Types/, Views/{Calendar,Charts,Tables}/
+  PresentationZen/ — Analyses/, Capabilities/{Graph,Table}/, Extensions/ (DataTable's Matrix/R/null-distribution/
+                     pairwise/transforms ones too), Models/{Capability,Decoration,ResultDocument,StoredFigure}/, Types/,
+                     Views/{Charts,Matrix,Results}/ (Matrix/ has the Matrix + Vector views)
+  PopulationGenetics/ — Algorithms/, Capabilities/, Extensions/, Types/, Views/, ExampleData/,
+                     Models/{Distance,Diversity,Genetic,GenotypeMatrix,ImportedDataset,Parentage,Persistence,
+                     PopGenStore,PopulationGraph,Simulation,Stratum,Structure}/
+                     Models/PopulationGraph/  ← also Phase 2b of the downstream popgraph-analysis port
+                                          (genotype-driven, so here rather than in Graph):
                                           PermutePopgraph ← permute_popgraph(), re-estimating
                                           PopulationGraph() per draw via RMersenneTwister (bit-exact R parity).
                                           Fixtures: Tests/PopulationGeneticsTests/Fixtures/
@@ -486,7 +504,7 @@ Sources/
                                           sample(replace=TRUE) instead of sampling::strata(method="srswr"), which
                                           both mis-paired resampled rows with the original unsorted groups vector
                                           on non-stratum-sorted input and wasn't RNG-parity-portable.
-  DyerlabService/  — AnalysisService, Capabilities/ (catalog, schemas), Datasets/ (loader, file access, examples)
+  DyerlabService/  — Extensions/, Models/{AnalysisService,CapabilityCatalog,Datasets,Help,Library}/
   DyerlabFoundation/ — DyerlabFoundation.swift (@_exported imports)
 Tests/
   MatrixTests/          GraphTests/          PresentationZenTests/
@@ -521,7 +539,7 @@ decision, confirmed 2026-07-14: **`Sources/PopulationGenetics/` in this repo is 
 
 ### Analysis framework (2026-11-02)
 
-Analyses share one interface, defined in `Sources/Matrix/Analysis/`, because every one of them takes matrices or vectors:
+Analyses share one interface, defined in `Sources/Matrix/Models/Analysis/`, because every one of them takes matrices or vectors:
 - `Analysis` is a `Sendable` value holding already-checked inputs. Its failable `init` returns `nil` on unusable input
   (per the Swift Coding Protocol, analyses don't throw). `run(options: AnalysisOptions)` takes `iterations` and `seed`
   and returns an `AnalysisOutcome?`.
@@ -566,13 +584,13 @@ Analyses share one interface, defined in `Sources/Matrix/Analysis/`, because eve
   `AnalysisReport.logEntries` gives `.methods`, the notes, then `.results` (new `LogType`s);
   `ProjectStore.appendLog(report:)` writes them in one transaction. The citations in the templates were written from
   memory, so check them before publishing. In particular, BORICE is cited as Koelling, Monnahan & Kelly 2012, while
-  the `OutcrossingMath.swift` comment says "Ritland & Ritland's BORICE".
+  the `Outcrossing.swift` comment says "Ritland & Ritland's BORICE".
 - Pairwise outcomes conform to `PairwiseScatterRepresentable` and expose a `PairwiseScatter` (series of `PairwisePoint`
   plus a `RegressionLine`), which PresentationZen's `PairwiseScatterPlot` draws.
 
 ### Rasters (2026-11-03; projections 2026-11-04)
 
-`Sources/Matrix/Raster/` holds `Raster` (a `Sendable` struct, not a `Matrix` subclass: single band, `[Float]`
+`Sources/Matrix/Models/Raster/` holds `Raster` (a `Sendable` struct, not a `Matrix` subclass: single band, `[Float]`
 row-major with the northernmost row first, `Float.nan` = missing, laid out over a `RasterExtent` in a
 `CoordinateReferenceSystem`), `GeographicBounds`, `RasterColorRamp`, the projections (`MapProjection`, `Ellipsoid`),
 and a self-contained GeoTIFF reader (`importGeoTIFF`, `TIFFFile`, `TIFFImageLayout`, `TIFFDecompression`,
@@ -617,7 +635,7 @@ and a self-contained GeoTIFF reader (`importGeoTIFF`, `TIFFFile`, `TIFFImageLayo
 
 ### Resistance distances (2026-11-04)
 
-`Sources/Matrix/Resistance/` builds a `CellGraph` from a resistance `Raster` on the raster's own grid (no
+`Sources/Matrix/Models/Resistance/` builds a `CellGraph` from a resistance `Raster` on the raster's own grid (no
 reprojection) and computes least-cost and randomized-shortest-path (`RandomizedShortestPaths`) distances between
 sites. Decisions confirmed with the user:
 - A step costs its ground length times the mean resistance of the two cells, which is gdistance's
@@ -718,9 +736,8 @@ and checking the diagnostics file was empty). There is no `swift-docc-plugin` de
 only needed for CLI-driven `swift package generate-documentation`/hosting; Xcode's own "Build Documentation" and
 the `xcrun docc convert` verification method above don't need it.
 
-Eight of the nine catalogs convert with zero diagnostics as of 2026-11-21 (`DyerlabCore` and `PresentationZenCore`
-landing pages added for the split). `Documentation` reports one: "No symbol matched 'Documentation'" for its
-landing-page title, though its symbol graph names the module `Documentation`; not yet investigated. To re-verify: `swift package dump-symbol-graph --minimum-access-level public`, copy
+All nine catalogs convert with zero diagnostics, and every public symbol has a doc comment (2027-01-01). Internal and
+private declarations have one too, `body` and stored properties included; keep it so when adding code. To re-verify: `swift package dump-symbol-graph --minimum-access-level public`, copy
 `.build/out/symbolgraph/<Target>.symbols.json` plus its `<Target>@*.symbols.json` extension graphs into a
 per-target directory, then `xcrun docc convert Sources/<Target>/<Target>.docc --additional-symbol-graph-dir <dir>
 --diagnostics-file <file>`.
@@ -776,4 +793,4 @@ Linguistics (Matrix + PresentationZen) is affected by the Matrix and Presentatio
     - `DatasetSummary`'s `individualCount`/`locusCount`/`markerComposition`/`hasParentage`/`hasGraph`/`hasResults`/`hasLog` are now optional (`nil` = component not present in the file at all, vs. `false`/`0` = present but empty) — plus a new `hasMatrices`.
     - New: `addMatrix(_:name:description:)`/`matrices()`/`matrixData(named:)` for attaching named generic `Matrix` objects (e.g. a derived Fst distance matrix) — works in `Data` (encode/decode via `Matrix`'s existing `Codable` conformance), not a live `Matrix`, since `Matrix` isn't `Sendable`.
     - New `PersistenceError.componentNotPresent(String)` case when reading/writing a component a file wasn't created with.
-    - See `Sources/PopulationGenetics/Persistence/ProjectStore.swift` and its `ProjectStore+*.swift` extensions for the full API; `PopGenStore+Persistence.swift` is a worked reference migration.
+    - See `Sources/PopulationGenetics/Models/Persistence/ProjectStore.swift` and its `ProjectStore+*.swift` extensions for the full API; `PopGenStore+Persistence.swift` is a worked reference migration.

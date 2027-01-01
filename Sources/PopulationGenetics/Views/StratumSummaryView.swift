@@ -14,7 +14,7 @@
 //  and its data checked, one at a time.
 //
 //  Created by Rodney Dyer on 2026.11.09.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -63,6 +63,7 @@ public struct StratumSummaryView: View {
 
     // MARK: - Sections
 
+    /// The stratum's name, and where it is.
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(report.name)
@@ -72,6 +73,7 @@ public struct StratumSummaryView: View {
         }
     }
 
+    /// The diversity at each locus.
     private var lociTable: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(report.offspringCount > 0 ? "Diversity among the mothers" : "Diversity")

@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # Generates R-reference fixtures for the Kamada-Kawai layout port
-# (Sources/Graph/Layout/Core/KamadaKawai.swift <- igraph::layout_with_kk()).
+# (Sources/Graph/Models/Layout/Core/KamadaKawaiSolver.swift <- igraph::layout_with_kk()).
 # Run with gstudio + igraph + jsonlite installed:
 #   Rscript generate_layout_fixtures.R Tests/GraphTests/Fixtures
 

@@ -1,10 +1,10 @@
 # Requests and results in a data file
 
-How a `.dyerlab` file keeps its datasets, what was asked of them, and the answers.
+How a `.gstudio` file keeps its datasets, what was asked of them, and the answers.
 
 ## Overview
 
-A `.dyerlab` file is a ``ProjectStore`` SQLite file, the same format as `.gstudio`. This component adds the datasets
+A `.gstudio` file is a ``ProjectStore`` SQLite file. This component adds the datasets
 made from the imported data, and each one's thread of requests. Like the figures, it is plain SQL and JSON so that R can
 read it with `RSQLite` and `jsonlite`. Its version is `requests_schema_version` in `meta`, now 1.
 
@@ -81,7 +81,7 @@ in `loci`. A decorated graph has the facts in its `node_attributes`.
 
 ```r
 library(DBI)
-con <- dbConnect(RSQLite::SQLite(), "data.dyerlab", flags = RSQLite::SQLITE_RO)
+con <- dbConnect(RSQLite::SQLite(), "data.gstudio", flags = RSQLite::SQLITE_RO)
 results <- dbGetQuery(con, "SELECT q.prompt, r.title, r.content FROM request_results r
                             JOIN requests q ON q.uuid = r.request_uuid
                             WHERE r.kind = 'result' ORDER BY q.ordinal, r.position")

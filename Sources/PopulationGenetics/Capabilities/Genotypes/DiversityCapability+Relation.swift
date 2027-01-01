@@ -14,7 +14,7 @@
 //  or each population.
 //
 //  Created by Rodney Dyer on 2026.12.31.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Matrix
@@ -39,7 +39,8 @@ extension DiversityCapability {
         guard !statistics.isEmpty else {
             throw RequestProblem(parameter: "against", "Choose two different statistics to relate.")
         }
-        guard !["position", "contig", "population_and_locus", "latitude", "longitude", "sample_size"].contains(by) else {
+        guard !["position", "contig", "population_and_locus", "latitude", "longitude",
+                "sample_size"].contains(by) else {
             throw RequestProblem(parameter: "by", "With one statistic against another, each point is a locus, a "
                                  + "population or a group of populations. Leave out by: \(by).")
         }
@@ -72,7 +73,8 @@ extension DiversityCapability {
         }
 
         func column(_ index: Int, role: DataColumnRole? = nil, rows: [Int]) -> FigureColumn {
-            FigureColumn(name: all[index].response.rawValue, role: role, values: .numbers(rows.map { values[index][$0] }))
+            FigureColumn(name: all[index].response.rawValue, role: role,
+                         values: .numbers(rows.map { values[index][$0] }))
         }
         let title = "\(statistics.map(\.rawValue).joined(separator: ", ")) against \(against.rawValue)"
         if output == "table" {

@@ -15,7 +15,7 @@
 //  draw them all. It is data only; PresentationZen draws it.
 //
 //  Created by Rodney Dyer on 2026.11.02.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 /// Pairwise points in one or more series, with axis labels.

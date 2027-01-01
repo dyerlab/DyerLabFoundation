@@ -11,7 +11,7 @@
 //  PresentationZenCore
 //
 //  Created by Rodney Dyer on 2024.12.01.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -21,7 +21,9 @@ import CoreGraphics
 /// in `kMeansClustering(points:k:)`.
 public class PointCluster {
 
+    /// The points nearest this cluster.
     var points: [Point3D] = []
+    /// The cluster's center.
     var center: Point3D
 
     /// Creates an empty cluster centered at `center`.

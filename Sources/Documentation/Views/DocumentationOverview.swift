@@ -15,7 +15,7 @@
 //  its members. Choosing one shows it.
 //
 //  Created by Rodney Dyer on 2026.11.07.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -27,6 +27,7 @@ struct DocumentationOverview: View {
     /// The help it belongs to.
     let library: DocumentationLibrary
 
+    /// The entry's summary and links to its children.
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {

@@ -11,7 +11,7 @@
 //  PresentationZenCore
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -22,6 +22,7 @@ import Foundation
 /// `as.numeric()` reads.
 extension FigureColumn: Codable {
 
+    /// The names of the JSON fields, which are part of the file format.
     private enum Key: String, CodingKey { case name, role, kind, values }
 
     /// Reads a column.
@@ -61,6 +62,11 @@ extension FigureColumn.Values {
     }
 
     /// Reads a list of values of a known kind.
+    ///
+    /// - Parameters:
+    ///   - decoder: Where to read the list from.
+    ///   - kind: The kind, as in ``kindName``.
+    /// - Throws: `DecodingError` if the kind is unknown or a value isn't of it.
     package init(from decoder: any Decoder, kind: String) throws {
         var list = try decoder.unkeyedContainer()
         switch kind {
@@ -97,6 +103,9 @@ extension FigureColumn.Values {
     }
 
     /// Writes the values as a plain list.
+    ///
+    /// - Parameter encoder: Where to write the list.
+    /// - Throws: Any error from the encoder.
     package func encode(to encoder: any Encoder) throws {
         var list = encoder.unkeyedContainer()
         switch self {

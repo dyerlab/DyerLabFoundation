@@ -11,7 +11,7 @@
 //  PresentationZen
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Matrix
@@ -32,6 +32,14 @@ package struct PrincipalComponentsReport {
     package let grouping: FigureColumn?
 
     /// Creates a report.
+    ///
+    /// - Parameters:
+    ///   - sdev: The components' standard deviations.
+    ///   - rotation: The loadings, a row per variable; or `nil` to leave them out.
+    ///   - scores: The scores, a row per unit.
+    ///   - variables: The variables' names.
+    ///   - units: The units' names.
+    ///   - grouping: A further column of the scores table, such as each unit's population.
     package init(sdev: Vector, rotation: Matrix?, scores: Matrix, variables: [String], units: [String],
                  grouping: FigureColumn? = nil) {
         self.sdev = sdev

@@ -1,0 +1,44 @@
+//                      _                 _       _
+//                   __| |_   _  ___ _ __| | __ _| |__
+//                  / _` | | | |/ _ \ '__| |/ _` | '_ \
+//                 | (_| | |_| |  __/ |  | | (_| | |_) |
+//                  \__,_|\__, |\___|_|  |_|\__,_|_.__/
+//                        |_ _/
+//
+//         Making Population Genetic Software That Doesn't Suck
+//
+//  ResultPlot+Shortening.swift
+//  PresentationZen
+//
+//  Violins that keep their shape with fewer values.
+//
+//  Created by Rodney Dyer on 2026.12.30.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
+//
+
+import PresentationZenCore
+
+extension ResultPlot {
+    /// The most values kept for a group.
+    private static let valuesPerGroup = 200
+
+    /// Violins drawn from evenly spaced quantiles of each group, which have nearly the same shape and mean.
+    ///
+    /// - Parameter limit: The most values to keep in all.
+    /// - Returns: The plot, or `nil` if there are too many groups or the roles aren't bound.
+    func shortenedViolins(toValues limit: Int) -> ResultPlot? {
+        guard let data = DataTable(figureColumns: table.columns), let x = table.columns.first(where: { $0.role == .x }),
+              let y = table.columns.first(where: { $0.role == .y }) else { return nil }
+        let groups = ViolinGroup.groups(in: data), count = min(Self.valuesPerGroup, limit / max(1, 2 * groups.count))
+        guard count >= ViolinGroup.fewestForShape else { return nil }
+        let kept = groups.map { ViolinGroup.quantiles(of: $0.values, count: count) }
+        var short = self
+        short.table = ResultTable([
+            FigureColumn(name: x.name, role: .x, values: .text(zip(groups, kept).flatMap { group, values in
+                Array(repeating: group.name, count: values.count)
+            })),
+            FigureColumn(name: y.name, role: .y, values: .numbers(kept.flatMap(\.self))),
+        ], caption: table.caption)
+        return short
+    }
+}

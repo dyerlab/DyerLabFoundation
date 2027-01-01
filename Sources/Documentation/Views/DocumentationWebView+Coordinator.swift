@@ -15,7 +15,7 @@
 //  sends every other link to the user's browser.
 //
 //  Created by Rodney Dyer on 2026.11.07.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -36,6 +36,8 @@ extension DocumentationWebView {
         var openURL: OpenURLAction?
 
         /// Scrolls to the anchor, if there is one.
+        ///
+        /// - Parameter webView: The web view.
         func scroll(_ webView: WKWebView) {
             guard let anchor else {
                 webView.callAsyncJavaScript("window.scrollTo(0, 0)", arguments: [:], in: nil, in: .page)
@@ -46,11 +48,20 @@ extension DocumentationWebView {
         }
 
         /// Scrolls to the anchor once a page has loaded.
+        ///
+        /// - Parameters:
+        ///   - webView: The web view.
+        ///   - navigation: The navigation that finished.
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             if anchor != nil { scroll(webView) }
         }
 
         /// Keeps the help's own links in the view and opens the rest in the browser.
+        ///
+        /// - Parameters:
+        ///   - webView: The web view.
+        ///   - navigationAction: What the reader asked for.
+        /// - Returns: Whether the view may follow the link.
         func webView(_ webView: WKWebView,
                      decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
             guard navigationAction.navigationType == .linkActivated, let url = navigationAction.request.url else {

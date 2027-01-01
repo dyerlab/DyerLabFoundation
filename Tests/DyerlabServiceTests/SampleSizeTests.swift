@@ -11,7 +11,7 @@
 //  DyerlabServiceTests
 //
 //  Created by Rodney Dyer on 2026.12.31.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -52,7 +52,8 @@ struct SampleSizeTests {
         let service = try await service()
         func run(_ options: [String: JSONValue]) async throws -> ResultDocument {
             let defaults: [String: JSONValue] = ["statistics": .array([.string("He")]), "by": .string("sample_size")]
-            return try await service.run("genetic_diversity", on: "d1", options: defaults.merging(options) { $1 }).result
+            return try await service.run("genetic_diversity", on: "d1",
+                                         options: defaults.merging(options) { $1 }).result
         }
         let result = try await run(["output": .string("plot")]), plot = try #require(plots(result).first)
         #expect(plot.form == .scatter && plot.xLabel == "N, adults genotyped")

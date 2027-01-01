@@ -14,7 +14,7 @@
 //  the posterior over strata from log-likelihoods (gstudio's .locus_loglik() and .posterior()).
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation

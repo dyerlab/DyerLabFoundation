@@ -11,7 +11,7 @@
 //  PresentationZen
 //
 //  Created by Rodney Dyer on 2026.11.06.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -28,11 +28,13 @@ public struct StoredFigureView: View {
         self.figure = figure
     }
 
+    /// The best of the figure's images: the full figure, the preview, or any other.
     private var image: DLImage? {
         (figure.image(named: StoredFigure.figureImageName) ?? figure.previewImage ?? figure.images.first)
             .flatMap { DLImage(data: $0.data) }
     }
 
+    /// The table, the plot, or an image of it, whichever the figure can give.
     public var body: some View {
         if figure.isTable, let table = figure.table {
             TabularOutputView(table, title: figure.title, caption: figure.legend)
@@ -48,6 +50,7 @@ public struct StoredFigureView: View {
         }
     }
 
+    /// An image scaled to fit.
     private func picture(_ image: DLImage) -> some View {
         Image(dlImage: image)
             .resizable()

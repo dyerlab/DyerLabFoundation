@@ -11,7 +11,7 @@
 //  PresentationZenCore
 //
 //  Created by Rodney Dyer on 2026.11.07.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -49,6 +49,7 @@ public struct TableExportMenu: View {
         }
     }
 
+    /// A menu item for an output, if it is one of those offered.
     @ViewBuilder
     private func item(_ title: String, _ output: TableExportOutput) -> some View {
         if outputs.contains(output) {

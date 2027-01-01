@@ -11,7 +11,7 @@
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2025.05.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -23,6 +23,7 @@ import SwiftUI
 struct IndividualPlacard: View {
     /// The individual to display.
     var individual: Individual
+    /// The individual's name and coordinates.
     var body: some View {
         HStack {
             Text(individual.name)

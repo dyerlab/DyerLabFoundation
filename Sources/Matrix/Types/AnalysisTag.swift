@@ -30,7 +30,7 @@
 //  question the foundation has no business arbitrating.
 //
 //  Created by Rodney Dyer on 2026.07.14.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 /// An open, string-backed label identifying which analysis produced a
@@ -49,5 +49,6 @@ public struct AnalysisTag: Sendable, Equatable, Hashable, CustomStringConvertibl
         self.rawValue = rawValue
     }
 
+    /// The tag's raw text.
     public var description: String { rawValue }
 }

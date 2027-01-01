@@ -11,7 +11,7 @@
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import PresentationZen
@@ -27,14 +27,15 @@ public enum DiversityCapability: Capability {
             + "latitude, longitude or sample size.",
         isNotFor: "How different populations are from each other: use genetic_structure. Diversity "
             + "corrected for unequal sample sizes: use rarefaction. The number sampled, N, on its own: use "
-            + "population_summary, or locus_summary for the number at each locus. Effective population size (Ne), which no "
-            + "tool here estimates: Ae is the effective number of alleles.",
+            + "population_summary, or locus_summary for the number at each locus. Effective population size (Ne), "
+            + "which no tool here estimates: Ae is the effective number of alleles.",
         synonyms: ["heterozygosity", "gene diversity", "allelic richness", "inbreeding", "polymorphism"],
         example: "Plot He by population", accepts: .genotypes, requirements: [DataRequirement(1, .loci)],
         parameters: [
             ParameterDescription("statistics", "What to estimate.", .choice(DiversityType.capabilityChoices),
                                  allowsSeveral: true, whenOmitted: .uses(.list(["A", "Ae", "Ho", "He"]))),
-            ParameterDescription("by", "What each row or point is. Leave it out unless the request names one: “estimate "
+            ParameterDescription("by",
+                                 "What each row or point is. Leave it out unless the request names one: “estimate "
                                  + "Ae” is none, “Ae by population” is population.", .choiceOrName([
                 ParameterChoice("none", "No partition: the density across loci, from all adults together",
                                 synonyms: ["all loci", "distribution", "density"]),
@@ -53,7 +54,8 @@ public enum DiversityCapability: Capability {
                                 + "from, as in He ~ N", synonyms: ["N", "sample size", "number of individuals"]),
             ], .populationGroupings), whenOmitted: .uses(.text("none"))),
             .loci,
-            ParameterDescription("against", "Another statistic for the x-axis, only to relate two of them: “Fis ~ Ho” is "
+            ParameterDescription("against",
+                                 "Another statistic for the x-axis, only to relate two of them: “Fis ~ Ho” is "
                                  + "statistics Fis, against Ho. Each point is a locus, or a population or group if by "
                                  + "names one.", .choice(DiversityType.capabilityChoices), whenOmitted: .means("none")),
             ParameterDescription("output", "Whether to make a table or a plot. A plot by population, contig or another "
@@ -86,7 +88,9 @@ public enum DiversityCapability: Capability {
         return output
     }
 
-    private static func estimate(_ input: ImportedDataset, _ arguments: CapabilityArguments) throws -> CapabilityOutput {
+    /// Estimates the statistics in the form asked for.
+    private static func estimate(_ input: ImportedDataset, _ arguments: CapabilityArguments) throws
+        -> CapabilityOutput {
         let dataset = arguments.list("loci") == nil ? input
             : input.subset(loci: input.locusIndices(arguments.list("loci")))
         let options = DiversityPlotOptions(dataset: dataset)
@@ -155,6 +159,9 @@ public enum DiversityCapability: Capability {
     }
 
     /// The statistics' names, for a caption.
+    ///
+    /// - Parameter statistics: The statistics.
+    /// - Returns: Each symbol with its name, separated by semicolons.
     static func names(_ statistics: [DiversityType]) -> String {
         statistics.map { "\($0.rawValue), \($0.name.lowercased())" }.joined(separator: "; ")
     }
@@ -175,7 +182,8 @@ public enum DiversityCapability: Capability {
                 let (blocks, notes) = try values.spreadByContig(isMean: output == "bars")
                 return CapabilityOutput(ResultDocument("Genetic diversity by contig", blocks, notes: notes))
             }
-            let (table, notes) = try values.contigTable(caption: caption + ", then averaged over the loci on each contig.")
+            let (table, notes) = try values.contigTable(caption: caption
+                                                        + ", then averaged over the loci on each contig.")
             return CapabilityOutput(ResultDocument("Genetic diversity by contig", [.table(table)], notes: notes))
         }
         if by == "position" {
@@ -197,6 +205,11 @@ public enum DiversityCapability: Capability {
     // MARK: - By a partition
 
     /// The adults in each group of a partition, and a note on those in none.
+    ///
+    /// - Parameters:
+    ///   - grouping: The partition's name.
+    ///   - dataset: The genotypes.
+    /// - Returns: The groups with their adults, and the note, if there is one.
     static func groups(in grouping: String, dataset: ImportedDataset)
         -> (groups: [DiversityPlotOptions.Group], notes: [String]) {
         let members = Dictionary(grouping: dataset.adultOrdinals) {
@@ -224,7 +237,8 @@ public enum DiversityCapability: Capability {
         let caption = "Computed at each locus from a group’s adults together, whichever population they are in, then "
             + "averaged over the \(options.loci.count.formatted()) loci."
         if output == "density" {
-            var output = amongGroups(statistics, values, names: groups.map(\.name), grouping: grouping, caption: caption)
+            var output = amongGroups(statistics, values, names: groups.map(\.name), grouping: grouping,
+                                     caption: caption)
             output.result.notes += notes
             return output
         }
@@ -232,8 +246,10 @@ public enum DiversityCapability: Capability {
             FigureColumn(name: grouping, role: role, values: .text(groups.map(\.name)))
         }
         if output == "bars" {
-            return CapabilityOutput(ResultDocument("Genetic diversity", zip(statistics, columns).map { statistic, column in
-                .plot(ResultPlot(ResultTable([names(role: .x), column], caption: "\(self.names([statistic])). \(caption)"),
+            return CapabilityOutput(ResultDocument("Genetic diversity",
+                                                   zip(statistics, columns).map { statistic, column in
+                .plot(ResultPlot(ResultTable([names(role: .x), column],
+                                             caption: "\(self.names([statistic])). \(caption)"),
                                  form: .bars, xLabel: grouping, yLabel: statistic.name))
             }, notes: notes))
         }
@@ -243,11 +259,22 @@ public enum DiversityCapability: Capability {
         ], notes: notes))
     }
 
+    /// The calculators that estimate some statistics.
+    ///
+    /// - Parameters:
+    ///   - statistics: The statistics.
+    ///   - dataset: The genotypes.
+    ///   - options: The dataset's populations and loci.
+    /// - Returns: A calculator for each statistic, in the same order.
     static func calculators(_ statistics: [DiversityType], _ dataset: ImportedDataset,
                                     _ options: DiversityPlotOptions) -> [DiversityPlotCalculator] {
         statistics.map { DiversityPlotCalculator(dataset: dataset, options: options, response: $0) }
     }
 
+    /// Says how a population's value was made, for a caption.
+    ///
+    /// - Parameter options: The dataset's populations and loci.
+    /// - Returns: A sentence.
     static func averaged(_ options: DiversityPlotOptions) -> String {
         "Computed at each locus within a population, then averaged over the \(options.loci.count) loci."
     }
@@ -265,15 +292,17 @@ public enum DiversityCapability: Capability {
         blocks.append(.table(spread.summary(caption: "\(self.names(statistics)). \(caption)")))
         let empty = names.indices.count { index in values.contains { $0[index]?.isFinite != true } }
         if empty > 0 {
-            notes.append("\(empty.formatted()) \(empty == 1 ? spread.unit + " lacks" : spread.units + " lack") a value, "
-                         + "because none of the loci vary there or too few genotypes are present.")
+            let lacking = empty == 1 ? spread.unit + " lacks" : spread.units + " lack"
+            notes.append("\(empty.formatted()) \(lacking) a value, because none of the loci vary there or too few "
+                         + "genotypes are present.")
         }
         return CapabilityOutput(ResultDocument("Genetic diversity across \(spread.units)", blocks, notes: notes))
     }
 
     /// The spread over loci of each statistic within each group.
     private static func violins(_ statistics: [DiversityType], in grouping: String,
-                                groups: [DiversityPlotOptions.Group], dataset: ImportedDataset) throws -> CapabilityOutput {
+                                groups: [DiversityPlotOptions.Group], dataset: ImportedDataset) throws
+                                    -> CapabilityOutput {
         let loci = dataset.matrix.loci
         // One set of frequencies serves every statistic.
         let frequencies = groups.map { group in
@@ -287,7 +316,8 @@ public enum DiversityCapability: Capability {
                     guard let value = statistic.value(of: frequencies), value.isFinite else { return nil }
                     return (locus.name, value)
                 })
-            }, caption: "\(names([statistic])), at each of \(loci.count.formatted()) \(loci.count == 1 ? "locus" : "loci") "
+            }, caption: "\(names([statistic])), at each of \(loci.count.formatted()) "
+                + "\(loci.count == 1 ? "locus" : "loci") "
                 + "from all the adults in each \(grouping).", isPaired: true).plot()
             blocks.append(plot.block)
             notes += plot.notes
@@ -295,6 +325,7 @@ public enum DiversityCapability: Capability {
         return CapabilityOutput(ResultDocument("Genetic diversity", blocks, notes: notes))
     }
 
+    /// The table of the statistics by locus, by population, or by both.
     private static func table(_ statistics: [DiversityType], by: String, options: DiversityPlotOptions,
                               dataset: ImportedDataset) -> ResultTable {
         let calculators = Self.calculators(statistics, dataset, options), populations = options.populations
@@ -336,10 +367,12 @@ public enum DiversityCapability: Capability {
         return ResultTable(columns, caption: "\(names(statistics)). \(caption)")
     }
 
+    /// The x-axis an option names, or `nil` if it can't be one.
     private static func predictor(_ by: String) -> DiversityPlotSpec.Predictor? {
         by == "sample_size" ? .sampleSize : DiversityPlotSpec.Predictor(rawValue: by)
     }
 
+    /// The statistics plotted against what `by` names, one plot for each.
     private static func plots(_ statistics: [DiversityType], by: String, dataset: ImportedDataset,
                               options: DiversityPlotOptions) throws -> CapabilityOutput {
         guard let predictor = predictor(by) else {
@@ -348,14 +381,16 @@ public enum DiversityCapability: Capability {
         var blocks: [ResultDocument.Block] = [], notes: [String] = []
         for statistic in statistics {
             let spec = DiversityPlotSpec(response: statistic, predictor: predictor,
-                                         sample: by == "locus" || options.populations.isEmpty ? .pooled : .meanWithinGroups)
+                                         sample: by == "locus" || options.populations.isEmpty
+                                             ? .pooled : .meanWithinGroups)
             let data = DiversityPlotData(spec: spec, dataset: dataset)
             guard let table = data.dataTable(spec: spec), let form = data.plotForm(spec: spec) else {
                 if case .unavailable(let reason) = data.content { throw RequestProblem(reason) }
                 throw RequestProblem("There is nothing to plot.")
             }
             blocks.append(.plot(ResultPlot(ResultTable(table, caption: spec.suggestedLegend(options: options)),
-                                           form: form, xLabel: predictor == .sampleSize ? "N, adults genotyped" : data.xLabel,
+                                           form: form,
+                                           xLabel: predictor == .sampleSize ? "N, adults genotyped" : data.xLabel,
                                            yLabel: data.yLabel)))
             notes += data.exportNotes
         }

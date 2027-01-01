@@ -15,7 +15,7 @@
 //  (Fixtures/generate_strata_rarefaction_fixtures.R).
 //
 //  Created by Rodney Dyer on 2026.11.16.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -104,7 +104,8 @@ struct StrataRarefactionTests {
         #expect(!result.report.methods.contains("{"))
         #expect(result.rows(for: .Ae, locus: nil).count == analysis.strata.count)
         let long = try #require(result.distributionTable(for: .Ae))
-        #expect(long.rowCount == result.rows(for: .Ae, locus: nil).reduce(0) { $0 + $1.values.filter(\.isFinite).count })
+        #expect(long.rowCount ==
+                result.rows(for: .Ae, locus: nil).reduce(0) { $0 + $1.values.filter(\.isFinite).count })
         #expect(long.columnNames.contains("stratum") && long.columnNames.contains("Ae"))
         #expect(try #require(result.summaryTable(for: .Fis)).rowCount == analysis.strata.count)
 

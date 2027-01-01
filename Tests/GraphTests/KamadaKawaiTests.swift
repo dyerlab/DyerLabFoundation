@@ -14,7 +14,7 @@
 //  stay apart. The layouts R made (layout_fixtures.json) are a comparison, by energy.
 //
 //  Created by Rodney Dyer on 2026.12.31.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -22,45 +22,46 @@ import simd
 import Testing
 @testable import Graph
 
-private struct LayoutFixture: Decodable {
-    struct Link: Decodable {
-        let from: String
-        let to: String
-        let weight: Double?
-    }
-    let nodes: [String]
-    let edges: [Link]
-    let weighting: String
-    let x: [Double]
-    let y: [Double]
+struct KamadaKawaiTests {
 
-    var graph: Graph { makeGraph(nodes, edges.map { ($0.from, $0.to, $0.weight ?? 1) }) }
-    var weights: KamadaKawaiWeighting {
-        switch weighting {
-        case "unweighted": .unweighted
-        case "edgeWeights": .edgeWeights
-        default: .flooredEdgeWeights()
+    private struct LayoutFixture: Decodable {
+        struct Link: Decodable {
+            let from: String
+            let to: String
+            let weight: Double?
+        }
+        let nodes: [String]
+        let edges: [Link]
+        let weighting: String
+        let x: [Double]
+        let y: [Double]
+
+        var graph: Graph { KamadaKawaiTests.makeGraph(nodes, edges.map { ($0.from, $0.to, $0.weight ?? 1) }) }
+        var weights: KamadaKawaiWeighting {
+            switch weighting {
+            case "unweighted": .unweighted
+            case "edgeWeights": .edgeWeights
+            default: .flooredEdgeWeights()
+            }
         }
     }
-}
 
-private func fixture(_ name: String) throws -> LayoutFixture {
-    let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-        .appendingPathComponent("Fixtures/layout_fixtures.json")
-    return try #require(try JSONDecoder().decode([String: LayoutFixture].self, from: Data(contentsOf: url))[name])
-}
+    private func fixture(_ name: String) throws -> LayoutFixture {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("Fixtures/layout_fixtures.json")
+        return try #require(try JSONDecoder().decode([String: LayoutFixture].self, from: Data(contentsOf: url))[name])
+    }
 
-private func makeGraph(_ names: [String], _ links: [(String, String, Double)]) -> Graph {
-    let nodes = names.map { Node(name: $0, size: 1) }
-    let byName = Dictionary(uniqueKeysWithValues: nodes.map { ($0.name, $0) })
-    return Graph(nodes: nodes, edges: links.map { Edge(fromNode: byName[$0.0]!, toNode: byName[$0.1]!, weight: $0.2) })
-}
-
-struct KamadaKawaiTests {
+    private static func makeGraph(_ names: [String], _ links: [(String, String, Double)]) -> Graph {
+        let nodes = names.map { Node(name: $0, size: 1) }
+        let byName = Dictionary(uniqueKeysWithValues: nodes.map { ($0.name, $0) })
+        return Graph(nodes: nodes,
+                     edges: links.map { Edge(fromNode: byName[$0.0]!, toNode: byName[$0.1]!, weight: $0.2) })
+    }
 
     /// Distances that fit on a page are reproduced exactly.
     @Test func aTriangleGetsItsOwnSides() throws {
-        let graph = makeGraph(["a", "b", "c"], [("a", "b", 3), ("b", "c", 4), ("a", "c", 5)])
+        let graph = Self.makeGraph(["a", "b", "c"], [("a", "b", 3), ("b", "c", 4), ("a", "c", 5)])
         let p = try graph.kamadaKawaiLayout(weighting: .edgeWeights)
         #expect(abs(distance(p[0], p[1]) - 3) < 1e-4)
         #expect(abs(distance(p[1], p[2]) - 4) < 1e-4)
@@ -146,13 +147,13 @@ struct KamadaKawaiTests {
     }
 
     @Test func nodesAtOnePointSeparate() throws {
-        let graph = makeGraph(["a", "b", "c"], [("a", "b", 1), ("b", "c", 1), ("a", "c", 1)])
+        let graph = Self.makeGraph(["a", "b", "c"], [("a", "b", 1), ("b", "c", 1), ("a", "c", 1)])
         let p = try graph.kamadaKawaiLayout(weighting: .unweighted, initial: Array(repeating: .zero, count: 3))
         #expect(abs(distance(p[0], p[1]) - 1) < 1e-4 && abs(distance(p[1], p[2]) - 1) < 1e-4)
     }
 
     @Test func aHeldNodeStaysAndTheRestFollow() throws {
-        let graph = makeGraph(["a", "b", "c"], [("a", "b", 1), ("b", "c", 1)])
+        let graph = Self.makeGraph(["a", "b", "c"], [("a", "b", 1), ("b", "c", 1)])
         var solver = try KamadaKawaiSolver(graph: graph, weighting: .unweighted)
         solver.run()
         solver.fixedPositions[0] = SIMD2(20, 5)
@@ -172,10 +173,10 @@ struct KamadaKawaiTests {
         solver.run()
         #expect(solver.iteration == 5)
 
-        let zero = makeGraph(["a", "b"], [("a", "b", 0)])
+        let zero = Self.makeGraph(["a", "b"], [("a", "b", 0)])
         #expect(throws: KamadaKawaiError.nonPositiveWeight(0)) { try zero.kamadaKawaiLayout(weighting: .edgeWeights) }
-        #expect(try makeGraph([], []).kamadaKawaiLayout().isEmpty)
-        #expect(try makeGraph(["a"], []).kamadaKawaiLayout() == [.zero])
+        #expect(try Self.makeGraph([], []).kamadaKawaiLayout().isEmpty)
+        #expect(try Self.makeGraph(["a"], []).kamadaKawaiLayout() == [.zero])
     }
 
     @MainActor @Test func theOrchestratorRunsItToRest() {

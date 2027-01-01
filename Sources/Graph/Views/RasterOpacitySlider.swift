@@ -11,7 +11,7 @@
 //  Graph
 //
 //  Created by Rodney Dyer on 2026.11.03.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 #if !os(watchOS)
@@ -39,6 +39,7 @@ public struct RasterOpacitySlider: View {
         _opacity = opacity
     }
 
+    /// The opacity, above the slider.
     public var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Opacity \(opacity, format: .percent.precision(.fractionLength(0)))")
@@ -50,6 +51,8 @@ public struct RasterOpacitySlider: View {
         .background(.regularMaterial, in: .rect(cornerRadius: 8))
     }
 }
+
+// MARK: - Previews
 
 #Preview {
     @Previewable @State var opacity = 0.7

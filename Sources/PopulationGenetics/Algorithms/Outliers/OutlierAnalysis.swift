@@ -11,7 +11,7 @@
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2026.12.31.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -52,9 +52,13 @@ public struct OutlierAnalysis: Analysis {
 
     /// One locus ready to test.
     struct Sample: Sendable {
+        /// The locus's position in the dataset.
         let index: Int
+        /// The locus's name.
         let name: String
+        /// The adults genotyped at it in each population.
         let sizes: [Int]
+        /// Its heterozygosity and Fst.
         let locus: LocusDifferentiation
     }
 
@@ -85,7 +89,8 @@ public struct OutlierAnalysis: Analysis {
     ///   - methods: The methods (default both).
     ///   - threshold: The false discovery rate (default 0.05).
     ///   - fewestAdults: The fewest adults genotyped in a population at a locus for it to count there (default 5).
-    ///   - shareOfPopulations: The share of the populations that must count at a locus, and at least three (default 0.9).
+    ///   - shareOfPopulations: The share of the populations that must count at a locus, and at least three (default
+    ///     0.9).
     ///   - leastHeterozygosity: The least expected heterozygosity of a locus (default 0.1).
     ///   - tag: The outcome's label (default `AnalysisType.outlierLoci.tag`).
     /// - Returns: `nil` if there are fewer than three populations with enough adults, or too few loci for any of the
@@ -93,7 +98,8 @@ public struct OutlierAnalysis: Analysis {
     public init?(dataset: ImportedDataset, level: String? = nil, methods: [OutlierMethod] = OutlierMethod.allCases,
                  threshold: Double = 0.05, fewestAdults: Int = defaultFewestAdults,
                  shareOfPopulations: Double = defaultShareOfPopulations,
-                 leastHeterozygosity: Double = defaultLeastHeterozygosity, tag: AnalysisTag = AnalysisType.outlierLoci.tag) {
+                 leastHeterozygosity: Double = defaultLeastHeterozygosity,
+                 tag: AnalysisTag = AnalysisType.outlierLoci.tag) {
         let adults = dataset.adultsByStratum(atLeast: fewestAdults, level: level)
         let (partition, names) = StructureLoci.partition(adults.names)
         guard names.count >= 3 else { return nil }
@@ -119,9 +125,12 @@ public struct OutlierAnalysis: Analysis {
                   locus.heterozygosity >= leastHeterozygosity else { uninformative += 1; continue }
             samples.append(Sample(index: index, name: dataset.matrix.loci[index].name, sizes: sizes, locus: locus))
         }
-        guard methods.contains(where: { samples.count >= $0.fewestLoci }), threshold > 0, threshold < 1 else { return nil }
+        guard methods.contains(where: { samples.count >= $0.fewestLoci }), threshold > 0,
+              threshold < 1 else { return nil }
 
-        func loci(_ count: Int) -> String { "\(count.formatted()) \(count == 1 ? "locus was" : "loci were") not tested" }
+        func loci(_ count: Int) -> String {
+            "\(count.formatted()) \(count == 1 ? "locus was" : "loci were") not tested"
+        }
         var notes: [AnalysisNote] = []
         if !adults.omitted.isEmpty {
             notes.append(AnalysisNote(.assumption, "Populations with fewer than \(fewestAdults) adults were left out: "
@@ -132,10 +141,12 @@ public struct OutlierAnalysis: Analysis {
         }
         if incomplete > 0 {
             notes.append(AnalysisNote(.assumption, loci(incomplete) + " because fewer than \(needed) of the "
-                                      + "\(names.count) populations have \(fewestAdults) or more adults genotyped there."))
+                                      + "\(names.count) populations have \(fewestAdults) or more adults "
+                                      + "genotyped there."))
         }
         if uninformative > 0 {
-            notes.append(AnalysisNote(.assumption, loci(uninformative) + " because their expected heterozygosity is below "
+            notes.append(AnalysisNote(.assumption,
+                                      loci(uninformative) + " because their expected heterozygosity is below "
                                       + "\(leastHeterozygosity)."))
         }
         self.methods = OutlierMethod.allCases.filter(methods.contains)
@@ -167,17 +178,20 @@ public struct OutlierAnalysis: Analysis {
             findings[.chiSquare] = fit?.findings
             if fit == nil {
                 notes.append(AnalysisNote(.warning, "The chi-square method wasn’t used, because it needs at least "
-                                          + "\(OutlierMethod.chiSquare.fewestLoci) loci to fit and has \(samples.count)."))
+                                          + "\(OutlierMethod.chiSquare.fewestLoci) loci to fit and has "
+                                          + "\(samples.count)."))
             }
         }
-        if methods.contains(.islandModel), samples.count >= OutlierMethod.islandModel.fewestLoci, options.iterations > 0 {
+        if methods.contains(.islandModel), samples.count >= OutlierMethod.islandModel.fewestLoci,
+           options.iterations > 0 {
             if neutral > 0 {
                 let model = islandModel(options)
                 findings[.islandModel] = model.findings
                 limits = model.limits
                 neutral = model.fst
             } else {
-                notes.append(AnalysisNote(.warning, "The island model wasn’t used, because the populations don’t differ "
+                notes.append(AnalysisNote(.warning,
+                                          "The island model wasn’t used, because the populations don’t differ "
                                           + "more than sampling alone would make them."))
             }
         }
@@ -186,9 +200,10 @@ public struct OutlierAnalysis: Analysis {
         let expected = Double(populationCount - 1)
         if let degrees = fit?.distribution.degreesOfFreedom, degrees < Self.fewDegrees * expected {
             notes.append(AnalysisNote(.warning, "Fst varies more among loci than it would among "
-                + "\(populationCount) independent populations: it fits a chi-square with \(AnalysisReport.number(degrees)) "
-                + "degrees of freedom, not \(populationCount - 1). Some populations probably share more history or migrants "
-                + "than others, which makes neutral loci look like outliers, above all under the island model."))
+                + "\(populationCount) independent populations: it fits a chi-square with "
+                + "\(AnalysisReport.number(degrees)) degrees of freedom, not \(populationCount - 1). Some populations "
+                + "probably share more history or migrants than others, which makes neutral loci look like outliers, "
+                + "above all under the island model."))
         }
         notes.append(AnalysisNote(.assumption, "These loci are suggestions, not evidence of selection. Shared history, "
                                   + "bottlenecks, linkage and genotyping errors can also make a locus stand out."))
@@ -197,7 +212,8 @@ public struct OutlierAnalysis: Analysis {
                          heterozygosity: sample.locus.heterozygosity, fst: sample.locus.fst,
                          findings: findings.compactMapValues { $0[place] })
         }
-        return OutlierOutcome(tag: tag, loci: loci, methods: methods.filter { findings[$0] != nil }, neutralFst: neutral,
+        return OutlierOutcome(tag: tag, loci: loci, methods: methods.filter { findings[$0] != nil },
+                              neutralFst: neutral,
                               degreesOfFreedom: fit?.distribution.degreesOfFreedom, populationCount: populationCount,
                               limits: limits, notes: notes)
     }
@@ -243,6 +259,7 @@ public struct OutlierAnalysis: Analysis {
         }
     }
 
+    /// Turns P-values into findings, calling the loci whose q is at or below the threshold.
     private func called(_ pValues: [Double], _ directions: [OutlierLocus.Direction]) -> [OutlierLocus.Finding] {
         let q = benjaminiHochberg(pValues)
         return pValues.indices.map { index in

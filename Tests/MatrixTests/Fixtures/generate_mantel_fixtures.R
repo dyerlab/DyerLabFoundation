@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # Generates R-reference fixtures for MantelAnalysis
-# (Sources/Matrix/Analysis/MantelAnalysis.swift), a port of vegan's mantel().
+# (Sources/Matrix/Models/Analysis/MantelAnalysis.swift), a port of vegan's mantel().
 # Run with vegan + jsonlite:
 #
 #   Rscript generate_mantel_fixtures.R Tests/MatrixTests/Fixtures

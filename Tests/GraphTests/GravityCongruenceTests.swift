@@ -17,7 +17,7 @@
 //  (Fixtures/generate_gravity_congruence_fixtures.R).
 //
 //  Created by Rodney Dyer on 2026.11.16.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -53,8 +53,8 @@ struct GravityCongruenceTests {
         let graph1: FGraph, graph2: FGraph
         let gamma1: Double, gamma2: Double
         let seed: UInt64, nperm: Int
-        let rho: Double, p_rho: Double, rho_merged: Double, p_rho_merged: Double
-        let edge_concordance: Double, directed_edges: Int, p_edge: Double
+        let rho: Double, pRho: Double, rhoMerged: Double, pRhoMerged: Double
+        let edgeConcordance: Double, directedEdges: Int, pEdge: Double
         let nodes: [FNode]
         let edges: [FSharedEdge]
     }
@@ -62,7 +62,7 @@ struct GravityCongruenceTests {
     private func cases() throws -> [String: FCase] {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .appendingPathComponent("Fixtures/gravity_congruence_fixtures.json")
-        return try JSONDecoder().decode([String: FCase].self, from: Data(contentsOf: url))
+        return try JSONDecoder.fixtures.decode([String: FCase].self, from: Data(contentsOf: url))
     }
 
     private func graph(_ fixture: FGraph) -> Graph {
@@ -82,11 +82,11 @@ struct GravityCongruenceTests {
         let analysis = try #require(GravityCongruenceAnalysis(graph1: graph(c.graph1), graph2: graph(c.graph2),
                                                               gamma1: c.gamma1, gamma2: c.gamma2))
         let outcome = try #require(analysis.run(options: AnalysisOptions(iterations: c.nperm, seed: c.seed)))
-        #expect(close(outcome.rho, c.rho_merged), "\(name) rho \(outcome.rho) vs \(c.rho_merged)")
-        #expect(close(outcome.pValue ?? .nan, c.p_rho_merged, 1e-12), "\(name) P(rho)")
-        #expect(outcome.directedEdges == c.directed_edges)
-        #expect(close(outcome.edgeConcordance ?? .nan, c.edge_concordance))
-        #expect(close(outcome.edgePValue ?? .nan, c.p_edge, 1e-12))
+        #expect(close(outcome.rho, c.rhoMerged), "\(name) rho \(outcome.rho) vs \(c.rhoMerged)")
+        #expect(close(outcome.pValue ?? .nan, c.pRhoMerged, 1e-12), "\(name) P(rho)")
+        #expect(outcome.directedEdges == c.directedEdges)
+        #expect(close(outcome.edgeConcordance ?? .nan, c.edgeConcordance))
+        #expect(close(outcome.edgePValue ?? .nan, c.pEdge, 1e-12))
 
         #expect(outcome.nodes.map(\.stratum) == c.nodes.map(\.Stratum))
         for (swift, r) in zip(outcome.nodes, c.nodes) {
@@ -107,8 +107,8 @@ struct GravityCongruenceTests {
     @Test func nearTiesAreWhatSeparateUsFromGstudio() throws {
         let all = try cases()
         let chain = try #require(all["chain"]), gravity = try #require(all["gravity"])
-        #expect(chain.rho == chain.rho_merged && chain.p_rho == chain.p_rho_merged)   // no near-ties
-        #expect(gravity.rho != gravity.rho_merged)                                      // seven near-tied S₂
+        #expect(chain.rho == chain.rhoMerged && chain.pRho == chain.pRhoMerged)   // no near-ties
+        #expect(gravity.rho != gravity.rhoMerged)                                      // seven near-tied S₂
     }
 
     @Test func differentPopulationsHaveNoAnalysis() throws {

@@ -13,7 +13,7 @@
 //  Describes the kinds of loci genotyped.
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import DyerlabCore
@@ -47,7 +47,8 @@ public enum LocusSummaryCapability: Capability {
                 ParameterChoice("contig", "N at the loci on each contig",
                                 synonyms: ["contigs", "chromosomes", "scaffolds", "linkage group"]),
             ]), whenOmitted: .uses(.text("kind"))),
-            ParameterDescription("output", "A table, or a plot of N. By kind, the plot is the density of N across loci.",
+            ParameterDescription("output",
+                                 "A table, or a plot of N. By kind, the plot is the density of N across loci.",
                                  .choice([
                 ParameterChoice("table", "Table"),
                 ParameterChoice("plot", "Plot of N", synonyms: ["chart", "figure", "graph", "density"]),
@@ -70,7 +71,8 @@ public enum LocusSummaryCapability: Capability {
         let adults = input.adultOrdinals, loci = input.matrix.loci
         let found = input.matrix.columns.map { column in
             (frequencies: column.frequencies(over: adults),
-             genotyped: adults.isEmpty ? 0 : 100 * Double(adults.count { !column.isEmpty(at: $0) }) / Double(adults.count))
+             genotyped: adults.isEmpty ? 0 : 100 * Double(adults.count { !column.isEmpty(at: $0) })
+                / Double(adults.count))
         }
         let kinds: [(name: String, includes: (Double) -> Bool)] = [
             ("biallelic", { $0 == 2 }), ("multiallelic", { $0 > 2 }), ("monomorphic", { $0 == 1 }),
@@ -95,11 +97,13 @@ public enum LocusSummaryCapability: Capability {
             FigureColumn(name: "mean Ho", values: .numbers(mean(.Ho))),
             FigureColumn(name: "mean He", values: .numbers(mean(.He))),
             FigureColumn(name: "genotyped (%)", values: .numbers(groups.map { $0.loci.map(\.genotyped).mean() })),
-        ], caption: "Loci by the number of alleles seen among all \(adults.count.formatted()) adults together. A is the "
-            + "number of alleles, Ae the effective number, and Ho and He the observed and expected heterozygosity.")
+        ], caption: "Loci by the number of alleles seen among all \(adults.count.formatted()) adults together. "
+            + "A is the number of alleles, Ae the effective number, and Ho and He the observed and expected "
+            + "heterozygosity.")
 
         let complete = found.map(\.genotyped)
-        let rarer = found.filter { $0.frequencies.A == 2 }.map { min($0.frequencies.largest, 1 - $0.frequencies.largest) }
+        let rarer = found.filter { $0.frequencies.A == 2 }
+            .map { min($0.frequencies.largest, 1 - $0.frequencies.largest) }
         var statistics: [(name: String, value: Double?)] = [
             ("loci", Double(loci.count)),
             ("most alleles at a locus", found.map(\.frequencies.A).max()),

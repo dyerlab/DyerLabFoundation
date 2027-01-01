@@ -13,7 +13,7 @@
 //  An empty axis title still takes a line in Swift Charts, so compact charts add a title only when there is one.
 //
 //  Created by Rodney Dyer on 2026.11.20.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Charts

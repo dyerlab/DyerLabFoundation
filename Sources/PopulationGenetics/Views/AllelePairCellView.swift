@@ -16,7 +16,7 @@
 //  clicking elsewhere commits; Esc cancels.
 //
 //  Created by Rodney Dyer on 2026.10.23.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 #if os(macOS)
@@ -36,12 +36,19 @@ public final class AllelePairCellView: NSTableCellView, NSTextFieldDelegate {
     /// Called with `true` when editing begins and `false` when it ends.
     public var onEditingChanged: ((Bool) -> Void)?
 
+    /// Shows the genotype when it isn't being edited.
     private let display = NSTextField(labelWithString: "")
+    /// Edits the left allele.
     private let leftField = NSTextField()
+    /// Edits the right allele.
     private let rightField = NSTextField()
+    /// The separator between the two fields.
     private let separatorLabel = NSTextField(labelWithString: ":")
+    /// Holds the two fields.
     private let editors = NSStackView()
+    /// What separates the alleles in the value.
     private var separator = ":"
+    /// The genotype as it was before editing.
     private var value = ""
     /// Whether the two fields are showing instead of the label.
     private(set) var isEditing = false
@@ -162,6 +169,7 @@ public final class AllelePairCellView: NSTableCellView, NSTextFieldDelegate {
         }
     }
 
+    /// Whether the cursor is in either field.
     private var hasFocus: Bool {
         guard let editor = window?.firstResponder as? NSTextView,
               let field = editor.delegate as? NSTextField else { return false }
@@ -170,6 +178,7 @@ public final class AllelePairCellView: NSTableCellView, NSTextFieldDelegate {
 
     // MARK: - Ending an edit
 
+    /// Puts the label back, and passes on the edited genotype if it is to be kept.
     private func endEditing(commit: Bool) {
         guard isEditing else { return }
         isEditing = false
@@ -188,6 +197,7 @@ public final class AllelePairCellView: NSTableCellView, NSTextFieldDelegate {
         }
     }
 
+    /// The table the cell is in.
     private var enclosingTableView: NSTableView? {
         var view = superview
         while let current = view, !(current is NSTableView) { view = current.superview }

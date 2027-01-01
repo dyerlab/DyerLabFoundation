@@ -11,7 +11,7 @@
 //  DyerlabServiceTests
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -41,7 +41,9 @@ struct DataLibraryTests {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: root) }
         let folder = root.appendingPathComponent("library"), outside = root.appendingPathComponent("outside")
-        for url in [folder, outside] { try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true) }
+        for url in [folder, outside] {
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        }
         try await body(DataLibrary(folder: folder, workspace: root.appendingPathComponent("work")), outside)
     }
 
@@ -57,7 +59,8 @@ struct DataLibraryTests {
                      in session: DataSession) async throws -> ServiceReply {
         let reply = try await session.service.run(capability, on: id, options: options)
         if let made = reply.dataset { try await session.add(made) }
-        try await session.append(StoredRequest(dataset: id, prompt: capability, capability: capability, options: options,
+        try await session.append(StoredRequest(dataset: id, prompt: capability, capability: capability,
+                                               options: options,
                                                cards: [StoredCard(content: .result(reply.result),
                                                                   madeDataset: reply.dataset?.id)]))
         return reply
@@ -87,7 +90,7 @@ struct DataLibraryTests {
                 #expect(try await session.requests().count == 1)
                 #expect(try await session.close() == .unchanged)
             }
-            #expect(try names(in: library.folder) == ["beetles.dyerlab", "data.dyerlab", "rain.dyerlab"])
+            #expect(try names(in: library.folder) == ["beetles.gstudio", "data.gstudio", "rain.gstudio"])
             #expect(try names(in: outside) == ["beetles.gstudio", "data.csv", "rain.csv"])
             #expect(try Data(contentsOf: project) == before)
             let files = try await library.files()
@@ -117,7 +120,8 @@ struct DataLibraryTests {
                 #expect(file.metadata["funding"] == "NSF" && file.metadata["source_file"] == "data.csv")
             }
             let index = library.workspace.appendingPathComponent("index.json")
-            let old = try String(contentsOf: index, encoding: .utf8).replacingOccurrences(of: "\"metadata\"", with: "\"m\"")
+            let old = try String(contentsOf: index, encoding: .utf8)
+                .replacingOccurrences(of: "\"metadata\"", with: "\"m\"")
             try old.write(to: index, atomically: true, encoding: .utf8)
             #expect(try await library.files().first { $0.name == "data" }?.metadata["funding"] == "NSF")
         }
@@ -135,7 +139,8 @@ struct DataLibraryTests {
             #expect(kept > 0 && kept < 8)
             #expect(made.url != first && FileManager.default.fileExists(atPath: made.url.path))
             try await session.close()
-            for (url, count) in [(made.url, kept), (try #require(try await library.files().first { $0.url != made.url }).url, 8)] {
+            for (url, count) in
+                [(made.url, kept), (try #require(try await library.files().first { $0.url != made.url }).url, 8)] {
                 let opened = try await library.connect(to: url), id = try #require(await opened.datasets.first).id
                 #expect(try await opened.service.dataset(id).profile.names[.loci]?.count == count)
                 try await opened.close()
@@ -147,14 +152,14 @@ struct DataLibraryTests {
         try await withLibrary { library, outside in
             let path = try write(Self.genotypes, "data.csv", in: outside)
             for _ in 0..<2 { try await library.importFile(at: path).session.close() }
-            #expect(try names(in: library.folder) == ["data 2.dyerlab", "data.dyerlab"])
+            #expect(try names(in: library.folder) == ["data 2.gstudio", "data.gstudio"])
         }
     }
 
     @Test func aFailedImportLeavesNothing() async throws {
         try await withLibrary { library, outside in
             for path in [outside.appendingPathComponent("none.csv").path, try write("x", "notes.docx", in: outside),
-                         try write("not a database", "bad.dyerlab", in: outside)] {
+                         try write("not a database", "bad.gstudio", in: outside)] {
                 await #expect(throws: (any Error).self) { try await library.importFile(at: path) }
             }
             #expect(try names(in: library.folder).isEmpty)
@@ -278,7 +283,8 @@ struct DataLibraryTests {
             #expect(direct.result.request.hasPrefix("Genetic diversity of arapat: latitude greater than 27"))
             #expect(direct.result.notes.first?.contains("adults kept") == true)
             #expect(direct.result.provenance?.steps.map(\.capability) == ["filter_populations"])
-            let filtered = try #require(try await service.run(north.capability, on: "d1", options: north.options).dataset)
+            let filtered = try #require(try await service.run(north.capability, on: "d1",
+                                                              options: north.options).dataset)
             let second = try await service.run("genetic_diversity", on: filtered.id)
             #expect(direct.result.tables == second.result.tables && direct.result.tables[0].rowCount < 39)
 
@@ -293,7 +299,8 @@ struct DataLibraryTests {
             #expect(try await library.dataset("d1", in: part.url).profile == filtered.profile)
 
             await #expect(throws: RequestProblem.self) {
-                try await service.run("genetic_diversity", on: "d1", after: [RequestStep("genetic_structure", options: [:])])
+                try await service.run("genetic_diversity", on: "d1",
+                                      after: [RequestStep("genetic_structure", options: [:])])
             }
             try await session.close()
         }
@@ -312,7 +319,7 @@ struct DataLibraryTests {
             let before = try Data(contentsOf: file)
             try await run("genetic_diversity", in: session)
             #expect(try Data(contentsOf: file) == before)
-            #expect(try names(in: library.folder) == ["data.dyerlab"])
+            #expect(try names(in: library.folder) == ["data.gstudio"])
             #expect(try await session.publish() == .published)
             #expect(try await session.publish() == .unchanged)
             #expect(try Data(contentsOf: file) != before)
@@ -358,7 +365,7 @@ struct DataLibraryTests {
             #expect(await library.recover().isEmpty)
             session = nil
             let recovered = await library.recover()
-            #expect(recovered.map(\.name) == ["data.dyerlab"])
+            #expect(recovered.map(\.name) == ["data.gstudio"])
             #expect(try recovered.map { try $0.outcome.get() } == [.published])
             let again = try await library.connect(to: file)
             #expect(try await again.requests().map(\.prompt) == ["Import data.csv", "genetic_diversity"])
@@ -368,7 +375,7 @@ struct DataLibraryTests {
 
     @Test func aDamagedFileIsListedWithItsProblem() async throws {
         try await withLibrary { library, _ in
-            _ = try write("not a database", "bad.dyerlab", in: library.folder)
+            _ = try write("not a database", "bad.gstudio", in: library.folder)
             let file = try #require(try await library.files().first)
             #expect(file.datasets.isEmpty && file.problem != nil)
         }
@@ -383,7 +390,8 @@ struct DataLibraryTests {
             FigureColumn(name: "when", values: .dates([Date(timeIntervalSince1970: 1e9), nil, nil, nil, nil])),
             FigureColumn(name: "word", values: .text(["a", nil, "é|\"", "", "NA"])),
         ], caption: "Values")
-        let points = [PairwisePoint(from: "A", to: "B", x: 1, y: 2), PairwisePoint(from: "A", to: "C", x: 3, y: .infinity)]
+        let points = [PairwisePoint(from: "A", to: "B", x: 1, y: 2),
+                      PairwisePoint(from: "A", to: "C", x: 3, y: .infinity)]
         let scatter = PairwiseScatter(xLabel: "km", yLabel: "cGD", series: [
             PairwiseSeries(name: "all", points: points, line: RegressionLine(intercept: 0.1, slope: 0.2)),
         ])
@@ -427,7 +435,8 @@ struct DataLibraryTests {
 
     @Test func hugeResultsAreShortened() {
         let table = ResultTable([FigureColumn(name: "x", values: .numbers(Array(repeating: 1, count: 1000)))])
-        let short = ResultDocument("T", [.table(table), .plot(ResultPlot(table, form: .density))]).limited(toValues: 100)
+        let short =
+            ResultDocument("T", [.table(table), .plot(ResultPlot(table, form: .density))]).limited(toValues: 100)
         #expect(short.tables.map(\.rowCount) == [100] && short.notes.count == 1)
         guard case .text = short.blocks[1] else { Issue.record("a plot lost points"); return }
     }

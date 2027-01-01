@@ -18,7 +18,7 @@
 //  directional spec's JSON and a saved directional analysis.
 //
 //  Created by Rodney Dyer on 2026.11.21.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -27,47 +27,48 @@ import PresentationZen
 import Testing
 @testable import PopulationGenetics
 
-private struct FIBGD: Decodable {
-    let r: Double; let p: Double; let pairs: Int; let r2: Double; let slope: Double
-}
-
-private struct FDCGD: Decodable {
-    let delta_R2: Double; let pairs: Int; let R2_cGD: Double; let adj_R2_dcGD: Double
-    let forward_slope: Double; let reverse_slope: Double; let slope_ratio: Double
-}
-
-private struct FMatrix: Decodable {
-    let names: [String]; let values: [Double]
-}
-
-private struct FGravity: Decodable {
-    let seed: UInt64; let nperm: Int
-    let axis: [String: Double]; let scrambled_axis: [String: Double]
-    let ibgd: FIBGD; let dcgd: FDCGD; let scrambled_ibgd: FIBGD; let scrambled_dcgd: FDCGD
-}
-
-private struct FArapat: Decodable {
-    let seed: UInt64; let nperm: Int
-    let ibgd: FIBGD; let ibgd_latitude: FIBGD; let ibgd_longitude: FIBGD
-    let dcgd_latitude: FDCGD; let dcgd_km: FDCGD; let dcgd_matrix: FMatrix
-}
-
-private struct FIsolation: Decodable {
-    let gravity: FGravity; let arapat: FArapat
-}
-
 struct IsolationFixtureTests {
+
+    private struct FIBGD: Decodable {
+        let r: Double; let p: Double; let pairs: Int; let r2: Double; let slope: Double
+    }
+
+    private struct FDCGD: Decodable {
+        let deltaR2: Double; let pairs: Int; let r2Cgd: Double; let adjR2Dcgd: Double
+        let forwardSlope: Double; let reverseSlope: Double; let slopeRatio: Double
+    }
+
+    private struct FMatrix: Decodable {
+        let names: [String]; let values: [Double]
+    }
+
+    private struct FGravity: Decodable {
+        let seed: UInt64; let nperm: Int
+        let axis: [String: Double]; let scrambledAxis: [String: Double]
+        let ibgd: FIBGD; let dcgd: FDCGD; let scrambledIbgd: FIBGD; let scrambledDcgd: FDCGD
+    }
+
+    private struct FArapat: Decodable {
+        let seed: UInt64; let nperm: Int
+        let ibgd: FIBGD; let ibgdLatitude: FIBGD; let ibgdLongitude: FIBGD
+        let dcgdLatitude: FDCGD; let dcgdKm: FDCGD; let dcgdMatrix: FMatrix
+    }
+
+    private struct FIsolation: Decodable {
+        let gravity: FGravity; let arapat: FArapat
+    }
 
     private static let directory = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         .appendingPathComponent("Fixtures")
 
     private func fixture() throws -> FIsolation {
-        try DistanceFixtureData.decoder.decode(FIsolation.self,
-                                 from: Data(contentsOf: Self.directory.appendingPathComponent("isolation_fixtures.json")))
+        let url = Self.directory.appendingPathComponent("isolation_fixtures.json")
+        return try DistanceFixtureData.decoder.decode(FIsolation.self, from: Data(contentsOf: url))
     }
 
     private func gravity() throws -> ImportedDataset {
-        let csv = try String(contentsOf: Self.directory.appendingPathComponent("gravity_genotypes.csv"), encoding: .utf8)
+        let csv = try String(contentsOf: Self.directory.appendingPathComponent("gravity_genotypes.csv"),
+                             encoding: .utf8)
         return try importPopulationTable(csv: csv, layout: PopulationImportLayout(strataColumns: ["Population"],
                                                                                   nameColumn: "ID"))
     }
@@ -91,12 +92,12 @@ struct IsolationFixtureTests {
 
     private func expectDCGD(_ result: IBDResult, _ expected: FDCGD, sourceLocation: SourceLocation = #_sourceLocation) {
         let summary = result.spec.result
-        #expect(close(summary?.deltaR2, expected.delta_R2), "ΔR²", sourceLocation: sourceLocation)
-        #expect(close(summary?.r2, expected.R2_cGD), "R² cGD", sourceLocation: sourceLocation)
-        #expect(close(summary?.adjustedR2, expected.adj_R2_dcGD), "adj R² dcGD", sourceLocation: sourceLocation)
-        #expect(close(summary?.forwardSlope, expected.forward_slope), "forward", sourceLocation: sourceLocation)
-        #expect(close(summary?.reverseSlope, expected.reverse_slope), "reverse", sourceLocation: sourceLocation)
-        #expect(close(summary?.slopeRatio, expected.slope_ratio), "ratio", sourceLocation: sourceLocation)
+        #expect(close(summary?.deltaR2, expected.deltaR2), "ΔR²", sourceLocation: sourceLocation)
+        #expect(close(summary?.r2, expected.r2Cgd), "R² cGD", sourceLocation: sourceLocation)
+        #expect(close(summary?.adjustedR2, expected.adjR2Dcgd), "adj R² dcGD", sourceLocation: sourceLocation)
+        #expect(close(summary?.forwardSlope, expected.forwardSlope), "forward", sourceLocation: sourceLocation)
+        #expect(close(summary?.reverseSlope, expected.reverseSlope), "reverse", sourceLocation: sourceLocation)
+        #expect(close(summary?.slopeRatio, expected.slopeRatio), "ratio", sourceLocation: sourceLocation)
         #expect(summary?.orderedPairs == expected.pairs, sourceLocation: sourceLocation)
     }
 
@@ -107,7 +108,7 @@ struct IsolationFixtureTests {
     @Test func gravityIsolationByGraphDistanceMatchesR() throws {
         let f = try fixture().gravity
         let dataset = try gravity()
-        for (axis, expected) in [(f.axis, f.ibgd), (f.scrambled_axis, f.scrambled_ibgd)] {
+        for (axis, expected) in [(f.axis, f.ibgd), (f.scrambledAxis, f.scrambledIbgd)] {
             let spec = IBDSpec(genetic: DistanceSpec(measure: .cgd, level: Self.population),
                                axis: IBDSpec.Axis(source: .positions, name: "Deme", positions: axis),
                                permutations: f.nperm, seed: f.seed)
@@ -121,7 +122,7 @@ struct IsolationFixtureTests {
     @Test func gravityDirectionalIsolationByGraphDistanceMatchesR() throws {
         let f = try fixture().gravity
         let dataset = try gravity()
-        let cases = [(f.axis, f.ibgd, f.dcgd), (f.scrambled_axis, f.scrambled_ibgd, f.scrambled_dcgd)]
+        let cases = [(f.axis, f.ibgd, f.dcgd), (f.scrambledAxis, f.scrambledIbgd, f.scrambledDcgd)]
         for (axis, ibgd, dcgd) in cases {
             let spec = IBDSpec(genetic: DistanceSpec(measure: .dcgd, level: Self.population),
                                axis: IBDSpec.Axis(source: .positions, name: "Deme", positions: axis),
@@ -145,9 +146,9 @@ struct IsolationFixtureTests {
         let cgd = DistanceSpec(measure: .cgd, level: Self.population)
         expectIBGD(try run(IBDSpec(genetic: cgd, permutations: f.nperm, seed: f.seed), dataset), f.ibgd)
         expectIBGD(try run(IBDSpec(genetic: cgd, axis: IBDSpec.Axis(source: .latitude), permutations: f.nperm,
-                                   seed: f.seed), dataset), f.ibgd_latitude)
+                                   seed: f.seed), dataset), f.ibgdLatitude)
         expectIBGD(try run(IBDSpec(genetic: cgd, axis: IBDSpec.Axis(source: .longitude), permutations: f.nperm,
-                                   seed: f.seed), dataset), f.ibgd_longitude)
+                                   seed: f.seed), dataset), f.ibgdLongitude)
     }
 
     @Test func arapatDirectionalIsolationByGraphDistanceMatchesR() throws {
@@ -155,18 +156,18 @@ struct IsolationFixtureTests {
         let dataset = try DistanceFixtureData.completeArapat()
         let dcgd = DistanceSpec(measure: .dcgd, level: Self.population)
         let alongLatitude = try run(IBDSpec(genetic: dcgd, axis: IBDSpec.Axis(source: .latitude)), dataset)
-        expectDCGD(alongLatitude, f.dcgd_latitude)
+        expectDCGD(alongLatitude, f.dcgdLatitude)
         #expect(alongLatitude.spec.separationLabel == "Latitude difference (°)")
         #expect(alongLatitude.spec.formula == "dcGD ~ Δlat | Population")
 
         // Great-circle separation, with latitude only giving the direction.
         let km = try run(IBDSpec(genetic: dcgd, axis: IBDSpec.Axis(source: .latitude), alongAxis: false), dataset)
-        expectDCGD(km, f.dcgd_km)
+        expectDCGD(km, f.dcgdKm)
         #expect(km.spec.separationLabel == "Great-circle distance (km)")
     }
 
     @Test func dcgdAmongStrataMatchesR() throws {
-        let expected = try fixture().arapat.dcgd_matrix
+        let expected = try fixture().arapat.dcgdMatrix
         let dataset = try DistanceFixtureData.completeArapat()
         let result = try #require(DistanceAnalysis(spec: DistanceSpec(measure: .dcgd, level: Self.population),
                                                    dataset: dataset)?.run())
@@ -209,7 +210,7 @@ struct IsolationFixtureTests {
         let spec = IBDSpec(genetic: DistanceSpec(measure: .dcgd, level: Self.population),
                            axis: IBDSpec.Axis(source: .positions, name: "Deme", positions: f.axis), gamma: 1)
         let result = try run(spec, try gravity())
-        let decoded = try JSONDecoder().decode(IBDSpec.self, from: Data(result.spec.json.utf8))
+        let decoded = try JSONDecoder.fixtures.decode(IBDSpec.self, from: Data(result.spec.json.utf8))
         #expect(decoded == result.spec)
         #expect(decoded.gamma == 1 && decoded.alongAxis && decoded.result?.isDirectional == true)
         #expect(!result.spec.json.contains(#""separation""#))
@@ -218,7 +219,7 @@ struct IsolationFixtureTests {
         // Specs written before axes read as before: no axis, great-circle separation and the default γ.
         let old = #"{"genetic":{"level":"Population","measure":"nei"},"logSeparation":false,"method":"pearson","#
             + #""permutations":0,"transform":"none"}"#
-        let legacy = try JSONDecoder().decode(IBDSpec.self, from: Data(old.utf8))
+        let legacy = try JSONDecoder.fixtures.decode(IBDSpec.self, from: Data(old.utf8))
         #expect(legacy.axis == nil && !legacy.alongAxis && legacy.against == .greatCircle && legacy.gamma == 0.5)
         #expect(!legacy.json.contains("gamma") && !legacy.json.contains("axis"))
     }

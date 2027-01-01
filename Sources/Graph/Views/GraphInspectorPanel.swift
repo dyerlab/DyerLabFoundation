@@ -11,7 +11,7 @@
 //  Graph
 //
 //  Created by Rodney Dyer on 2026.08.08.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -26,7 +26,10 @@ import SwiftUI
 /// orchestrator was created with.
 public struct GraphInspectorPanel: View {
 
+    /// The simulation being adjusted.
     let orchestrator: LayoutOrchestrator
+    /// The part of the layout in view.
+    /// What is drawn, and how.
     @Binding var camera: Camera2D
     @Binding var options: GraphLayoutOptions
 
@@ -42,6 +45,7 @@ public struct GraphInspectorPanel: View {
         self._options = options
     }
 
+    /// The settings, by section.
     public var body: some View {
         @Bindable var orchestrator = orchestrator
 
@@ -163,12 +167,16 @@ public struct GraphInspectorPanel: View {
                 set: { orchestrator.setAlgorithm($0) })
     }
 
+    /// Whether the layout is Kamada–Kawai, whose limit counts moves rather than iterations.
     private var isKamadaKawai: Bool { orchestrator.config.algorithm == .kamadaKawai }
 
+    /// What the limit counts.
     private var budgetLabel: String { isKamadaKawai ? "Moves per Node" : "Max Iterations" }
 
+    /// The limits that can be chosen.
     private var budgetRange: ClosedRange<Int> { isKamadaKawai ? 10...5_000 : 100...100_000 }
 
+    /// The step between limits.
     private var budgetStep: Int { isKamadaKawai ? 10 : 100 }
 }
 

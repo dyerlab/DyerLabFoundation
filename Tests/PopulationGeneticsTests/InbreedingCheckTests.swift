@@ -11,7 +11,7 @@
 //  PopulationGeneticsTests
 //
 //  Created by Rodney Dyer on 2026.12.31.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -68,7 +68,8 @@ struct InbreedingCheckTests {
     }
 
     @Test func randomMatingIsnt() throws {
-        #expect(try run(dataset(inbreeding: 0), .phiGeneCopies).report.notes.allSatisfy { !$0.message.contains("F_IS") })
+        #expect(try run(dataset(inbreeding: 0), .phiGeneCopies).report.notes
+                .allSatisfy { !$0.message.contains("F_IS") })
         // Too few loci to tell.
         #expect(try run(dataset(inbreeding: 0.3, loci: 3), .phiGeneCopies).report.notes.isEmpty)
     }

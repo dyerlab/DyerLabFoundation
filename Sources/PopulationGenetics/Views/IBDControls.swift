@@ -16,7 +16,7 @@
 //  second runs it (Estimate, the permutation test, Stop, Save). A line underneath says how the test is made.
 //
 //  Created by Rodney Dyer on 2026.11.08.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Matrix
@@ -106,6 +106,7 @@ public struct IBDControls: View {
 
     // MARK: - Choices
 
+    /// The pickers for the units, the two distances and how they are compared.
     @ViewBuilder
     private var choices: some View {
         Picker("Among", selection: level) {
@@ -239,7 +240,8 @@ public struct IBDControls: View {
             spec.axis = nil
             spec.alongAxis = false
         }
-        if spec.isDirectional, spec.axis == nil, let axis = Self.coordinateAxes(at: spec.genetic.level, in: options).first {
+        if spec.isDirectional, spec.axis == nil,
+           let axis = Self.coordinateAxes(at: spec.genetic.level, in: options).first {
             spec.axis = axis
             spec.alongAxis = true
         }
@@ -247,10 +249,12 @@ public struct IBDControls: View {
 
     // MARK: - Running
 
+    /// The number of permutations, at least 1.
     private var permutationCount: Binding<Int> {
         Binding { permutations } set: { permutations = max(1, $0) }
     }
 
+    /// The button that estimates, and what sets how it runs.
     @ViewBuilder
     private var running: some View {
         Button("Estimate", systemImage: "play.fill", action: estimate)
@@ -335,7 +339,8 @@ public struct IBDControls: View {
     ///   - options: What the data offers.
     /// - Returns: The axes.
     public static func coordinateAxes(at level: String, in options: DistanceOptions) -> [IBDSpec.Axis] {
-        options.offers(.greatCircle, at: level) ? [IBDSpec.Axis(source: .latitude), IBDSpec.Axis(source: .longitude)] : []
+        options.offers(.greatCircle, at: level)
+            ? [IBDSpec.Axis(source: .latitude), IBDSpec.Axis(source: .longitude)] : []
     }
 
     /// Whether the data can test a spec.

@@ -11,7 +11,7 @@
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import PresentationZen
@@ -19,6 +19,7 @@ import PresentationZen
 /// Measures distances between populations or individuals.
 public enum GeneticDistanceCapability: Capability {
 
+    /// The measures on offer, with the other names people use for them.
     private static let measures: [ParameterChoice] = DistanceSpec.Measure.allCases.map { measure in
         let synonyms: [String] = switch measure {
         case .greatCircle: ["geographic distance", "km", "kilometres", "physical distance"]

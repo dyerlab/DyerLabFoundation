@@ -14,7 +14,7 @@
 //  dataset offers, and the matrices' storage with their spec.
 //
 //  Created by Rodney Dyer on 2026.11.08.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -22,38 +22,38 @@ import Matrix
 import Testing
 @testable import PopulationGenetics
 
-private struct DistanceFixture: Decodable {
-    let names: [String]
-    let values: [Double]
-    /// The genotypes as a CSV's lines, for a fixture with a table of its own.
-    var genotypes: [String]?
-}
-
-private struct GeneticFixtures: Decodable {
-    let completeIndividuals: [String]
-    let amovaFirst30: DistanceFixture
-    let brayFirst30: DistanceFixture
-    let nei: DistanceFixture
-    let neiMissing: DistanceFixture
-    let neiSparse: DistanceFixture
-    let cavalli: DistanceFixture
-    let dps: DistanceFixture
-    let euclidean: DistanceFixture
-    let phiST: DistanceFixture
-    let cgd: DistanceFixture
-}
-
-private struct DistanceFixtures: Decodable {
-    let earthRadius: Double
-    let genetic: GeneticFixtures
-    let arapatPopulation: DistanceFixture
-    let arapatSpecies: DistanceFixture
-    let arapatCluster: DistanceFixture
-    let arapatFirst30Individuals: DistanceFixture
-    let cornusMothers: DistanceFixture
-}
-
 struct DistanceTests {
+
+    private struct DistanceFixture: Decodable {
+        let names: [String]
+        let values: [Double]
+        /// The genotypes as a CSV's lines, for a fixture with a table of its own.
+        var genotypes: [String]?
+    }
+
+    private struct GeneticFixtures: Decodable {
+        let completeIndividuals: [String]
+        let amovaFirst30: DistanceFixture
+        let brayFirst30: DistanceFixture
+        let nei: DistanceFixture
+        let neiMissing: DistanceFixture
+        let neiSparse: DistanceFixture
+        let cavalli: DistanceFixture
+        let dps: DistanceFixture
+        let euclidean: DistanceFixture
+        let phiST: DistanceFixture
+        let cgd: DistanceFixture
+    }
+
+    private struct DistanceFixtures: Decodable {
+        let earthRadius: Double
+        let genetic: GeneticFixtures
+        let arapatPopulation: DistanceFixture
+        let arapatSpecies: DistanceFixture
+        let arapatCluster: DistanceFixture
+        let arapatFirst30Individuals: DistanceFixture
+        let cornusMothers: DistanceFixture
+    }
 
     private func fixtures() throws -> DistanceFixtures {
         try DistanceFixtureData.decoder.decode(DistanceFixtures.self, from: Data(contentsOf: DistanceFixtureData.url))
@@ -67,13 +67,16 @@ struct DistanceTests {
             for j in 0..<n where i != j {
                 let expected = fixture.values[i * n + j]
                 guard let found = result.matrix[fixture.names[i], fixture.names[j]] else {
-                    Issue.record("\(fixture.names[i]) or \(fixture.names[j]) is missing", sourceLocation: sourceLocation)
+                    Issue.record("\(fixture.names[i]) or \(fixture.names[j]) is missing",
+                                 sourceLocation: sourceLocation)
                     return
                 }
                 if expected.isNaN {
-                    #expect(found.isNaN, "\(fixture.names[i])–\(fixture.names[j]): \(found)", sourceLocation: sourceLocation)
+                    #expect(found.isNaN, "\(fixture.names[i])–\(fixture.names[j]): \(found)",
+                            sourceLocation: sourceLocation)
                 } else if expected.isInfinite {
-                    #expect(found == expected, "\(fixture.names[i])–\(fixture.names[j])", sourceLocation: sourceLocation)
+                    #expect(found == expected, "\(fixture.names[i])–\(fixture.names[j])",
+                            sourceLocation: sourceLocation)
                 } else {
                     #expect(abs(found - expected) <= 1e-9 * max(1, abs(expected)),
                             "\(fixture.names[i])–\(fixture.names[j]): \(found) vs \(expected)",
@@ -182,11 +185,14 @@ struct DistanceTests {
         #expect(DistanceAnalysis(spec: DistanceSpec(measure: .nei), dataset: arapat) == nil)
         let options = DistanceOptions(dataset: arapat)
         #expect(options.measures(at: DistanceSpec.individualsLevel) == [.greatCircle, .amova, .bray])
-        #expect(options.measures(at: "Population") == [.greatCircle, .nei, .cavalli, .dps, .euclidean, .phiST, .cgd, .dcgd])
-        #expect(options.measures(at: "Species") == [.greatCircle, .nei, .cavalli, .dps, .euclidean, .phiST, .cgd, .dcgd])
+        #expect(options.measures(at: "Population") == [.greatCircle, .nei, .cavalli, .dps, .euclidean, .phiST, .cgd,
+                                                       .dcgd])
+        #expect(options.measures(at: "Species") == [.greatCircle, .nei, .cavalli, .dps, .euclidean, .phiST, .cgd,
+                                                    .dcgd])
         let cornus = DistanceOptions(dataset: try ExampleDataset.cornusFamilies.load())
         #expect(!cornus.offers(.cgd, at: DistanceSpec.individualsLevel) && cornus.offers(.bray, at: "Individuals"))
-        let moved = options.spec(DistanceSpec(measure: .nei, level: "Population"), movedTo: DistanceSpec.individualsLevel)
+        let moved = options.spec(DistanceSpec(measure: .nei, level: "Population"),
+                                 movedTo: DistanceSpec.individualsLevel)
         #expect(moved == DistanceSpec(measure: .greatCircle, level: DistanceSpec.individualsLevel))
         #expect(DistanceSpec(measure: .nei, level: "Population").json == #"{"level":"Population","measure":"nei"}"#)
     }

@@ -17,7 +17,7 @@
 //  class and can't cross actors.
 //
 //  Created by Rodney Dyer on 2026.11.08.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -72,7 +72,8 @@ public struct MatrixHeatmapData: Sendable, Equatable {
     ///   - groups: Each row's group, or `nil`.
     ///   - units: The values' units.
     public init(_ matrix: Matrix, groups: [String]? = nil, units: String? = nil) {
-        let rowNames = matrix.rowNames.count == matrix.rows ? matrix.rowNames : (1...max(matrix.rows, 1)).map(String.init)
+        let rowNames = matrix.rowNames.count == matrix.rows
+            ? matrix.rowNames : (1...max(matrix.rows, 1)).map(String.init)
         let columnNames = matrix.colNames.count == matrix.cols ? matrix.colNames
             : (1...max(matrix.cols, 1)).map(String.init)
         self.init(rowNames: Array(rowNames.prefix(matrix.rows)), columnNames: Array(columnNames.prefix(matrix.cols)),

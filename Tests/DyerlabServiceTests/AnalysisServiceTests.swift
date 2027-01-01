@@ -11,7 +11,7 @@
 //  DyerlabServiceTests
 //
 //  Created by Rodney Dyer on 2026.12.30.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -83,7 +83,8 @@ struct AnalysisServiceTests {
         #expect(plot.form == .density && drawn.compactMap(\.self) == pooled)
         #expect(abs(try #require(mean[0]) - pooled.reduce(0, +) / Double(pooled.count)) < 1e-12)
         // The table of loci has the same values.
-        guard case .numbers(let byLocus)? = try await run(["by": .string("locus")]).tables.first?.columns[1].values else {
+        guard case .numbers(let byLocus)? = try await run(["by": .string("locus")]).tables.first?.columns[1].values
+        else {
             Issue.record("no loci"); return
         }
         #expect(byLocus.compactMap(\.self) == pooled)
@@ -114,7 +115,8 @@ struct AnalysisServiceTests {
         }
         func means(_ plot: ResultPlot) throws -> [String: Double] {
             guard case .text(let names) = try #require(plot.table.columns.first { $0.role == .x }).values,
-                  case .numbers(let values) = try #require(plot.table.columns.first { $0.role == .y }).values else { return [:] }
+                  case .numbers(let values) = try #require(plot.table.columns.first { $0.role == .y }).values
+            else { return [:] }
             return Dictionary(grouping: zip(names, values).map { ($0 ?? "", $1 ?? .nan) }) { $0.0 }
                 .mapValues { $0.reduce(0) { $0 + $1.1 } / Double($0.count) }
         }
@@ -130,7 +132,8 @@ struct AnalysisServiceTests {
             for (name, value) in zip(names, values) {
                 #expect(abs(try #require(drawn[name ?? ""]) - (value ?? .nan)) < 1e-12)
             }
-            #expect(try plot(try await run("genetic_diversity", options.merging(["output": .string("bars")]) { $1 })).form
+            #expect(try plot(try await run("genetic_diversity",
+                                           options.merging(["output": .string("bars")]) { $1 })).form
                     == .bars)
             #expect(await result.images().count == 1)
         }
@@ -206,8 +209,8 @@ struct AnalysisServiceTests {
                                            0.7068416, 0.3043863, 0.4537614]) {
             #expect(abs(try #require(value) - expected) < 1e-6)
         }
-        let diversity = try await service.run("genetic_diversity", on: "d1", options: ["statistics": .string("He"),
-                                                                                             "by": .string("population")])
+        let diversity = try await service.run("genetic_diversity", on: "d1",
+                                              options: ["statistics": .string("He"), "by": .string("population")])
         let he = try column("He", diversity)
         guard case .text(let names)? = diversity.result.tables.first?.columns.first?.values else { return }
         for (name, expected) in [("101", 0.3681500), ("32", 0.2960820), ("Aqu", 0.4062899)] {
@@ -272,7 +275,8 @@ struct AnalysisServiceTests {
         guard case .numbers(let expected)? = table.columns.last?.values else { throw RequestProblem("No Fis") }
         for output in ["density", "distribution"] {
             let result = try await run(output)
-            guard case .plot(let plot)? = result.blocks.first, case .numbers(let drawn)? = plot.table.columns.last?.values
+            guard case .plot(let plot)? = result.blocks.first,
+                  case .numbers(let drawn)? = plot.table.columns.last?.values
             else { throw RequestProblem("No density") }
             #expect(plot.form == .density && drawn == expected.filter { $0?.isFinite == true })
             #expect(result.tables.first?.columns.contains { $0.name == "populations" } == true)
@@ -325,7 +329,8 @@ struct AnalysisServiceTests {
     @Test func testedStructureKeepsItsNullDistribution() async throws {
         let service = AnalysisService()
         _ = try await service.open(example: .arapat)
-        let result = try await service.run("genetic_structure", on: "d1", options: ["permutations": .integer(99)]).result
+        let result = try await service.run("genetic_structure", on: "d1",
+                                           options: ["permutations": .integer(99)]).result
         guard case .permutations(let null)? = result.blocks.last else { throw RequestProblem("No null distribution") }
         #expect(null.values.count == 99 && null.total == 99 && null.statisticLabel == "Φ_ST")
         let read = try JSONDecoder().decode(ResultDocument.self, from: JSONEncoder().encode(result))
@@ -333,7 +338,8 @@ struct AnalysisServiceTests {
         #expect(saved == null)
         #expect(result.markdown().contains("of 99 permutations"))
         guard case .text? = result.limited(toValues: 50).blocks.last else { throw RequestProblem("Not shortened") }
-        let untested = try await service.run("genetic_structure", on: "d1", options: ["permutations": .integer(0)]).result
+        let untested = try await service.run("genetic_structure", on: "d1",
+                                             options: ["permutations": .integer(0)]).result
         #expect(untested.blocks.count == 1)
     }
 

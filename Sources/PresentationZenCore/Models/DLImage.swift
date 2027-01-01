@@ -11,7 +11,7 @@
 //  PresentationZenCore
 //
 //  Created by Rodney Dyer on 2024.10.18.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import CoreGraphics
@@ -159,9 +159,9 @@ public extension DLImage {
     /// Downsamples to 100×100 before clustering, so this is a cheap approximation rather
     /// than an exact per-pixel analysis.
     ///
-    /// - Parameter k: The number of dominant colors (clusters) to extract.
-    /// - Returns: One color per cluster center; empty if the image couldn't be resized
-    ///   or decoded.
+    /// - Parameter k: The most dominant colors (clusters) to extract.
+    /// - Returns: One color per cluster center, fewer than `k` if the image has fewer distinct
+    ///   colors; empty if the image couldn't be resized or decoded.
     func mainColors(groups k: Int) -> [Color] {
         var ret = [Color]()
 
@@ -194,6 +194,7 @@ public extension DLImage {
         }
         let size = cgImage.width * cgImage.height
         let buffer = UnsafeMutableBufferPointer<UInt32>.allocate(capacity: size)
+        defer { buffer.deallocate() }
         _ = imageData.copyBytes(to: buffer)
 
         var ret = [Point3D]()

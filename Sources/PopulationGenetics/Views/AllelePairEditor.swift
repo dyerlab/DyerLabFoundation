@@ -11,7 +11,7 @@
 //  PopulationGenetics
 //
 //  Created by Rodney Dyer on 2026.11.06.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import SwiftUI
@@ -36,6 +36,8 @@ public struct AllelePairEditor: View {
     /// Called when the user presses Esc.
     public let onCancel: () -> Void
 
+    /// The alleles being edited.
+    /// The field the cursor is in, if it is in one.
     @State private var pair: AllelePairText
     @FocusState private var focus: Field?
 

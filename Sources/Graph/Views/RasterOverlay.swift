@@ -20,7 +20,7 @@
 //  leaves transparent corners.
 //
 //  Created by Rodney Dyer on 2026.11.03.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 #if !os(watchOS)
@@ -66,22 +66,6 @@ final class RasterOverlay: NSObject, MKOverlay {
         image = colorRamp.makeImage(raster: raster, valueRange: valueRange, width: width, height: height) { row, col in
             raster.cell(longitude: longitudes[col], latitude: latitudes[row]).map { $0.row * raster.cols + $0.col }
         }
-    }
-}
-
-/// Draws a ``RasterOverlay``'s image into its map rectangle.
-final class RasterOverlayRenderer: MKOverlayRenderer {
-    override func draw(_ mapRect: MKMapRect, zoomScale: MKZoomScale, in context: CGContext) {
-        guard let overlay = overlay as? RasterOverlay, let image = overlay.image else { return }
-        let rect = rect(for: overlay.boundingMapRect)
-        context.saveGState()
-        // Keep cells as crisp blocks when zoomed in, rather than blurring them together.
-        context.interpolationQuality = .none
-        // The renderer's context runs y downward, but CGImages draw bottom-up, so flip.
-        context.translateBy(x: rect.minX, y: rect.maxY)
-        context.scaleBy(x: 1, y: -1)
-        context.draw(image, in: CGRect(origin: .zero, size: rect.size))
-        context.restoreGState()
     }
 }
 #endif

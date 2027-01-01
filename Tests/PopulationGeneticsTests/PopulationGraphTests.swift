@@ -28,7 +28,7 @@
 //  (R/gstudio/igraph 1.13/2.3.3) — not a hand-derived or synthetic expectation.
 //
 //  Created by Rodney Dyer on 2026.08.26.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Testing
@@ -37,21 +37,23 @@ import Matrix
 import Graph
 @testable import PopulationGenetics
 
-private struct FixtureEdge: Decodable { let from: String; let to: String; let weight: Double }
-private struct FixtureNode: Decodable { let name: String; let size: Double }
-private struct Fixture: Decodable { let edges: [FixtureEdge]; let nodes: [FixtureNode] }
-
-struct RealDataset {
-    let name: String
-    let nameColumn: String
-}
-
-private let realDatasets = [
-    RealDataset(name: "arapat", nameColumn: "ID"),
-    RealDataset(name: "cornus", nameColumn: "ID"),
-]
-
 struct PopulationGraphTests {
+
+    private struct FixtureEdge: Decodable { let from: String; let to: String; let weight: Double }
+
+    private struct FixtureNode: Decodable { let name: String; let size: Double }
+
+    private struct Fixture: Decodable { let edges: [FixtureEdge]; let nodes: [FixtureNode] }
+
+    struct RealDataset {
+        let name: String
+        let nameColumn: String
+    }
+
+    private static let realDatasets = [
+        RealDataset(name: "arapat", nameColumn: "ID"),
+        RealDataset(name: "cornus", nameColumn: "ID"),
+    ]
 
     private func fixtureURL(_ name: String) -> URL {
         URL(fileURLWithPath: #filePath)
@@ -83,7 +85,7 @@ struct PopulationGraphTests {
 
     // MARK: - Numerical identity against real R output
 
-    @Test(arguments: realDatasets)
+    @Test(arguments: PopulationGraphTests.realDatasets)
     func edgeSetAndWeightsMatchRealRPopgraph(_ dataset: RealDataset) throws {
         let graph = try loadRGraph(dataset)
         let fixture = try loadFixture(dataset)
@@ -118,7 +120,7 @@ struct PopulationGraphTests {
         }
     }
 
-    @Test(arguments: realDatasets)
+    @Test(arguments: PopulationGraphTests.realDatasets)
     func nodeSizesMatchRealRPopgraph(_ dataset: RealDataset) throws {
         let graph = try loadRGraph(dataset)
         let fixture = try loadFixture(dataset)
@@ -138,7 +140,7 @@ struct PopulationGraphTests {
 
     // MARK: - Structural invariants (independent of R)
 
-    @Test(arguments: realDatasets)
+    @Test(arguments: PopulationGraphTests.realDatasets)
     func nodeCountMatchesDistinctGroupCount(_ dataset: RealDataset) throws {
         let csv = try String(contentsOf: fixtureURL("\(dataset.name)_genotypes.csv"), encoding: .utf8)
         let layout = PopulationImportLayout(strataColumns: ["Population"], nameColumn: dataset.nameColumn)
@@ -151,7 +153,7 @@ struct PopulationGraphTests {
         #expect(graph.nodes.count == Set(groups).count)
     }
 
-    @Test(arguments: realDatasets)
+    @Test(arguments: PopulationGraphTests.realDatasets)
     func hasNoSelfLoops(_ dataset: RealDataset) throws {
         let graph = try loadRGraph(dataset)
         for edge in graph.edges {
@@ -159,7 +161,7 @@ struct PopulationGraphTests {
         }
     }
 
-    @Test(arguments: realDatasets)
+    @Test(arguments: PopulationGraphTests.realDatasets)
     func allEdgeWeightsArePositive(_ dataset: RealDataset) throws {
         let graph = try loadRGraph(dataset)
         for edge in graph.edges {
@@ -167,7 +169,7 @@ struct PopulationGraphTests {
         }
     }
 
-    @Test(arguments: realDatasets)
+    @Test(arguments: PopulationGraphTests.realDatasets)
     func edgesConnectOnlyDistinctExistingNodes(_ dataset: RealDataset) throws {
         let graph = try loadRGraph(dataset)
         let nodeIDs = Set(graph.nodes.map(\.id))

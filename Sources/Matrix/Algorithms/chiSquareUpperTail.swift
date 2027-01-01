@@ -13,7 +13,7 @@
 //  R's pchisq(x, df, lower.tail = FALSE), as Q(df/2, x/2).
 //
 //  Created by Rodney Dyer on 2026.11.16.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 /// The probability that a chi-square variable exceeds `x`, R's `pchisq(x, df, lower.tail = FALSE)`.

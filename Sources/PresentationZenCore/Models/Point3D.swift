@@ -11,7 +11,7 @@
 //  PresentationZenCore
 //
 //  Created by Rodney Dyer on 2024.12.01.
-//  Copyright (c) 2021-2026 Administravia LLC.  All Rights Reserved.
+//  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
 import Foundation
@@ -23,8 +23,11 @@ import SwiftUI
 /// and for distance calculations in chart and visualization contexts.
 public struct Point3D: Sendable, Equatable {
 
+    /// The first coordinate.
     let x: CGFloat
+    /// The second coordinate.
     let y: CGFloat
+    /// The third coordinate.
     let z: CGFloat
 
     /// Creates a point with explicit x, y, and z coordinates.
