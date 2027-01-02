@@ -15,6 +15,7 @@
 //
 
 import Foundation
+import UniformTypeIdentifiers
 
 #if os(iOS) || os(visionOS)
 import UIKit
@@ -34,6 +35,13 @@ public extension DLPasteboard {
     /// - Parameter text: The text to copy.
     func copy(text: String) {
         string = text
+    }
+
+    /// Replaces the clipboard's contents with a picture.
+    ///
+    /// - Parameter png: The picture, as a PNG.
+    func copy(png: Data) {
+        setData(png, forPasteboardType: UTType.png.identifier)
     }
 }
 
@@ -56,6 +64,14 @@ public extension DLPasteboard {
     func copy(text: String) {
         clearContents()
         setString(text, forType: .string)
+    }
+
+    /// Replaces the clipboard's contents with a picture.
+    ///
+    /// - Parameter png: The picture, as a PNG.
+    func copy(png: Data) {
+        clearContents()
+        setData(png, forType: .png)
     }
 }
 

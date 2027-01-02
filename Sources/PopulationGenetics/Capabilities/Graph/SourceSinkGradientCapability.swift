@@ -15,6 +15,7 @@
 //
 
 import Graph
+import Matrix
 import PresentationZen
 
 /// Tests source–sink scores along a geographic axis.
@@ -54,7 +55,8 @@ public enum SourceSinkGradientCapability: Capability {
             (axis == "latitude" ? node.latitude : node.longitude).map { (node.name, $0) }
         }, uniquingKeysWith: { first, _ in first })
         guard positions.count == input.nodes.count else {
-            throw RequestProblem("Every node needs coordinates; \(input.nodes.count - positions.count) have none.")
+            throw RequestProblem("Every node needs coordinates; "
+                                 + "\((input.nodes.count - positions.count).reportText) have none.")
         }
         guard let test = SourceSinkTest(graph: input.makeGraph(), x: positions, gamma: arguments.number("gamma") ?? 0.5,
                                         permutations: count, seed: arguments.integer("seed")) else {
@@ -65,14 +67,23 @@ public enum SourceSinkGradientCapability: Capability {
             ("nodes", Double(test.nodes)), ("degree share", test.degreeShare),
         ]
         let scores = test.scores.scores
+        let significance = count > 0
+            ? "P is two-sided, from \(count.reportText) Moran spectral randomizations on the graph, which keep the "
+                + "spatial pattern of the scores (random seed \(arguments.integer("seed")))."
+            : "Significance was not tested."
+        let methods = "Each node’s source–sink score was correlated with its \(axis) by Spearman’s rank correlation. "
+            + significance
+        let correlation = AnalysisReport.number(test.statistic), share = AnalysisReport.number(test.degreeShare)
+        let p = count > 0 ? " (\(AnalysisReport.pValue(test.pValue)))" : ""
+        let results = "The scores and \(axis) have a rank correlation of \(correlation)\(p). Degree alone explains "
+            + "\(share) of the asymmetry."
         return CapabilityOutput(ResultDocument("Source–sink gradient", [
-            .table(ResultTable(statistics: rows, caption: "P is two-sided, by Moran spectral randomization on "
-                                   + "the graph. Report the degree share, the asymmetry that degree alone explains, "
-                                   + "with it.")),
             .plot(ResultPlot(ResultTable([
                 FigureColumn(name: axis, role: .x, values: .numbers(scores.map { positions[$0.stratum] })),
                 FigureColumn(name: "S", role: .y, values: .numbers(scores.map(\.s))),
             ]), form: .scatter, xLabel: axis.capitalized, yLabel: "Source–sink score S")),
-        ]))
+            .table(ResultTable(statistics: rows, caption: "The degree share is the asymmetry that degree alone "
+                                   + "explains.")),
+        ], methods: methods, results: results))
     }
 }

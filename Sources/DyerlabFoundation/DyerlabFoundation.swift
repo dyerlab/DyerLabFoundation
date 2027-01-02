@@ -27,4 +27,5 @@
 @_exported import PresentationZen
 @_exported import PopulationGenetics
 @_exported import DyerlabService
+@_exported import DyerlabLanguage
 @_exported import Documentation

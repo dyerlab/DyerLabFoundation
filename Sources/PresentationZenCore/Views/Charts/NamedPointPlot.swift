@@ -28,6 +28,8 @@ public struct NamedPointPlot: View {
     public var xLabel: String
     /// The y-axis title.
     public var yLabel: String
+    /// Lines fitted to the points, each drawn as far as its points go.
+    public var lines: [PlotLine]
 
     /// Creates a plot.
     ///
@@ -35,10 +37,12 @@ public struct NamedPointPlot: View {
     ///   - table: The values, with quantitative `x` and `y` and the names bound to `label`.
     ///   - xLabel: The x-axis title.
     ///   - yLabel: The y-axis title.
-    public init(_ table: DataTable, xLabel: String = "", yLabel: String = "") {
+    ///   - lines: Lines fitted to the points (default none).
+    public init(_ table: DataTable, xLabel: String = "", yLabel: String = "", lines: [PlotLine] = []) {
         self.table = table
         self.xLabel = xLabel
         self.yLabel = yLabel
+        self.lines = lines
     }
 
     /// The chart.
@@ -64,6 +68,11 @@ public struct NamedPointPlot: View {
                     .symbolSize(group.rows.count > 1000 ? 12 : group.rows.count > 200 ? 20 : 40)
                     .foregroundStyle(group.color.opacity(group.rows.count > 200 ? 0.45 : 0.8))
             }
+            ForEach(ends(of: kinds)) { end in
+                LineMark(x: .value("X Value", end.x), y: .value("Y Value", end.y), series: .value("Line", end.line))
+                    .foregroundStyle(end.color)
+                    .lineStyle(StrokeStyle(lineWidth: 2))
+            }
         }
         .chartXScale(domain: .automatic(includesZero: false))
         .chartYScale(domain: domain(of: rows))
@@ -80,6 +89,35 @@ public struct NamedPointPlot: View {
         }
         let margin = (high - low) * 0.05
         return low - margin...high + margin
+    }
+
+    // MARK: - Fitted lines
+
+    /// One end of a fitted line.
+    private struct LineEnd: Identifiable {
+        /// The line's place among the lines.
+        let line: Int
+        /// Where it ends on the x-axis.
+        let x: Double
+        /// The line's height there.
+        let y: Double
+        /// The color of its points, or the text's color when they are all of one kind.
+        let color: Color
+
+        /// The line and place together.
+        var id: String { "\(line) \(x)" }
+    }
+
+    /// The two ends of each line, at the lowest and highest x of its points.
+    private func ends(of kinds: PointKinds) -> [LineEnd] {
+        lines.enumerated().flatMap { index, line -> [LineEnd] in
+            let group = line.series.flatMap { name in kinds.groups.first { $0.name == name } }
+            let x = (group.map(\.rows) ?? kinds.groups.flatMap(\.rows)).map(\.xDouble)
+            guard let low = x.min(), let high = x.max(), low < high else { return [] }
+            return [low, high].map {
+                LineEnd(line: index, x: $0, y: line.value(at: $0), color: group?.color ?? .primary)
+            }
+        }
     }
 
     // MARK: - Limits

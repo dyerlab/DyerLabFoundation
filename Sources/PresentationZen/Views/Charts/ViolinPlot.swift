@@ -27,7 +27,7 @@ import SwiftUI
 /// points too, and fewer than five as points alone. Many groups are drawn as boxes, which stay readable when narrow.
 public struct ViolinPlot: View {
     /// The most groups drawn as violins. More are drawn as boxes.
-    public nonisolated static let violinLimit = 40
+    public nonisolated static let violinLimit = PlotShape.mostViolins
     /// The most values in a group that are drawn as points.
     nonisolated static let pointLimit = 20
     /// Half the width of the widest part of a violin, where the groups are 1 apart.
@@ -38,8 +38,10 @@ public struct ViolinPlot: View {
     /// The y-axis title.
     public var yLabel: String
 
-    /// The groups, with the shape of each.
-    private let groups: [ViolinGroup]
+    /// The shape of each group.
+    private let shapes: [PlotShape]
+    /// Each group's values, if there are few enough to draw; otherwise empty.
+    private let points: [[Double]]
 
     /// Creates a plot.
     ///
@@ -47,36 +49,40 @@ public struct ViolinPlot: View {
     ///   - table: A row for each value, with the group's name bound to `x` and the value to `y`.
     ///   - xLabel: The x-axis title.
     ///   - yLabel: The y-axis title.
-    public init(_ table: DataTable, xLabel: String = "", yLabel: String = "") {
-        groups = ViolinGroup.groups(in: table)
+    ///   - shapes: The groups' shapes, if they are known (default `nil`, estimated from the values).
+    public init(_ table: DataTable, xLabel: String = "", yLabel: String = "", shapes: [PlotShape]? = nil) {
+        let values = ResultTable(table.figureColumns)
+        let shapes = shapes ?? PlotShape.violins(of: values)
+        self.shapes = shapes
+        points = shapes.allSatisfy { $0.count <= Self.pointLimit } ? PlotShape.groups(of: values).map(\.values) : []
         self.xLabel = xLabel
         self.yLabel = yLabel
     }
 
     /// The chart.
     public var body: some View {
-        let isRotated = groups.count > PlotForm.horizontalLabelLimit
-        Chart(groups) { group in
-            if groups.count > Self.violinLimit {
-                box(group)
+        let isRotated = shapes.count > PlotForm.horizontalLabelLimit
+        Chart(Array(shapes.enumerated()), id: \.offset) { index, shape in
+            if shapes.count > Self.violinLimit {
+                box(shape, at: Double(index))
             } else {
-                violin(group)
-                if groups.allSatisfy({ $0.values.count <= Self.pointLimit }) { points(group) }
+                violin(shape, at: Double(index))
+                if index < points.count { dots(points[index], at: Double(index)) }
             }
-            PointMark(x: .value("Group", Double(group.id)), y: .value("Mean", group.mean))
-                .symbolSize(groups.count > 20 ? 16 : 40)
+            PointMark(x: .value("Group", Double(index)), y: .value("Mean", shape.mean))
+                .symbolSize(shapes.count > 20 ? 16 : 40)
                 .foregroundStyle(Color.primary)
         }
-        .chartXScale(domain: -0.5 ... Double(max(groups.count, 1)) - 0.5)
+        .chartXScale(domain: -0.5 ... Double(max(shapes.count, 1)) - 0.5)
         .chartYScale(domain: .automatic(includesZero: false))
         .chartXAxis {
-            AxisMarks(values: groups.map { Double($0.id) }) { _ in AxisTick(length: 4) }
+            AxisMarks(values: shapes.indices.map { Double($0) }) { _ in AxisTick(length: 4) }
             // A label is centered between two marks, so these are the edges between groups.
-            AxisMarks(values: (0...groups.count).map { Double($0) - 0.5 }) { value in
+            AxisMarks(values: (0...shapes.count).map { Double($0) - 0.5 }) { value in
                 AxisValueLabel(centered: true, collisionResolution: .disabled,
                                orientation: isRotated ? .verticalReversed : .horizontal) {
                     // The last edge has no group after it, but needs a label for the one before to be centered.
-                    Text(value.index < groups.count ? groups[value.index].name : "")
+                    Text(value.index < shapes.count ? shapes[value.index].name : "")
                 }
             }
         }
@@ -84,29 +90,30 @@ public struct ViolinPlot: View {
         .chartYAxisLabel(position: .trailing, alignment: .center) { Text(yLabel).font(.title3) }
     }
 
-    /// A group's shape, mirrored about its center.
+    /// A group's shape, mirrored about its center and as wide at its widest as the others.
     @ChartContentBuilder
-    private func violin(_ group: ViolinGroup) -> some ChartContent {
+    private func violin(_ shape: PlotShape, at center: Double) -> some ChartContent {
+        let widest = shape.densities.max() ?? 1
         // The shape can narrow to nothing between values; the line keeps it in one piece.
-        RuleMark(x: .value("Group", Double(group.id)), yStart: .value("Lowest", group.values[0]),
-                 yEnd: .value("Highest", group.values[group.values.count - 1]))
-            .lineStyle(StrokeStyle(lineWidth: group.values.count < ViolinGroup.fewestForShape ? 0 : 1))
+        RuleMark(x: .value("Group", center), yStart: .value("Lowest", shape.lowest),
+                 yEnd: .value("Highest", shape.highest))
+            .lineStyle(StrokeStyle(lineWidth: shape.count < PlotShape.fewestForViolin ? 0 : 1))
             .foregroundStyle(.blue.opacity(0.35))
-        ForEach(group.outline(), id: \.y) { edge in
-            AreaMark(xStart: .value("Left", Double(group.id) - Self.halfWidth * edge.width),
-                     xEnd: .value("Right", Double(group.id) + Self.halfWidth * edge.width),
-                     y: .value("Value", edge.y), series: .value("Group", group.name))
+        ForEach(Array(zip(shape.places, shape.densities)), id: \.0) { place, density in
+            AreaMark(xStart: .value("Left", center - Self.halfWidth * density / widest),
+                     xEnd: .value("Right", center + Self.halfWidth * density / widest),
+                     y: .value("Value", place), series: .value("Group", shape.name))
                 .foregroundStyle(.blue.opacity(0.35))
         }
     }
 
     /// A group's values as points, spread sideways so that they can be told apart.
     @ChartContentBuilder
-    private func points(_ group: ViolinGroup) -> some ChartContent {
-        ForEach(Array(group.values.enumerated()), id: \.offset) { index, value in
+    private func dots(_ values: [Double], at center: Double) -> some ChartContent {
+        ForEach(Array(values.enumerated()), id: \.offset) { index, value in
             // The golden ratio spreads neighbors apart, the same way each time it is drawn.
             let shift = (Double(index) * 0.618034).truncatingRemainder(dividingBy: 1) - 0.5
-            PointMark(x: .value("Group", Double(group.id) + shift * 0.3), y: .value("Value", value))
+            PointMark(x: .value("Group", center + shift * 0.3), y: .value("Value", value))
                 .symbolSize(12)
                 .foregroundStyle(.blue.opacity(0.7))
         }
@@ -114,18 +121,16 @@ public struct ViolinPlot: View {
 
     /// A group as a box: the quartiles and median, with a line from the lowest value to the highest.
     @ChartContentBuilder
-    private func box(_ group: ViolinGroup) -> some ChartContent {
-        let center = Double(group.id), left = center - 0.35, right = center + 0.35
-        RuleMark(x: .value("Group", center), yStart: .value("Lowest", group.values[0]),
-                 yEnd: .value("Highest", group.values[group.values.count - 1]))
+    private func box(_ shape: PlotShape, at center: Double) -> some ChartContent {
+        let left = center - 0.35, right = center + 0.35
+        RuleMark(x: .value("Group", center), yStart: .value("Lowest", shape.lowest),
+                 yEnd: .value("Highest", shape.highest))
             .lineStyle(StrokeStyle(lineWidth: 1))
             .foregroundStyle(.secondary)
         RectangleMark(xStart: .value("Left", left), xEnd: .value("Right", right),
-                      yStart: .value("25%", group.values.quantile(0.25)),
-                      yEnd: .value("75%", group.values.quantile(0.75)))
+                      yStart: .value("25%", shape.lowerQuartile), yEnd: .value("75%", shape.upperQuartile))
             .foregroundStyle(.blue.opacity(0.35))
-        RuleMark(xStart: .value("Left", left), xEnd: .value("Right", right),
-                 y: .value("Median", group.values.quantile(0.5)))
+        RuleMark(xStart: .value("Left", left), xEnd: .value("Right", right), y: .value("Median", shape.median))
             .lineStyle(StrokeStyle(lineWidth: 1.5))
             .foregroundStyle(.blue)
     }

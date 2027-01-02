@@ -25,7 +25,7 @@ public enum RowDistanceCapability: Capability {
         summary: "Euclidean distances between the rows of a table, as a new distance-matrix dataset.",
         isNotFor: "Genetic or geographic distances between populations: use genetic_distance.",
         synonyms: ["distance matrix", "environmental distance", "dissimilarity"],
-        example: "Make a distance matrix from the climate columns",
+        example: "Make a distance matrix from latitude and longitude",
         accepts: .table, requirements: [DataRequirement(1, .numericColumns), DataRequirement(2, .rows)],
         parameters: [
             ParameterDescription("columns", "The columns to measure over.", .names(.numericColumns),
@@ -47,8 +47,8 @@ public enum RowDistanceCapability: Capability {
         let names = arguments.list("columns") ?? []
         let (rows, data) = input.completeRows(of: names)
         guard rows.count == input.rowCount else {
-            throw RequestProblem(parameter: "columns", "\(input.rowCount - rows.count) rows lack a value in these "
-                                 + "columns, so they have no distances.")
+            throw RequestProblem(parameter: "columns", "\((input.rowCount - rows.count).reportText) rows lack a value "
+                                 + "in these columns, so they have no distances.")
         }
         guard rows.count <= DistanceMatrixReport.maximumSize else { throw DistanceMatrixReport.tooLarge(rows.count) }
         if arguments.flag("standardize") {

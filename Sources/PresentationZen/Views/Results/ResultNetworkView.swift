@@ -30,8 +30,8 @@ public struct ResultNetworkView: View {
     public let network: ResultNetwork
 
     /// Whether the nodes' names are shown.
-    /// Whether this is a picture, which has no controls.
     @State private var isLabelled: Bool
+    /// Whether this is a picture, which has no controls.
     private let isPicture: Bool
 
     /// Creates the view.
@@ -46,17 +46,26 @@ public struct ResultNetworkView: View {
     /// - Parameters:
     ///   - network: The network.
     ///   - isPicture: Whether to leave out the controls.
-    init(_ network: ResultNetwork, isPicture: Bool) {
+    ///   - isLabelled: Whether the nodes' names show, or `nil` to show them if there is room.
+    init(_ network: ResultNetwork, isPicture: Bool, isLabelled: Bool? = nil) {
         self.network = network
         self.isPicture = isPicture
-        _isLabelled = State(initialValue: network.nodes.count <= Self.labelLimit)
+        _isLabelled = State(initialValue: isLabelled ?? (network.nodes.count <= Self.labelLimit))
     }
 
     /// The graph, what the sizes mean, and whether names show.
     public var body: some View {
         VStack(alignment: .leading) {
-            GeometryReader { drawing(in: $0.size) }
-                .frame(minHeight: isPicture ? nil : 480, maxHeight: isPicture ? nil : 480)
+            if isPicture {
+                GeometryReader { drawing(in: $0.size) }
+            } else {
+                GeometryReader { drawing(in: $0.size) }
+                    .frame(height: 480)
+                    .figurePicture {
+                        // As it is on screen, with the names or without.
+                        ResultNetworkView(network, isPicture: true, isLabelled: isLabelled).padding(8).pngData(.figure)
+                    }
+            }
             HStack {
                 MapSizeLegend(name: network.sizeName, scale: network.scale)
                 Spacer()

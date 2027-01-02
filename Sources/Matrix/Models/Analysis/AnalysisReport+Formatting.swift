@@ -41,7 +41,7 @@ extension AnalysisReport {
     /// - Parameter value: The count.
     /// - Returns: The count with thousands separators.
     public static func count(_ value: Int) -> String {
-        value.formatted(.number.grouping(.automatic))
+        value.reportText
     }
 
     /// A p-value clause for running text.

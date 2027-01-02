@@ -14,6 +14,7 @@
 //  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
+import DyerlabContract
 import PresentationZen
 
 /// Everything a person can ask about, and what finds it.
@@ -39,25 +40,34 @@ public struct HelpLibrary: Sendable {
         self.catalog = catalog
         self.unavailable = unavailable
         let descriptions = catalog.capabilities.map(\.description)
-        let values = Dictionary(HelpTopic.statistics.map { ($0.id.replacing("statistic.", with: ""), $0.id) }) { $1 }
+        let explained = catalog.capabilities.flatMap { $0.type.explains }
+        let values = Dictionary(explained.flatMap { topic in Self.values(of: topic).map { ($0, topic.id) } }) { $1 }
         let titles = Dictionary(uniqueKeysWithValues: descriptions.map { ($0.id, $0.title) })
-        let statistics = HelpTopic.statistics.map { topic in
+        let statistics = explained.map { topic in
             var topic = topic
-            let value = topic.id.replacing("statistic.", with: "")
-            topic.related += descriptions.filter { $0.offers(value) }.map(\.id)
+            let values = Self.values(of: topic), related = topic.related
+            topic.related += descriptions.filter { description in values.contains { description.offers($0) } }.map(\.id)
+                .filter { !related.contains($0) }
             return topic
         }
-        topics = [.home, .unavailable(unavailable)] + descriptions.map {
+        topics = [.home, .unavailable(unavailable)] + catalog.capabilities.map {
             HelpTopic($0, topics: values, titles: titles)
         } + statistics
     }
 
+    /// The values of options that a statistic's topic explains.
+    private static func values(of topic: HelpTopic) -> [String] {
+        [topic.id.replacing("statistic.", with: "")] + topic.values
+    }
+
     /// Finds a topic.
     ///
-    /// - Parameter id: Its id. A capability's earlier id finds the topic of the one that replaced it.
+    /// - Parameter id: Its id, or `statistic.` and any value the topic explains. A capability's
+    ///   earlier id finds the topic of the one that replaced it.
     /// - Returns: The topic, or `nil` if there is none.
     public subscript(id id: String) -> HelpTopic? {
-        topics.first { $0.id == id } ?? catalog[id: id].flatMap { new in topics.first { $0.id == new.description.id } }
+        topics.first { $0.id == id } ?? topics.first { $0.values.contains { "statistic.\($0)" == id } }
+            ?? catalog[id: id].flatMap { new in topics.first { $0.id == new.description.id } }
     }
 
     // MARK: - Finding

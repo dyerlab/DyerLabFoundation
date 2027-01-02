@@ -54,9 +54,9 @@ public enum GraphIsolationCapability: Capability {
             ("pairs", Double(mantel.pairCount)), ("slope", mantel.line?.slope),
         ]
         return CapabilityOutput(ResultDocument("Isolation by graph distance", [
+            .plot(ResultPlot(run.outcome.scatter)),
             .table(ResultTable(statistics: rows, caption: options.iterations > 0
                                ? "P is one-sided, for a positive correlation." : "Not tested.")),
-            .pairwise(run.outcome.scatter, caption: ""),
         ], report: run.report))
     }
 }

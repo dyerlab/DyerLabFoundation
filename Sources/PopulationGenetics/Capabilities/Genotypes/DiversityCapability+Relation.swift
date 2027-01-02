@@ -49,7 +49,7 @@ extension DiversityCapability {
         }
         let all = calculators([against] + statistics, dataset, options)
         let names: [String], values: [[Double?]], unit: String, units: String, source: String
-        var notes: [String] = []
+        var notes: [ResultNote] = []
         if by == "none" || by == "locus" {
             (names, unit, units) = (options.loci, "locus", "loci")
             values = all.map { $0.locusValues(sample: .pooled).map(\.value) }
@@ -63,7 +63,7 @@ extension DiversityCapability {
                 (groups, notes) = self.groups(in: by, dataset: dataset)
                 (unit, units) = (by, "\(by) groups")
                 source = "Computed at each locus from a group’s adults together, then averaged over the "
-                    + "\(options.loci.count.formatted()) loci."
+                    + "\(options.loci.count.reportText) loci."
             }
             guard !groups.isEmpty else {
                 throw RequestProblem(parameter: "by", "This dataset has no populations, so use by: locus.")
@@ -89,13 +89,14 @@ extension DiversityCapability {
             let rows = names.indices.filter { row in [0, index + 1].allSatisfy { values[$0][row]?.isFinite == true } }
             let left = names.count - rows.count
             if left > 0 {
-                notes.append("\(left.formatted()) \(left == 1 ? "\(unit) isn’t" : "\(units) aren’t") on the plot of "
-                             + "\(statistic.rawValue), because it or \(against.rawValue) can’t be computed there.")
+                let absent = left == 1 ? "\(unit) isn’t" : "\(units) aren’t"
+                notes.append(.result("\(left.reportText) \(absent) on the plot of \(statistic.rawValue), because it or "
+                                     + "\(against.rawValue) can’t be computed there."))
             }
             guard !rows.isEmpty else { continue }
             let r = pearsonCorrelation(rows.compactMap { values[0][$0] }, rows.compactMap { values[index + 1][$0] })
             let correlation = rows.count > 2 && r.isFinite ? " Pearson’s r is \(AnalysisReport.number(r))." : ""
-            let caption = "\(statistic.rawValue) against \(against.rawValue) for \(rows.count.formatted()) "
+            let caption = "\(statistic.rawValue) against \(against.rawValue) for \(rows.count.reportText) "
                 + "\(rows.count == 1 ? unit : units).\(correlation) \(source)"
             blocks.append(.plot(ResultPlot(ResultTable([
                 FigureColumn(name: unit, role: .label, values: .text(rows.map { names[$0] })),

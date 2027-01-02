@@ -35,14 +35,15 @@ struct ValueSpread {
     /// A density plot of each statistic.
     ///
     /// - Returns: The plots, and a note for each statistic that has none.
-    func densities() -> (blocks: [ResultDocument.Block], notes: [String]) {
-        var blocks: [ResultDocument.Block] = [], notes: [String] = []
+    func densities() -> (blocks: [ResultDocument.Block], notes: [ResultNote]) {
+        var blocks: [ResultDocument.Block] = [], notes: [ResultNote] = []
         for statistic in statistics {
             let values = statistic.sorted
             guard values.count >= Self.fewestForDensity, values.first != values.last else {
-                notes.append(values.count < Self.fewestForDensity
-                             ? "\(statistic.symbol) has values for \(values.count) \(units), too few for a density."
-                             : "\(statistic.symbol) is the same for every \(unit), so there is no density to draw.")
+                // It explains a figure that isn't there, so it stays in view.
+                notes.append(.warning(values.count < Self.fewestForDensity
+                    ? "\(statistic.symbol) has values for \(values.count) \(units), too few for a density."
+                    : "\(statistic.symbol) is the same for every \(unit), so there is no density to draw."))
                 continue
             }
             // The names aren't drawn, but copying the values is of little use without them.
@@ -51,7 +52,7 @@ struct ValueSpread {
                 FigureColumn(name: unit, values: .text(indices.map { names[$0] })),
                 FigureColumn(name: statistic.symbol, role: .y, values: .numbers(indices.map { statistic.values[$0] })),
             ]
-            let caption = "Density of \(statistic.symbol) across \(values.count.formatted()) \(units). The curve is "
+            let caption = "Density of \(statistic.symbol) across \(values.count.reportText) \(units). The curve is "
                 + "smoothed, so it runs a little past the lowest and highest values."
             blocks.append(.plot(ResultPlot(ResultTable(columns, caption: caption), form: .density,
                                            xLabel: statistic.name, yLabel: "Density")))

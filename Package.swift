@@ -24,10 +24,12 @@ let package = Package(
         .library(name: "DyerlabCore",        targets: ["DyerlabCore"]),
         .library(name: "Matrix",             targets: ["Matrix"]),
         .library(name: "Graph",              targets: ["Graph"]),
+        .library(name: "DyerlabContract",    targets: ["DyerlabContract"]),
         .library(name: "PresentationZenCore", targets: ["PresentationZenCore"]),
         .library(name: "PresentationZen",    targets: ["PresentationZen"]),
         .library(name: "PopulationGenetics", targets: ["PopulationGenetics"]),
         .library(name: "DyerlabService",     targets: ["DyerlabService"]),
+        .library(name: "DyerlabLanguage",    targets: ["DyerlabLanguage"]),
         .library(name: "Documentation",      targets: ["Documentation"]),
         .library(name: "DyerLabFoundation", targets: ["DyerlabFoundation"]),
         .executable(name: "GraphDemoApp", targets: ["GraphDemoApp"]),
@@ -68,6 +70,17 @@ let package = Package(
             ]
         ),
 
+        // What every analysis declares about itself and what a result can hold,
+        // without any interface. PresentationZen re-exports it.
+        .target(
+            name: "DyerlabContract",
+            dependencies: ["DyerlabCore", "Matrix"],
+            resources: [ .process("DyerlabContract.docc") ],
+            swiftSettings: [
+                .enableUpcomingFeature("ApproachableConcurrency"),
+            ]
+        ),
+
         // Charts, data tables and exports built only on Swift Charts and
         // TabularData: what an app needs to show its data, without Matrix
         // or Graph. PresentationZen re-exports it.
@@ -82,7 +95,7 @@ let package = Package(
 
         .target(
             name: "PresentationZen",
-            dependencies: ["DyerlabCore", "PresentationZenCore", "Matrix", "Graph"],
+            dependencies: ["DyerlabCore", "DyerlabContract", "PresentationZenCore", "Matrix", "Graph"],
             resources: [ .process("PresentationZen.docc") ],
             swiftSettings: [
                 .enableUpcomingFeature("ApproachableConcurrency"),
@@ -110,6 +123,17 @@ let package = Package(
             ]
         ),
 
+        // Reads what a person types as requests for the service. An app, a
+        // command line or a web page then submits them.
+        .target(
+            name: "DyerlabLanguage",
+            dependencies: ["DyerlabContract", "PresentationZen", "PopulationGenetics", "DyerlabService"],
+            resources: [ .process("DyerlabLanguage.docc") ],
+            swiftSettings: [
+                .enableUpcomingFeature("ApproachableConcurrency"),
+            ]
+        ),
+
         // An app's help: a DocC-style browser over bundled HTML pages, with no
         // other dependencies so any app can use it.
         .target(
@@ -122,7 +146,10 @@ let package = Package(
 
         .target(
             name: "DyerlabFoundation",
-            dependencies: ["Matrix", "Graph", "PresentationZen", "PopulationGenetics", "DyerlabService", "Documentation"],
+            dependencies: [
+                "Matrix", "Graph", "PresentationZen", "PopulationGenetics", "DyerlabService",
+                "DyerlabLanguage", "Documentation",
+            ],
             resources: [ .process("DyerlabFoundation.docc") ],
             swiftSettings: [
                 .enableUpcomingFeature("ApproachableConcurrency"),
@@ -167,8 +194,16 @@ let package = Package(
         ),
 
         .testTarget(
+            name: "DyerlabContractTests",
+            dependencies: ["DyerlabContract", "DyerlabCore", "Matrix"],
+            swiftSettings: [
+                .enableUpcomingFeature("ApproachableConcurrency"),
+            ]
+        ),
+
+        .testTarget(
             name: "PresentationZenTests",
-            dependencies: ["PresentationZen", "PresentationZenCore"],
+            dependencies: ["PresentationZen", "PresentationZenCore", "DyerlabContract"],
             swiftSettings: [
                 .enableUpcomingFeature("ApproachableConcurrency"),
             ]
@@ -186,6 +221,18 @@ let package = Package(
         .testTarget(
             name: "DyerlabServiceTests",
             dependencies: ["DyerlabService", "PopulationGenetics", "Matrix", "Graph", "PresentationZen"],
+            swiftSettings: [
+                .enableUpcomingFeature("ApproachableConcurrency"),
+            ]
+        ),
+
+        .testTarget(
+            name: "DyerlabLanguageTests",
+            dependencies: [
+                "DyerlabLanguage", "DyerlabContract", "DyerlabService", "PopulationGenetics", "Matrix", "Graph",
+                "PresentationZen",
+            ],
+            resources: [ .copy("Fixtures") ],
             swiftSettings: [
                 .enableUpcomingFeature("ApproachableConcurrency"),
             ]

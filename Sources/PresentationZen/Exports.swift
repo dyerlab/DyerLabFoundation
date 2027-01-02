@@ -18,5 +18,6 @@
 //  and exports with no Matrix or Graph dependency now live in PresentationZenCore.
 //
 
+@_exported import DyerlabContract
 @_exported import DyerlabCore
 @_exported import PresentationZenCore

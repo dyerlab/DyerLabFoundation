@@ -45,13 +45,14 @@ public enum GraphPlotCapability: Capability {
     public static func perform(_ input: GraphSnapshot, _ arguments: CapabilityArguments,
                                context: CapabilityContext) throws -> CapabilityOutput {
         let size = arguments.text("size") ?? "node_size", graph = input.makeGraph()
-        var solver: KamadaKawaiSolver, notes: [String] = []
+        var solver: KamadaKawaiSolver, notes: [ResultNote] = []
         let budget = movesPerNode * max(input.nodes.count, 1)
         do {
             solver = try KamadaKawaiSolver(graph: graph, maxIterations: budget)
         } catch {
             solver = try KamadaKawaiSolver(graph: graph, weighting: .unweighted, maxIterations: budget)
-            notes.append("Some edge weights aren’t positive, so every edge counts as equally long in the layout.")
+            notes.append(.warning("Some edge weights aren’t positive, so every edge counts as equally long in the "
+                                  + "layout."))
         }
         solver.run()
         let positions = ComponentPacking.pack(solver.positions, parts: parts(of: input))
@@ -68,8 +69,8 @@ public enum GraphPlotCapability: Capability {
                 + "parts are", size: GraphMapCapability.sizeWords(size)))
         let unsized = nodes.filter { $0.size == nil }.map(\.name)
         if !unsized.isEmpty {
-            notes.append("Drawn pale because they have no \(network.sizeName ?? "value"): "
-                         + "\(unsized.joined(separator: ", ")).")
+            notes.append(.result("Drawn pale because they have no \(network.sizeName ?? "value"): "
+                                 + "\(unsized.joined(separator: ", "))."))
         }
         return CapabilityOutput(ResultDocument("Plot of \(context.datasetName)", [.network(network)], notes: notes))
     }

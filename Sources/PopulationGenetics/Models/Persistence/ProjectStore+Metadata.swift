@@ -41,8 +41,10 @@ extension ProjectStore {
         /// `"true"` if the project is to stay on this Mac: a server that sends results to a language model
         /// elsewhere refuses to open it.
         public static let localOnly = "local_only"
+        /// The path of the Keynote presentation that the notebook's results are added to.
+        public static let keynoteFile = "keynote_file"
         /// The keys that say how files and their contents fit together. They aren't for people to edit.
-        public static let structural: Set<String> = [graphLocusReferences, fileID, parentFileID]
+        public static let structural: Set<String> = [graphLocusReferences, fileID, parentFileID, keynoteFile]
     }
 
     /// Every project-metadata pair in the file, reserved keys included.

@@ -48,7 +48,7 @@ public enum RandomizeGraphCapability: Capability {
             throw RequestProblem("The graph can’t be rewired.")
         }
         return CapabilityOutput(ResultDocument("Randomized graph", [
-            .text("\(graph.nodes.count) nodes and \(graph.undirectedEdgeList().count) edges, "
+            .text("\(graph.nodes.count.reportText) nodes and \(graph.undirectedEdgeList().count.reportText) edges, "
                   + (keepsDegrees ? "each node keeping its degree." : "unweighted, placed at random.")),
         ]), dataset: DerivedDataset(name: "\(context.datasetName) randomized", content: GraphSnapshot(graph)))
     }

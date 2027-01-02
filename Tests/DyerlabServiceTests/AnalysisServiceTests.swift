@@ -92,7 +92,7 @@ struct AnalysisServiceTests {
         #expect(try await run(["output": .string("plot")]).tables.isEmpty)
         // Too few loci for a density still give their summary.
         let few = try await run(["loci": .array([.string("LTRS")])])
-        #expect(few.blocks.count == 1 && few.notes.first?.contains("too few") == true)
+        #expect(few.blocks.count == 1 && few.notes.first?.text.contains("too few") == true)
 
         let clusters = try #require(try await run(["by": .string("cluster")]).tables.first)
         #expect(clusters.columns.map(\.name) == ["Cluster", "adults", "Ae"] && clusters.rowCount == 5)
@@ -186,8 +186,12 @@ struct AnalysisServiceTests {
         let direct = try #require(StructureAnalysis(
             spec: StructureSpec(statistic: .theta, level: level, permutations: 99, seed: 1), dataset: dataset)?.run())
         guard case .table(let table)? = reply.result.blocks.first else { throw RequestProblem("No table") }
-        #expect(table == ResultTable(direct.dataTable, headers: StructureResult.columnHeaders, caption: direct.legend))
-        #expect(reply.result.findings == direct.report.results)
+        #expect(table.columns == ResultTable(direct.dataTable, headers: StructureResult.columnHeaders).columns)
+        // The caption says what the table shows, and the Methods how it was done.
+        let summary = StructureSpec.Statistic.theta.summary
+        #expect(direct.legend.hasPrefix(table.caption.prefix(30)) && !table.caption.contains(summary))
+        #expect(reply.result.methods.contains(summary))
+        #expect(reply.result.results == direct.report.results)
     }
 
     /// gstudio 1.17.0 on the arapat data: `genetic_structure(mode = "Gst")`, `genetic_diversity(mode = "He")` averaged
@@ -252,7 +256,7 @@ struct AnalysisServiceTests {
         let mantel = try await service.run("mantel_test", on: genetic.id, options: ["predictor": .string(ground.id)])
         let direct = try await service.run("genetic_isolation", on: "d1", options: ["measure": .string("nei")])
         func r(_ reply: ServiceReply) -> Double? {
-            guard case .table(let table)? = reply.result.blocks.first,
+            guard let table = reply.result.tables.first,
                   case .numbers(let values) = table.columns[1].values
             else { return nil }
             return values[0]
@@ -331,6 +335,13 @@ struct AnalysisServiceTests {
         _ = try await service.open(example: .arapat)
         let result = try await service.run("genetic_structure", on: "d1",
                                            options: ["permutations": .integer(99)]).result
+        // The variance table comes first and is complete, though these loci have missing genotypes.
+        guard case .table(let table)? = result.exhibits.first else { throw RequestProblem("No table") }
+        #expect(table.columns.map(\.name).prefix(4) == ["Source", "df", "SS", "MS"])
+        guard case .numbers(let df) = table.columns[1].values, case .numbers(let ms) = table.columns[3].values else {
+            throw RequestProblem("df and MS aren’t numbers")
+        }
+        #expect(df.allSatisfy { $0 != nil } && ms.compactMap(\.self).count == 2)
         guard case .permutations(let null)? = result.blocks.last else { throw RequestProblem("No null distribution") }
         #expect(null.values.count == 99 && null.total == 99 && null.statisticLabel == "Φ_ST")
         let read = try JSONDecoder().decode(ResultDocument.self, from: JSONEncoder().encode(result))
@@ -382,7 +393,7 @@ struct AnalysisServiceTests {
         // The result says how many permutations it is really based on.
         #expect(!values.isEmpty && values.count < 99_999)
         #expect(reply.result.provenance?.arguments.integer("permutations") == values.count)
-        #expect(reply.result.notes.contains { $0.contains("of 99,999 permutations") })
+        #expect(reply.result.notes.contains { $0.kind == .warning && $0.text.contains("of 99,999 permutations") })
         #expect(reply.result.methods.contains(values.count.formatted()))
     }
 

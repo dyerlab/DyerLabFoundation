@@ -100,7 +100,11 @@ public struct StructureResult: Sendable, Equatable {
         switch spec.table {
         case .amova:
             frame.append(column: TabularData.Column(name: "Source", contents: rows.map(\.source)))
-            frame.append(column: TabularData.Column(name: "df", contents: rows.map(\.df)))
+            if rows.allSatisfy({ $0.df == $0.df.rounded() }) {
+                frame.append(column: TabularData.Column(name: "df", contents: rows.map { Int($0.df) }))
+            } else {
+                frame.append(column: TabularData.Column(name: "df", contents: rows.map(\.df)))
+            }
             frame.append(column: TabularData.Column(name: "SS", contents: rows.map(\.ss)))
             frame.append(column: TabularData.Column(name: "MS", contents: rows.map(\.ms)))
             frame.append(column: TabularData.Column(name: "sigma2", contents: rows.map(\.sigma)))
@@ -133,15 +137,29 @@ public struct StructureResult: Sendable, Equatable {
 
     // MARK: - Legend
 
-    /// A legend for the table, saying what was analysed and how, and any flagged statistics.
-    public var legend: String {
+    /// A legend for the table on its own, saying what was analysed and how, and any flagged statistics.
+    public var legend: String { legend(isAlone: true) }
+
+    /// A legend for the table beside its report, saying only what it shows. The Methods say how, and the notes what was
+    /// flagged.
+    var caption: String { legend(isAlone: false) }
+
+    /// Writes a legend.
+    ///
+    /// - Parameter isAlone: Whether nothing else says how it was done or what was flagged.
+    /// - Returns: The legend.
+    private func legend(isAlone: Bool) -> String {
         let groups = StructureSpec.plural(spec.level)
         let loci = spec.locus.map { "locus \($0)" } ?? "all loci"
         var text: String
         switch spec.table {
         case .amova:
-            text = "\(spec.statistic.title) among \(groups) at \(loci). \(spec.statistic.summary)"
-            if spec.locus == nil {
+            text = "\(spec.statistic.title) among \(groups) at \(loci)."
+            if rows.contains(where: { $0.df != $0.df.rounded() }) {
+                text += " df is the mean over loci, and SS and MS are summed over loci."
+            }
+            if isAlone { text += " " + spec.statistic.summary }
+            if isAlone, spec.locus == nil {
                 text += " The multilocus value is the ratio of the variance components summed over loci."
             }
         case .perLocus:
@@ -151,7 +169,7 @@ public struct StructureResult: Sendable, Equatable {
             if spec.sample == .adults {
                 text += " Hs and Ht are \(spec.heterozygosity.methods)."
             }
-            text += " " + spec.columns.map(\.definition).joined(separator: "; ") + "."
+            if isAlone { text += " " + spec.columns.map(\.definition).joined(separator: "; ") + "." }
             if locusRows.count > 1 {
                 text += " The multilocus row divides each statistic's numerator and denominator summed over loci, "
                     + "rather than averaging the loci; its Hs and Ht are means."
@@ -161,7 +179,7 @@ public struct StructureResult: Sendable, Equatable {
             text += " P is the proportion of \(AnalysisReport.count(spec.permutations)) permutations reaching the "
                 + "observed value."
         }
-        for warning in warnings { text += " ⚠︎ " + warning }
+        if isAlone { for warning in warnings { text += " ⚠︎ " + warning } }
         return text
     }
 }

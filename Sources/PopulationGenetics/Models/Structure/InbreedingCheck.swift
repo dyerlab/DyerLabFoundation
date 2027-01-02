@@ -56,16 +56,25 @@ struct InbreedingCheck: Sendable, Equatable {
 
     /// A remark for whoever estimated differentiation.
     ///
-    /// - Parameter theta: Weir & Cockerham's θ, if the statistic was Φ_ST of gene copies, which F_IS moves.
+    /// - Parameters:
+    ///   - statistic: The statistic estimated. F_IS moves both kinds of Φ_ST, and not θ.
+    ///   - theta: Weir & Cockerham's θ, if it can be estimated.
     /// - Returns: What was found and where to look.
-    func remark(theta: Double?) -> String {
+    func remark(on statistic: StructureSpec.Statistic, theta: Double?) -> String {
         let number = AnalysisReport.number
         var text = "F_IS is \(number(value)) (standard error \(number(standardError)), over loci): there are "
             + "\(value < 0 ? "more" : "fewer") heterozygotes within populations than random mating would give. Look at "
             + "Fis by population and across loci."
-        if let theta {
+        guard let theta else { return text }
+        switch statistic {
+        case .phiGenotypes:
+            // Among populations the variance is 2θ, and within them (1 − θ)(1 + F_IS).
+            text += " This Φ_ST has no level within individuals, so F_IS \(value < 0 ? "raises" : "lowers") it. θ, "
+                + "which allows for it, is \(number(theta))."
+        case .phiGeneCopies:
             text += " This Φ_ST takes the two gene copies in an individual to be independent, so F_IS moves it a "
                 + "little; θ, which allows for it, is \(number(theta))."
+        case .theta, .phiGametes: break
         }
         return text
     }

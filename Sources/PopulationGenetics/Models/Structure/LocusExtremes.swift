@@ -78,7 +78,7 @@ struct LocusExtremes: Sendable, Equatable {
         var text = "\(symbol) is 1 at \(Self.loci(fixed)) because of fixed differences: no population has more "
             + "than one allele there, and they don’t all have the same one."
         if fixedBySmallSamples > 0 {
-            text += " At \(fixedBySmallSamples.formatted()) of them that depends on populations with fewer than "
+            text += " At \(fixedBySmallSamples.reportText) of them that depends on populations with fewer than "
                 + "\(Self.enough) adults genotyped."
         }
         return text + " They can show where populations have been separated, but otherwise say little about how "
@@ -91,7 +91,7 @@ struct LocusExtremes: Sendable, Equatable {
     /// - Returns: What the value means and how to leave the samples or loci out, or `nil` for only a few loci.
     func halfRemark(small: [String]) -> String? {
         guard halfBySmallSamples >= Self.fewestExplained else { return nil }
-        let text = "θ is close to 0.5 (0.49 to 0.56) at \(Self.loci(half)), and at \(halfBySmallSamples.formatted()) "
+        let text = "θ is close to 0.5 (0.49 to 0.56) at \(Self.loci(half)), and at \(halfBySmallSamples.reportText) "
             + "of them that is due to small samples: a population with fewer than \(Self.enough) adults genotyped. "
         guard !small.isEmpty else {
             return text + "Every population has more adults than that, so genotypes are missing at those loci. To "
@@ -102,5 +102,5 @@ struct LocusExtremes: Sendable, Equatable {
     }
 
     /// A number of loci, in words.
-    private static func loci(_ count: Int) -> String { count == 1 ? "1 locus" : "\(count.formatted()) loci" }
+    private static func loci(_ count: Int) -> String { count == 1 ? "1 locus" : "\(count.reportText) loci" }
 }

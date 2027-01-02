@@ -84,7 +84,7 @@ logic lives.
 ### Genetic structure
 
 - ``StructureSpec`` — a structure table's parameters: adults or 2Gener paternal gametes, a variance-components or
-  by-locus table, its statistic (Φ_ST from gene copies, genotypes or gametes, or Weir & Cockerham's θ) or columns
+  by-locus table, its statistic (Φ_ST from genotypes, the default, or from gene copies or gametes, or Weir & Cockerham's θ) or columns
   (θ, F_IS, F_IT, Φ_ST, Gst, G′st, Dest), all loci or one, the stratum level, the permutation test and the
   ``DifferentiationThresholds`` that flag Gst and Dest. ``StructureOptions`` says what a dataset can offer.
 - ``StructureAnalysis`` — computes every statistic from allele counts within strata, with no distance matrix: each

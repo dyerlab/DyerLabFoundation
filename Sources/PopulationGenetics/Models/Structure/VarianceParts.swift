@@ -24,10 +24,32 @@ struct VarianceParts: Sendable, Equatable {
 
     /// The sums of squares.
     var ss: [Double]
-    /// The degrees of freedom, or `nil` where summed loci differ.
-    var df: [Int?]
+    /// The degrees of freedom, summed over loci.
+    private var summedDF: [Int]
+    /// The loci added up.
+    private var lociCount = 1
+    /// The mean squares, summed over loci.
+    private(set) var ms: [Double]
+    /// Whether the loci have different degrees of freedom, as when some genotypes are missing.
+    private(set) var hasVaryingDF = false
     /// The variance components.
     var sigma: [Double]
+
+    /// The degrees of freedom: their mean over loci, which is each locus's own where all have the same.
+    var df: [Double] { summedDF.map { Double($0) / Double(lociCount) } }
+
+    /// Creates the parts of one locus, or of loci with the same units.
+    ///
+    /// - Parameters:
+    ///   - ss: The sums of squares, outermost source first.
+    ///   - df: Their degrees of freedom.
+    ///   - sigma: The variance components.
+    init(ss: [Double], df: [Int], sigma: [Double]) {
+        self.ss = ss
+        summedDF = df
+        ms = zip(ss, df).map { $0 / Double($1) }
+        self.sigma = sigma
+    }
 
     /// The share of the variance among strata: Φ_ST, or θ for Weir & Cockerham's three sources.
     var amongShare: Double { sigma[0] / sigma.reduce(0, +) }
@@ -58,11 +80,16 @@ struct VarianceParts: Sendable, Equatable {
     /// - Parameters:
     ///   - lhs: One locus or sum.
     ///   - rhs: Another, with the same sources.
-    /// - Returns: The sum, with each df kept only where both agree.
+    /// - Returns: The sum. Its mean squares add up as its variance components do, so they still estimate them.
     static func + (lhs: VarianceParts, rhs: VarianceParts) -> VarianceParts {
-        VarianceParts(ss: zip(lhs.ss, rhs.ss).map(+),
-                      df: zip(lhs.df, rhs.df).map { $0 == $1 ? $0 : nil },
-                      sigma: zip(lhs.sigma, rhs.sigma).map(+))
+        var sum = lhs
+        sum.ss = zip(lhs.ss, rhs.ss).map(+)
+        sum.ms = zip(lhs.ms, rhs.ms).map(+)
+        sum.sigma = zip(lhs.sigma, rhs.sigma).map(+)
+        sum.hasVaryingDF = lhs.hasVaryingDF || rhs.hasVaryingDF || lhs.df != rhs.df
+        sum.summedDF = zip(lhs.summedDF, rhs.summedDF).map(+)
+        sum.lociCount = lhs.lociCount + rhs.lociCount
+        return sum
     }
 }
 

@@ -59,7 +59,7 @@ public enum EdgeSupportCapability: Capability {
         ], caption: "Support is the share of resampled graphs that have the edge.")
         return CapabilityOutput(ResultDocument(
             "Edge support", [.table(table)], notes: sample.omitted.isEmpty ? []
-                : ["Left out for fewer than \(minimumBootstrapStratum) individuals: "
-                   + sample.omitted.joined(separator: ", ") + "."]))
+                : [.method("Left out for fewer than \(minimumBootstrapStratum) individuals: "
+                           + sample.omitted.joined(separator: ", ") + ".")]))
     }
 }

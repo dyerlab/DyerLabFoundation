@@ -83,7 +83,7 @@ public struct RFigureChunk: Equatable, Sendable {
         case .scatter, .positions:
             guard let xColumn = table.column(for: .x) else { return nil }
             // Named points are colored by kind, as they are in the app.
-            let kind = table.column(for: .label) == nil ? nil : table.column(for: .series)
+            let kind = table.namesPoints ? table.column(for: .series) : nil
             mapping = "\(RLiteral.name(xColumn)), \(y)"
             layers = [DataColumnRole.lower, .upper].compactMap { table.column(for: $0) }.map {
                 "geom_line( aes( y = \(RLiteral.name($0)) ), linetype = \"dashed\", colour = \"grey50\" )"
@@ -96,7 +96,7 @@ public struct RFigureChunk: Equatable, Sendable {
             guard let xColumn = table.column(for: .x) else { return nil }
             let x = RLiteral.name(xColumn)
             mapping = "fct_inorder( \(x) ), \(y)"
-            layers = Self.violinLayers(ViolinGroup.groups(in: table), x: x)
+            layers = Self.violinLayers(PlotShape.groups(of: ResultTable(table.figureColumns)).map(\.values.count), x: x)
         }
         layers += extraLayers
         layers.append("labs( x = \(RLiteral.quoted(xLabel)), y = \(RLiteral.quoted(yLabel)) )")
@@ -169,25 +169,25 @@ public struct RFigureChunk: Equatable, Sendable {
     /// Builds the layers for ``ViolinPlot``: violins, or boxes for many groups, with points for few values and means.
     ///
     /// - Parameters:
-    ///   - groups: The groups.
+    ///   - counts: The number of values in each group.
     ///   - x: The R name of the groups' column.
     /// - Returns: The ggplot layers.
-    private static func violinLayers(_ groups: [ViolinGroup], x: String) -> [String] {
+    private static func violinLayers(_ counts: [Int], x: String) -> [String] {
         var layers: [String] = []
-        let fewest = ViolinGroup.fewestForShape
-        if groups.count > ViolinPlot.violinLimit {
+        let fewest = PlotShape.fewestForViolin
+        if counts.count > ViolinPlot.violinLimit {
             // Whiskers that reach the lowest and highest values.
             layers.append("geom_boxplot( coef = 1e6 )")
-        } else if groups.contains(where: { $0.values.count < fewest }) {
+        } else if counts.contains(where: { $0 < fewest }) {
             layers.append("geom_violin( data = \\(d) filter( d, n() >= \(fewest), .by = \(x) ), scale = \"width\" )")
         } else {
             layers.append("geom_violin( scale = \"width\" )")
         }
-        if groups.count <= ViolinPlot.violinLimit, groups.allSatisfy({ $0.values.count <= ViolinPlot.pointLimit }) {
+        if counts.count <= ViolinPlot.violinLimit, counts.allSatisfy({ $0 <= ViolinPlot.pointLimit }) {
             layers.append("geom_jitter( width = 0.1, height = 0, alpha = 0.5 )")
         }
         layers.append("stat_summary( fun = mean, geom = \"point\", size = 2 )")
-        if groups.count > PlotForm.horizontalLabelLimit {
+        if counts.count > PlotForm.horizontalLabelLimit {
             layers.append("theme( axis.text.x = element_text( angle = 45, hjust = 1 ) )")
         }
         return layers

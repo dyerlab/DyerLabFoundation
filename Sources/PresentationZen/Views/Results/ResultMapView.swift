@@ -38,6 +38,10 @@ public struct ResultMapView: View {
 
     /// The background chosen.
     @State private var background = Background.standard
+    /// The area Apple's map shows, for its picture.
+    @State private var camera: MapCamera?
+    /// The size of Apple's map, for its picture.
+    @State private var size = CGSize.zero
 
     /// Creates the view.
     ///
@@ -50,7 +54,21 @@ public struct ResultMapView: View {
     public var body: some View {
         VStack(alignment: .leading) {
             Group {
-                if background == .plain { PlainMap(map: map) } else { appleMap }
+                if background == .plain {
+                    PlainMap(map: map)
+                        .figurePicture { ResultDocument.Block.map(map).pngData() }
+                } else {
+                    // Dragging moves this map, so its picture is only copied.
+                    appleMap
+                        .onMapCameraChange { camera = $0.camera }
+                        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+                        .copyableFigurePicture {
+                            let picture = await MapSnapshot.pngData(map, camera: camera, size: size,
+                                                                    isSatellite: background == .satellite)
+                            // Without a network there is no background to fetch.
+                            return picture ?? ResultDocument.Block.map(map).pngData()
+                        }
+                }
             }
             .frame(maxWidth: .infinity, minHeight: 480, maxHeight: 480)
             .clipShape(.rect(cornerRadius: 10))
@@ -74,11 +92,12 @@ public struct ResultMapView: View {
         return Map {
             ForEach(lines.indices, id: \.self) { index in
                 MapPolyline(coordinates: [lines[index].from.coordinate, lines[index].to.coordinate])
-                    .stroke(background == .satellite ? Color.white.opacity(0.85) : Color.accentColor.opacity(0.6),
-                            lineWidth: 1.5)
+                    .stroke(Self.lineColor(isSatellite: background == .satellite), lineWidth: 1.5)
             }
             ForEach(map.placesToDraw, id: \.offset) { _, place in
-                Annotation(place.name, coordinate: place.coordinate, anchor: .center) { marker(place) }
+                Annotation(place.name, coordinate: place.coordinate, anchor: .center) {
+                    MapPlaceMarker(map: map, place: place)
+                }
             }
         }
         .mapStyle(background == .satellite ? .imagery : .standard)
@@ -90,21 +109,13 @@ public struct ResultMapView: View {
         }
     }
 
-    /// A place's circle, pale if its value isn't known.
-    private func marker(_ place: ResultMap.Place) -> some View {
-        let isMissing = map.sizeName != nil && place.size == nil
-        return Circle()
-            .fill(.tint.opacity(isMissing ? 0.15 : 0.75))
-            .stroke(isMissing ? AnyShapeStyle(.tint) : AnyShapeStyle(.white), lineWidth: 1.5)
-            .frame(width: map.diameter(for: place.size), height: map.diameter(for: place.size))
-            .help(map.sizeName.map { "\(place.name): \($0) \(place.size.map(ResultTable.text) ?? "missing")" }
-                  ?? place.name)
+    /// The color of the lines between places.
+    ///
+    /// - Parameter isSatellite: Whether they are over satellite pictures.
+    /// - Returns: A color that shows on the background.
+    static func lineColor(isSatellite: Bool) -> Color {
+        isSatellite ? .white.opacity(0.85) : .accentColor.opacity(0.6)
     }
-}
-
-private extension ResultMap.Place {
-    /// Where it is.
-    var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: latitude, longitude: longitude) }
 }
 
 // MARK: - Previews

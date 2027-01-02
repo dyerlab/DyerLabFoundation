@@ -101,22 +101,22 @@ public struct DecorationMatch: Sendable {
     /// - Returns: The report.
     /// - Throws: A `RequestProblem` if nothing was used.
     public func report(added: [String], replaced: [String] = [], skipped: [(column: String, reason: String)] = [],
-                       table: ResultTable? = nil, notes: [String] = []) throws -> ResultDocument {
-        let reasons = skipped.map { "“\($0.column)” was left out: \($0.reason)." }
+                       table: ResultTable? = nil, notes: [ResultNote] = []) throws -> ResultDocument {
+        let reasons = skipped.map { ResultNote.warning("“\($0.column)” was left out: \($0.reason).") }
         guard !added.isEmpty else {
-            throw RequestProblem("The table names \(rows.count) of the \(subject.title) but has nothing to add. "
-                                 + reasons.joined(separator: " "))
+            throw RequestProblem("The table names \(rows.count.reportText) of the \(subject.title) but has nothing to "
+                                 + "add. " + reasons.map(\.text).joined(separator: " "))
         }
         let names = Set(subject.names), missing = names.subtracting(rows.keys).sorted(), extra = Set(unmatched).sorted()
         func list(_ names: [String]) -> String {
             names.prefix(20).joined(separator: ", ") + (names.count > 20 ? " and \(names.count - 20) more" : "")
         }
-        let summary = "Matched \(rows.count) of \(names.count) \(subject.title) by “\(self.table.header[key])”. "
-            + "Added: \(added.joined(separator: ", "))."
+        let summary = "Matched \(rows.count.reportText) of \(names.count.reportText) \(subject.title) by "
+            + "“\(self.table.header[key])”. Added: \(added.joined(separator: ", "))."
         return ResultDocument("Decoration", [.text(summary)] + (table.map { [.table($0)] } ?? []), notes: [
-            replaced.isEmpty ? nil : "Replaced the values there were: \(replaced.joined(separator: ", ")).",
-            missing.isEmpty ? nil : "Not in the table: \(list(missing)).",
-            extra.isEmpty ? nil : "Only in the table, so not used: \(list(extra)).",
+            replaced.isEmpty ? nil : .warning("Replaced the values there were: \(replaced.joined(separator: ", "))."),
+            missing.isEmpty ? nil : .result("Not in the table: \(list(missing))."),
+            extra.isEmpty ? nil : .result("Only in the table, so not used: \(list(extra))."),
         ].compactMap(\.self) + reasons + notes)
     }
 }

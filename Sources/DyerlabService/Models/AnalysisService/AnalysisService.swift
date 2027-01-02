@@ -278,8 +278,8 @@ public actor AnalysisService {
     ///
     /// - Returns: The part under the same id, the steps with their options settled, and what each step did.
     private func prepare(_ source: DatasetRecord, by steps: [RequestStep]) async throws
-        -> (record: DatasetRecord, steps: [Provenance.Step], notes: [String]) {
-        var record = source, taken: [Provenance.Step] = [], notes: [String] = []
+        -> (record: DatasetRecord, steps: [Provenance.Step], notes: [ResultNote]) {
+        var record = source, taken: [Provenance.Step] = [], notes: [ResultNote] = []
         for step in steps {
             guard let description = catalog[id: step.capability]?.description, description.makes == description.accepts,
                   description.accepts == source.profile.kind else {
@@ -293,8 +293,9 @@ public actor AnalysisService {
             let output: CapabilityOutput
             (record, output) = try await take(settled, on: record)
             taken.append(settled)
-            notes += output.result.blocks.compactMap { if case .text(let text) = $0 { text } else { nil } }
-                + output.result.notes
+            // What choosing the data found is part of how the analysis of them was done.
+            notes += output.result.blocks.compactMap { if case .text(let text) = $0 { .method(text) } else { nil } }
+                + output.result.notes.map { $0.kind == .warning ? $0 : .method($0.text) }
         }
         return (record, taken, notes)
     }

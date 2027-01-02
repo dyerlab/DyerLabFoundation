@@ -49,9 +49,12 @@ public struct MatrixHeatmap: View {
     /// - Parameters:
     ///   - data: The matrix.
     ///   - ramp: The colours values are drawn in (default viridis).
-    public init(_ data: MatrixHeatmapData, ramp: RasterColorRamp = .viridis) {
+    ///   - isPicture: Whether it is drawn once, for a picture, rather than shown on screen, where the cells can arrive
+    ///     a moment later (default `false`).
+    public init(_ data: MatrixHeatmapData, ramp: RasterColorRamp = .viridis, isPicture: Bool = false) {
         self.data = data
         self.ramp = ramp
+        _image = State(initialValue: isPicture ? Self.picture(of: data, ramp) : nil)
     }
 
     // MARK: - Body
@@ -77,11 +80,16 @@ public struct MatrixHeatmap: View {
             let data = data
             let ramp = ramp
             image = await Task.detached(priority: .userInitiated) {
-                data.valueRange.flatMap {
-                    ramp.makeImage(values: data.values, width: data.columnNames.count, height: data.rowNames.count,
-                                   valueRange: $0)
-                }
+                Self.picture(of: data, ramp)
             }.value
+        }
+    }
+
+    /// The cells as a picture with a pixel for each, or `nil` if there are no values.
+    nonisolated private static func picture(of data: MatrixHeatmapData, _ ramp: RasterColorRamp) -> CGImage? {
+        data.valueRange.flatMap {
+            ramp.makeImage(values: data.values, width: data.columnNames.count, height: data.rowNames.count,
+                           valueRange: $0)
         }
     }
 
@@ -180,32 +188,14 @@ public struct MatrixHeatmap: View {
     // MARK: - Legend and read-out
 
     /// The colors, with the values at their ends and the units.
-    private var legend: some View {
-        HStack(spacing: 4) {
-            LinearGradient(colors: (0...10).reversed().map { step in
-                let color = ramp.color(at: Double(step) / 10)
-                return Color(red: color.red, green: color.green, blue: color.blue)
-            }, startPoint: .top, endPoint: .bottom)
-            .frame(width: 12)
-            .border(.separator)
-            VStack(alignment: .leading) {
-                Text(format(data.valueRange?.upperBound))
-                Spacer()
-                if let units = data.units { Text(units).foregroundStyle(.secondary) }
-                Spacer()
-                Text(format(data.valueRange?.lowerBound))
-            }
-            .font(.caption2)
-            .monospacedDigit()
-        }
-    }
+    private var legend: some View { ColorBar(ramp: ramp, range: data.valueRange, units: data.units) }
 
     /// The names and value of the cell under the pointer.
     private var readout: some View {
         Group {
             if let hovered {
                 Text("\(data.rowNames[hovered.row]) – \(data.columnNames[hovered.column]): "
-                     + "\(format(data.value(row: hovered.row, column: hovered.column)))"
+                     + "\(ColorBar.text(data.value(row: hovered.row, column: hovered.column)))"
                      + (data.units.map { " \($0)" } ?? ""))
             } else {
                 Text("\(data.rowNames.count.formatted()) × \(data.columnNames.count.formatted())")
@@ -215,12 +205,6 @@ public struct MatrixHeatmap: View {
         .font(.caption)
         .monospacedDigit()
         .lineLimit(1)
-    }
-
-    /// A value to two decimals, or none if it is large, or a dash if there is no value.
-    private func format(_ value: Double?) -> String {
-        guard let value, value.isFinite else { return "–" }
-        return value.formatted(.number.precision(.fractionLength(abs(value) >= 100 ? 0 : 2)))
     }
 }
 

@@ -51,7 +51,8 @@ public enum SelectLociCapability: Capability {
             throw RequestProblem("\(kept.isEmpty ? "No" : "Every") locus would be left, so no dataset was made.")
         }
         return CapabilityOutput(ResultDocument("New dataset", [
-            .text("\(kept.count) of \(loci.count) loci kept: \(kept.map { loci[$0].name }.joined(separator: ", "))."),
+            .text("\(kept.count.reportText) of \(loci.count.reportText) loci kept: "
+                  + "\(kept.map { loci[$0].name }.joined(separator: ", "))."),
         ]), dataset: DerivedDataset(name: "\(context.datasetName): \(removes ? "without" : "only") "
                                     + named.joined(separator: ", "), content: input.subset(loci: kept)))
     }

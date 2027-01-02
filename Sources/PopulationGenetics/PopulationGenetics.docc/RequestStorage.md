@@ -31,7 +31,8 @@ read it with `RSQLite` and `jsonlite`. Its version is `requests_schema_version` 
   genotypes this way.
 
 `dataset_columns` has one row for each column, by `dataset_id`, `part` and `position`. `data` is a JSON object with
-`name`, `role` (`x`, `y`, `series`, `label`, or `lower` and `upper` for limits drawn as lines), `kind` (`number`, `text`
+`name`, `role` (`x`, `y`, `series`, `label`, `from` and `to` for the units of a pair, or `lower` and `upper` for limits
+drawn as lines), `kind` (`number`, `text`
   or `date`) and `values`.
 
 `requests`, in `ordinal` order, has the user's words (`prompt`), the `dataset_id` they were about, the `capability` and
@@ -42,17 +43,33 @@ from the dataset; written only by the earliest versions). `made_dataset` is the 
 where the user asked how something works. Its `content` is `topic`, the id of a help topic or missing, and `words`, what
 was asked; the text isn't in the file, because the app supplies it. A `result`'s `content` is JSON:
 
-- `title`, `request` (one line with every option), `methods`, `findings`, `notes` and `provenance`;
+- `title`, `request` (one line with every option), `methods`, `findings` (the Results) and `provenance`. Methods and
+  Results may be empty;
+- `notes`, a list of texts, and `note_kinds`, what each is about: `method`, `result`, or `warning` for one that changes how
+  to read the figures and tables. Files from before 2027 have no `note_kinds`, and their notes are shown as warnings;
 - `blocks`, each with a `type`: `text`; `table` (`caption`, `columns`); `plot` (also `form`, `bins`, `x_label`,
-  `y_label`); `pairwise` (`series`, each with `from`, `to`, `x`, `y`, `intercept` and `slope`); `permutations`
+  `y_label`, and if there are any, `lines` and `shapes`: see below); `grid` (see below); `permutations`
   (`statistic`, its symbol; `observed`; and `values`, a column of the permuted statistics in the order drawn; P is the
   number of them at least `observed`, plus 1, over their number plus 1); `map` (`caption`,
   `columns` named `place`, `latitude` and `longitude`, `size`, which names a further column shown by the circles'
   sizes, and `from` and `to`, the places each line joins); or `network`, a graph laid out by its connections (as `map`,
   but its columns are `node`, `x` and `y`, where only distances have meaning, and then the one shown by size).
 
+A plot's `lines` were fitted to its points. Each has an `intercept`, a `slope` and, if it is for one kind of point, that
+`series`. Its `shapes` are estimates, kept so that every program draws the same: one for a `density`, and one for each group
+of `violins`. Each has the group's `name` (empty for a density), `count`, `mean`, `quartiles` (the lowest value, the three
+quartiles and the highest), and the `densities` estimated at `places`, which are empty if there were too few values. They
+are of all the values, even if the file keeps only some.
+
+A `grid` has `row_count`, `column_count`, `values` row by row, `caption` and perhaps `units`. It has either `rows` and
+`columns`, their names, or `extent` (west, east, south, north) and `crs`, for a map layer whose first row is the
+northernmost.
+
+Files from before 2027 may have a block of type `pairwise`, with `series` that each have `from`, `to`, `x`, `y`, `intercept`
+and `slope`. Pairs are now a scatter plot with `from` and `to` columns and `lines`.
+
 Missing values are `null`. Infinity is the text `Infinity` or `-Infinity`. A part with more than 500,000 values is
-shortened or replaced with a remark.
+shortened or left out, and a warning says so.
 
 ### Conditions
 

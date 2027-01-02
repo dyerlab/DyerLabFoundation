@@ -31,6 +31,10 @@ public struct DataPlot: View {
     public var xLabel: String
     /// The y-axis title.
     public var yLabel: String
+    /// The shapes of a density or of violins, or `nil` to estimate them from the values.
+    public var shapes: [PlotShape]?
+    /// Lines fitted to the points of a scatter plot.
+    public var lines: [PlotLine] = []
 
     /// Creates a plot.
     ///
@@ -46,18 +50,29 @@ public struct DataPlot: View {
         self.yLabel = yLabel
     }
 
+    /// Creates a plot of a result, with the shapes and lines estimated with it.
+    ///
+    /// - Parameter plot: The plot.
+    /// - Returns: `nil` if its columns can't make a table.
+    public init?(_ plot: ResultPlot) {
+        guard let table = DataTable(figureColumns: plot.table.columns) else { return nil }
+        self.init(table, form: plot.form, xLabel: plot.xLabel, yLabel: plot.yLabel)
+        shapes = plot.shapes
+        lines = plot.lines
+    }
+
     /// The chart for the plot's form.
     public var body: some View {
         switch form {
         case .histogram(let bins):
             Histogram(table, bins: bins, xLabel: xLabel, yLabel: yLabel, style: .binned)
         case .density:
-            Histogram(table, xLabel: xLabel, yLabel: yLabel, style: .density)
+            Histogram(table, xLabel: xLabel, yLabel: yLabel, style: .density, shape: shapes?.first)
         case .bars:
             BarPlot(table, xLabel: xLabel, yLabel: yLabel,
                     rotateLabels: table.rowCount > PlotForm.horizontalLabelLimit)
-        case .scatter where table.column(for: .label) != nil:
-            NamedPointPlot(table, xLabel: xLabel, yLabel: yLabel)
+        case .scatter where table.namesPoints || !lines.isEmpty:
+            NamedPointPlot(table, xLabel: xLabel, yLabel: yLabel, lines: lines)
         case .scatter:
             ScatterPlot(table, xLabel: xLabel, yLabel: yLabel)
                 // Values far from zero, such as latitudes, would otherwise be squeezed against the axis.
@@ -65,7 +80,7 @@ public struct DataPlot: View {
         case .positions:
             PositionPlot(table, xLabel: xLabel, yLabel: yLabel)
         case .violins:
-            ViolinPlot(table, xLabel: xLabel, yLabel: yLabel)
+            ViolinPlot(table, xLabel: xLabel, yLabel: yLabel, shapes: shapes)
         }
     }
 
@@ -78,7 +93,10 @@ public struct DataPlot: View {
     /// - Returns: The chunk, or `nil` if the table doesn't bind the roles the form requires.
     public func rChunk(title: String, legend: String, notes: [String] = []) -> RFigureChunk? {
         RFigureChunk(title: title, legend: legend, table: table, form: form, xLabel: xLabel, yLabel: yLabel,
-                     notes: notes)
+                     notes: notes, extraLayers: lines.map {
+            "geom_abline( intercept = \(RLiteral.number($0.intercept, digits: 6)), "
+                + "slope = \(RLiteral.number($0.slope, digits: 6)) )"
+        })
     }
 }
 

@@ -14,6 +14,7 @@
 //  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
+import Foundation
 import PresentationZen
 
 extension ImportedDataset: Decoratable {
@@ -91,7 +92,7 @@ extension ImportedDataset: Decoratable {
         }
         let table = isPopulations ? result.attributeTable(latitudes, longitudes, names: match.subject.names) : nil
         return (result, try match.report(added: added, replaced: replaced, skipped: skipped, table: table, notes: [
-            "The genotypes are unchanged. Results and graphs made before this don’t have what was added.",
+            .result("The genotypes are unchanged. Results and graphs made before this don’t have what was added."),
         ]))
     }
 
@@ -145,7 +146,10 @@ extension ImportedDataset: Decoratable {
         var contigs: [String: String] = [:], positions: [String: UInt] = [:]
         switch contig.flatMap(match.values) {
         case .text(let texts): contigs = texts
-        case .numbers(let numbers): contigs = numbers.mapValues { $0.formatted(.number.grouping(.never)) }
+        case .numbers(let numbers):
+            // A contig's name is kept, so it is written the same way in every region.
+            let plain = FloatingPointFormatStyle<Double>(locale: Locale(identifier: "en_US")).grouping(.never)
+            contigs = numbers.mapValues(plain.format)
         case nil: break
         }
         if let position {
@@ -171,6 +175,6 @@ extension ImportedDataset: Decoratable {
             (column: $0, reason: "only a contig and a position are kept for loci")
         }
         return (result, try match.report(added: used, replaced: replaced.compactMap(\.self), skipped: skipped,
-                                         notes: ["The genotypes, and the order of the loci, are unchanged."]))
+                                         notes: [.result("The genotypes, and the order of the loci, are unchanged.")]))
     }
 }

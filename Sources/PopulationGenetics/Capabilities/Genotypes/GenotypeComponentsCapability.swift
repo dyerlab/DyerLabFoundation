@@ -50,6 +50,6 @@ public enum GenotypeComponentsCapability: Capability {
             grouping: FigureColumn(name: "population", values: .text(adults.map { input.populationName(at: $0) })))
         return CapabilityOutput(ResultDocument(
             "Genotype principal components", report.blocks(arguments.integer("components")),
-            notes: ["Allele counts are centred, not scaled. A component’s sign is arbitrary."]))
+            notes: [.method("Allele counts are centred, not scaled. A component’s sign is arbitrary.")]))
     }
 }

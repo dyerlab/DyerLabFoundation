@@ -132,7 +132,7 @@ struct DataLibraryTests {
             let session = try await library.importFile(at: ExampleSource.arapatPath(in: outside)).session
             let reply = try await run("filter_loci", ["action": .string("keep"), "quantity": .string("MAF"),
                 "comparison": .string("greater_than"), "value": .number(0.4)], in: session)
-            #expect(reply.result.notes.contains { $0.contains("second most common") })
+            #expect(reply.result.notes.contains { $0.text.contains("second most common") })
             let made = try await library.makeFile(for: try #require(reply.dataset), from: session,
                                                   request: StoredRequest(dataset: "d1", prompt: "filter")).file
             let first = await session.file, kept = try #require(reply.dataset?.profile.names[.loci]?.count)
@@ -281,7 +281,7 @@ struct DataLibraryTests {
             let direct = try await service.run("genetic_diversity", on: "d1", after: [north])
             #expect(await service.datasets.map(\.id) == ["d1"] && direct.dataset == nil)
             #expect(direct.result.request.hasPrefix("Genetic diversity of arapat: latitude greater than 27"))
-            #expect(direct.result.notes.first?.contains("adults kept") == true)
+            #expect(direct.result.notes.first?.text.contains("adults kept") == true)
             #expect(direct.result.provenance?.steps.map(\.capability) == ["filter_populations"])
             let filtered = try #require(try await service.run(north.capability, on: "d1",
                                                               options: north.options).dataset)
@@ -401,18 +401,19 @@ struct DataLibraryTests {
                                     edges: [.init(from: "A", to: "B")], sizeName: "x", caption: "Nodes")
         var result = ResultDocument("Title", [
             .text("Words"), .table(table), .plot(ResultPlot(table, form: .histogram(bins: 7), xLabel: "x")),
-            .pairwise(scatter, caption: "Pairs"), .map(map), .network(network),
-        ], methods: "How", findings: "What", notes: ["Note"])
+            .plot(ResultPlot(scatter, caption: "Pairs")), .map(map), .network(network),
+        ], methods: "How", results: "What", notes: [.method("Note")])
         result.provenance = Provenance(dataset: "d1", capability: "amova", arguments: CapabilityArguments(
             values: ["n": .integer(3), "x": .number(2), "names": .list(["a"]), "on": .flag(true)], given: ["n"]))
         let copy = try JSONDecoder().decode(ResultDocument.self, from: JSONEncoder().encode(result))
-        #expect(copy.tables == [table] && copy.provenance == result.provenance && copy.notes == ["Note"])
-        #expect(copy.methods == "How" && copy.findings == "What")
-        guard case .plot(let plot) = copy.blocks[2], case .pairwise(let pairs, "Pairs") = copy.blocks[3],
+        #expect(copy.tables == [table] && copy.provenance == result.provenance && copy.notes == [.method("Note")])
+        #expect(copy.methods == "How" && copy.results == "What")
+        guard case .plot(let plot) = copy.blocks[2], case .plot(let pairs) = copy.blocks[3],
               case .map(map) = copy.blocks[4], case .network(network) = copy.blocks[5] else {
             Issue.record("blocks changed"); return
         }
-        #expect(plot == ResultPlot(table, form: .histogram(bins: 7), xLabel: "x") && pairs == scatter)
+        #expect(plot == ResultPlot(table, form: .histogram(bins: 7), xLabel: "x")
+                && pairs == ResultPlot(scatter, caption: "Pairs"))
     }
 
     @Test func aResultIsRemovedWithItsRequest() async throws {
@@ -437,8 +438,8 @@ struct DataLibraryTests {
         let table = ResultTable([FigureColumn(name: "x", values: .numbers(Array(repeating: 1, count: 1000)))])
         let short =
             ResultDocument("T", [.table(table), .plot(ResultPlot(table, form: .density))]).limited(toValues: 100)
-        #expect(short.tables.map(\.rowCount) == [100] && short.notes.count == 1)
-        guard case .text = short.blocks[1] else { Issue.record("a plot lost points"); return }
+        // A plot can't lose points, so it is left out, and a warning says so.
+        #expect(short.tables.map(\.rowCount) == [100] && short.blocks.count == 1 && short.warnings.count == 2)
     }
 }
 

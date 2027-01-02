@@ -17,6 +17,7 @@
 import Foundation
 import PresentationZenCore
 import Testing
+@testable import DyerlabContract
 @testable import PresentationZen
 
 struct ViolinPlotTests {
@@ -31,30 +32,29 @@ struct ViolinPlotTests {
         ]), form: .violins)
     }
 
-    private func groups(_ plot: ResultPlot) throws -> [ViolinGroup] {
-        ViolinGroup.groups(in: try #require(DataTable(figureColumns: plot.table.columns)))
-    }
-
-    @Test func outlinesStayWithinTheData() throws {
-        let groups = try groups(plot([100, 4, 1]))
-        #expect(groups.map(\.name) == ["g0", "g1", "g2"] && groups[1].outline().isEmpty && groups[2].outline().isEmpty)
-        let outline = groups[0].outline()
-        #expect(outline.first?.y == 1 && outline.last?.y == 2 && outline.map(\.width).max() == 1)
+    @Test func shapesStayWithinTheData() {
+        let shapes = plot([100, 4, 1]).shapes
+        #expect(shapes.map(\.name) == ["g0", "g1", "g2"] && shapes[1].places.isEmpty && shapes[2].places.isEmpty)
+        #expect(shapes[0].places.first == 1 && shapes[0].places.last == 2)
         // The values crowd toward the lowest.
-        #expect(outline[5].width > outline[58].width)
-        #expect(ViolinGroup(id: 0, name: "", values: Array(repeating: 1, count: 50)).outline().isEmpty)
+        #expect(shapes[0].densities[5] > shapes[0].densities[58])
+        let alike = ResultTable([
+            FigureColumn(name: "group", role: .x, values: .text(Array(repeating: "a", count: 50))),
+            FigureColumn(name: "Ae", role: .y, values: .numbers(Array(repeating: 1, count: 50))),
+        ])
+        #expect(PlotShape.violins(of: alike).map(\.places) == [[]])
     }
 
-    /// Too many values to save keep their shape and nearly their mean.
-    @Test func longViolinsAreShortened() throws {
+    /// Too many values to save leave fewer, with the shapes of all of them.
+    @Test func longViolinsAreShortened() {
         let long = plot([5000, 3000, 30])
         let result = ResultDocument("Ae", [.plot(long)]).limited(toValues: 5000)
         guard case .plot(let short) = result.blocks[0] else { Issue.record("no plot"); return }
         #expect(short.form == .violins && result.notes.count == 1)
-        for (before, after) in zip(try groups(long), try groups(short)) {
+        #expect(short.shapes == long.shapes && short.shapes.map(\.count) == [5000, 3000, 30])
+        for (before, after) in zip(PlotShape.groups(of: long.table), PlotShape.groups(of: short.table)) {
             #expect(after.values.count == min(200, before.values.count))
             #expect(after.values.first == before.values.first && after.values.last == before.values.last)
-            #expect(abs(before.mean - after.mean) < 0.005)
         }
     }
 

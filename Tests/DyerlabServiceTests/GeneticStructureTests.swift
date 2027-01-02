@@ -114,6 +114,24 @@ struct GeneticStructureTests {
         #expect(!CapabilityCatalog.standard.capabilities.map(\.description.id).contains("amova"))
     }
 
+    /// A filter saved when `phi_st` was of gene copies must choose the same loci now.
+    @Test func savedChoicesKeepTheirMeaning() throws {
+        let filter = CapabilityArguments(values: ["quantity": .text("phi_st"), "value": .number(0.5)])
+        let saved = Provenance(dataset: "d1", steps: [Provenance.Step(capability: "filter_loci", arguments: filter)],
+                               capability: "genetic_structure",
+                               arguments: CapabilityArguments(values: ["statistics": .list(["phi_st", "theta"])]))
+        let current = CapabilityCatalog.standard.current(saved)
+        #expect(current.steps[0].arguments.text("quantity") == "phi_st_gene_copies")
+        #expect(current.arguments.list("statistics") == ["phi_st_gene_copies", "theta"])
+    }
+
+    /// In a new request `phi_st` is the default statistic.
+    @Test func phiSTInANewRequestIsOfGenotypes() async throws {
+        let named = try await run(options: ["statistics": .string("phi_st"), "permutations": .integer(0)])
+        #expect(named.provenance?.arguments.list("statistics") == ["phi_st_genotypes"])
+        #expect(named.tables == (try await run(options: ["permutations": .integer(0)])).tables)
+    }
+
     @Test func everyRenameLeadsToACapability() {
         let ids = Set(CapabilityCatalog.standard.capabilities.map(\.description.id))
         #expect(RenamedCapability.standard.allSatisfy { ids.contains($0.current) && !ids.contains($0.id) })

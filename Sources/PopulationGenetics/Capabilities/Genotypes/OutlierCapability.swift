@@ -97,7 +97,7 @@ public enum OutlierCapability: Capability {
                                  + "alone would make them.")
         }
         let output = arguments.text("output") ?? "plot"
-        var blocks: [ResultDocument.Block] = [], notes: [String] = []
+        var blocks: [ResultDocument.Block] = [], notes: [ResultNote] = []
         switch output {
         case "table":
             blocks.append(.table(table(outcome.loci, outcome, caption: "Every locus tested. " + legend(outcome))))
@@ -152,7 +152,7 @@ public enum OutlierCapability: Capability {
             FigureColumn(name: "kind", role: .series, values: .text(order.map { kinds[$0] })),
         ]
         var caption = "Fst, not corrected for sample size, against expected heterozygosity at "
-                      + "\(loci.count.formatted()) loci."
+                      + "\(loci.count.reportText) loci."
         if !outcome.limits.isEmpty {
             columns.append(FigureColumn(name: "lower", role: .lower,
                                         values: .numbers(order.map { outcome.limits[$0].lowerBound })))

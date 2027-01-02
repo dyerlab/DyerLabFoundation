@@ -14,6 +14,7 @@
 //  Copyright (c) 2021-2027 Administravia LLC.  All Rights Reserved.
 //
 
+import DyerlabContract
 import Foundation
 
 /// Words prepared for finding a help topic: lower case, with symbols spelled out and filler dropped.

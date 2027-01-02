@@ -62,8 +62,8 @@ public enum HardyWeinbergCapability: Capability {
         }
         guard !outcomes.isEmpty else { throw RequestProblem("No locus varies enough to test.") }
         let place = level == nil ? "among all adults" : "within each group"
-        let remark = "A locus that doesn’t vary in a group isn’t tested there. P isn’t adjusted for the "
-            + "\(outcomes.count) tests."
+        let caption = "\(method.displayName) \(place)."
+        let methods = methods(outcomes, method, options, place: place), results = results(outcomes)
         if arguments.text("table") == "tests" {
             return CapabilityOutput(ResultDocument("Hardy–Weinberg tests", [.table(ResultTable([
                 FigureColumn(name: "group", values: .text(outcomes.map { $0.stratum ?? "all" })),
@@ -72,14 +72,13 @@ public enum HardyWeinbergCapability: Capability {
                 FigureColumn(name: "statistic", values: .numbers(outcomes.map(\.statistic))),
                 FigureColumn(name: "df", values: .numbers(outcomes.map { $0.degreesOfFreedom.map(Double.init) })),
                 FigureColumn(name: "P", values: .numbers(outcomes.map(\.pValue))),
-            ], caption: "\(method.displayName) \(place). \(remark)"))]))
+            ], caption: caption))], methods: methods, results: results))
         }
         let byLocus = Dictionary(grouping: outcomes, by: \.locus)
         let loci = indices.map { input.matrix.loci[$0].name }
         func column(_ name: String, _ value: ([Double]) -> Double?) -> FigureColumn {
             FigureColumn(name: name, values: .numbers(loci.map { value((byLocus[$0] ?? []).compactMap(\.pValue)) }))
         }
-        let caption = "\(method.displayName) \(place). \(remark)"
         let table = ResultDocument.Block.table(ResultTable([
             FigureColumn(name: "locus", values: .text(loci)), column("tests") { Double($0.count) },
             column("P < 0.05") { Double($0.count { $0 < 0.05 }) }, column("smallest P") { $0.min() },
@@ -90,7 +89,36 @@ public enum HardyWeinbergCapability: Capability {
         default: (loci.count > LocusValues.tableLimit
                   ? summary(outcomes, byLocus: byLocus, of: loci.count, caption: caption) : []) + [table]
         }
-        return CapabilityOutput(ResultDocument("Hardy–Weinberg tests", blocks))
+        return CapabilityOutput(ResultDocument("Hardy–Weinberg tests", blocks, methods: methods, results: results))
+    }
+
+    /// How the tests were done.
+    private static func methods(_ outcomes: [HardyWeinbergOutcome], _ method: HardyWeinbergMethod,
+                                _ options: AnalysisOptions, place: String) -> String {
+        let permuted = outcomes.count { $0.permutations != nil }, count = outcomes.count
+        var test = "a chi-square goodness-of-fit test over all possible genotypes"
+            + (outcomes.contains(where: \.isCorrected) ? ", with a continuity correction where some were expected "
+                + "fewer than five times" : "")
+        if method == .exact {
+            test = "an exact test conditional on the allele counts"
+            let source = "P was estimated from \(options.iterations.reportText) random permutations of the alleles "
+                + "among individuals (Guo & Thompson 1992; random seed \(options.seed))"
+            if permuted == count {
+                test += "; " + source
+            } else if permuted > 0 {
+                test += "; with three or more alleles, " + source
+            }
+        }
+        return "Each locus was tested for departure from Hardy–Weinberg proportions \(place) with \(test). A locus "
+            + "that doesn’t vary in a group wasn’t tested there. P wasn’t adjusted for the \(count.reportText) tests."
+    }
+
+    /// How many tests have a small P, beside how many would by chance.
+    private static func results(_ outcomes: [HardyWeinbergOutcome]) -> String {
+        let p = outcomes.compactMap(\.pValue)
+        if p.count == 1 { return "\(outcomes[0].locus) was tested once, with \(AnalysisReport.pValue(p[0]))." }
+        return "\(p.count { $0 < 0.05 }.reportText) of \(p.count.reportText) tests have P < 0.05, where about "
+            + "\(AnalysisReport.number(0.05 * Double(p.count))) would by chance."
     }
 
     /// The tests as a whole: how the P-values are spread, and how many are small.

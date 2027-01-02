@@ -66,9 +66,27 @@ public enum CorrelationCapability: Capability {
             FigureColumn(name: "n", values: .numbers(pairs.map(\.n))),
             FigureColumn(name: method == .pearson ? "r" : "rho", values: .numbers(pairs.map(\.r))),
             FigureColumn(name: "P", values: .numbers(pairs.map(\.p))),
-        ], caption: "\(method.displayName) correlation over the rows complete for each pair. P is two-sided, from "
-            + "Student’s t with n − 2 degrees of freedom" + (method == .spearman ? ", an approximation for ranks" : "")
-            + ", and isn’t adjusted for the number of pairs.")
-        return CapabilityOutput(ResultDocument("Correlation", [.table(table)]))
+        ], caption: "\(method.displayName) correlation of each pair of columns; n is the number of rows with both.")
+        let methods = "\(method.displayName) correlation was computed for each pair of columns, over the rows complete "
+            + "for both. P is two-sided, from Student’s t with n − 2 degrees of freedom"
+            + (method == .spearman ? ", an approximation for ranks" : "")
+            + (pairs.count > 1 ? ", and isn’t adjusted for the \(pairs.count.reportText) pairs." : ".")
+        return CapabilityOutput(ResultDocument("Correlation", [.table(table)], methods: methods,
+                                               results: results(pairs, symbol: method == .pearson ? "r" : "rho")))
+    }
+
+    /// What was found: the one correlation, or how many are unlikely by chance and which is strongest.
+    private static func results(_ pairs: [(String, String, n: Double, r: Double?, p: Double?)], symbol: String)
+        -> String {
+        guard let best = pairs.filter({ $0.r != nil }).max(by: { abs($0.r ?? 0) < abs($1.r ?? 0) }),
+              let r = best.r else {
+            return "No correlation is defined, because a column doesn’t vary or too few rows are complete."
+        }
+        let value = "\(symbol) = \(AnalysisReport.number(r)) (\(AnalysisReport.pValue(best.p)), n = "
+            + "\(Int(best.n).reportText))"
+        guard pairs.count > 1 else { return "For \(best.0) and \(best.1), \(value)." }
+        let small = pairs.count { ($0.p ?? 1) < 0.05 }
+        return "\(small.reportText) of \(pairs.count.reportText) pairs have P < 0.05. The strongest correlation is of "
+            + "\(best.0) and \(best.1), \(value)."
     }
 }

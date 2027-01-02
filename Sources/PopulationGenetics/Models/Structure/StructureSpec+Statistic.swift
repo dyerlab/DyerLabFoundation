@@ -39,14 +39,14 @@ public extension StructureSpec {
         /// - Parameter sample: Whose genotypes are analysed.
         /// - Returns: The choices.
         static func choices(for sample: Sample) -> [Statistic] {
-            sample == .adults ? [.phiGeneCopies, .phiGenotypes, .theta] : [.phiGametes]
+            sample == .adults ? [.phiGenotypes, .phiGeneCopies, .theta] : [.phiGametes]
         }
 
         /// The statistic's name in menus.
         public var title: String {
             switch self {
             case .phiGeneCopies: "Φ_ST from gene copies"
-            case .phiGenotypes: "Φ_ST from genotypes"
+            case .phiGenotypes: "Φ_ST from genotypes (Smouse & Peakall)"
             case .theta: "Weir & Cockerham θ"
             case .phiGametes: "Φ_ST from paternal gametes"
             }

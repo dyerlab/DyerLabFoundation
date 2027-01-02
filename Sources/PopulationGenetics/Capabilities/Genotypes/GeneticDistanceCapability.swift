@@ -83,8 +83,8 @@ public enum GeneticDistanceCapability: Capability {
                                  + (measure.isGenetic ? "units have genotypes" : "units have coordinates")
                                  + (measure.isGraphBased ? " for a population graph." : "."))
         }
-        let omitted = result.omitted.isEmpty ? []
-            : ["Left out (\(result.omissionReason)): \(result.omitted.joined(separator: ", "))."]
+        let omitted: [ResultNote] = result.omitted.isEmpty ? []
+            : [.method("Left out (\(result.omissionReason)): \(result.omitted.joined(separator: ", ")).")]
         var names = result.matrix.groupNames
         if Set(names).count < names.count { names = names.enumerated().map { "\($0 + 1): \($1)" } }
         return try DistanceMatrixReport.output(title: result.name, names: names, values: result.values,

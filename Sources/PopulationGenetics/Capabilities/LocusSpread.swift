@@ -49,14 +49,15 @@ struct LocusSpread {
     /// - Parameter isMean: Whether to draw each group's mean as a bar instead.
     /// - Returns: The plot, and a note on groups that aren't in it.
     /// - Throws: A `RequestProblem` if there is nothing to draw or there are too many groups.
-    func plot(isMean: Bool = false) throws -> (block: ResultDocument.Block, notes: [String]) {
+    func plot(isMean: Bool = false) throws -> (block: ResultDocument.Block, notes: [ResultNote]) {
         let shown = groups.filter { !$0.values.isEmpty }, absent = groups.filter(\.values.isEmpty).map(\.name)
         guard !shown.isEmpty else { throw RequestProblem("\(symbol) has no values to plot.") }
         guard shown.count <= Self.mostGroups else {
             throw RequestProblem("There are \(shown.count) groups, too many to draw side by side. Ask for a table "
                                  + "instead.")
         }
-        let notes = absent.isEmpty ? [] : ["\(symbol) has no values in \(absent.joined(separator: ", "))."]
+        let notes: [ResultNote] = absent.isEmpty ? []
+            : [.result("\(symbol) has no values in \(absent.joined(separator: ", ")).")]
         let most = shown.map(\.values.count).max() ?? 0
         func result(_ columns: [FigureColumn], _ form: PlotForm, _ words: String) -> ResultDocument.Block {
             .plot(ResultPlot(ResultTable(columns, caption: "\(caption) \(words)"), form: form, xLabel: grouping,

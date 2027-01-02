@@ -54,13 +54,17 @@ travel between workstations, so they're repeated here.
   from a different subset of loci, so each graph needs its own list of SNP reference names, and a table rather than
   JSON lists at that scale. Expected shape: shared nodes, a `graphs` table, and `graph_schema_version` 2, with
   existing files migrating so their edges become graph 1. All apps keep using `ProjectStore`'s schemes.
-- **Middle layer, built 2026-12-30** (design and open items in `DyerlabServiceDesign.md`). An analysis
-  describes itself with `Capability` (`PresentationZen/Models/Capability/`; the genetic ones in
+- **Middle layer, built 2026-12-30** (design and open items in the vault note
+  "DyerLabFoundation - Service Design"). An analysis
+  describes itself with `Capability` (`DyerlabContract/Models/Capability/`; the genetic ones in
   `PopulationGenetics/Capabilities/`), `DyerlabService`'s `CapabilityCatalog.standard` lists it, and `AnalysisService`
   checks and runs requests. `~/Coding/DyerLabMCP` (its own package, MCP Swift SDK) turns every capability into an MCP
   tool. The user's requirements: it must be a valid MCP server for any model, and **GeneticStudio is a shell on the
   service** (its chat workspace, on branch `develop`, since 2026-12-30; the document app on `main` isn't).
-  - To add an analysis: conform to `Capability`, add it to the catalog, and give `EveryCapabilityTests` its options.
+  - To add an analysis: conform to `Capability`, add it to the catalog, and write its words beside it in
+    `X+Requests.swift` (`cues`, `examples`, `counterexamples`; `options(from:)` for its own options) and any help in
+    `X+Help.swift` (`guidance`, `explains`). `ConformanceTests` (DyerlabLanguageTests) then reads and runs every example.
+    If it gives P, add it to `FalsePositiveTests.cases`, which simulates null data.
   - The descriptions are what a model reads, and turning the user's words into the right settings is the part that
     matters most. After changing one, score it: `python3 Evaluation/score.py local:default` in `DyerLabMCP`, against a
     model the user is serving with Rapid-MLX (their choice over Ollama). **Don't score with Haiku or any paid model
@@ -85,6 +89,28 @@ travel between workstations, so they're repeated here.
   - The MCP server only reads, only in `--allow` folders, and refuses projects whose `local_only` metadata is `"true"`.
   - `BetweennessCentrality` counts one arbitrary path when several tie, so it can change between runs; capabilities use
     `GraphSnapshot.normalizedBetweenness()` (matches igraph) instead.
+- **`DyerlabContract` (built 2027-01-01; the vault note "DyerLabFoundation - Contract and Language Design" has
+  the steps left):** what every analysis declares
+  and what a result holds, with no interface. Nobody else writes analyses, so it can change freely (user). Still to build,
+  asking before each step: a command-line tool (on hold, user 2027-01-01). English only: a model translates for MCP users, and ids and option values are never translated.
+  - **A result has Results and Methods, and either may be empty** (user): no filler for what is self-evident. An analysis
+    that gives a P-value must have both, which `ConformanceTests` checks. Results start with the answer in one sentence.
+  - **Order (user):** title and settings, figures and tables (`exhibits`), warnings (always in view), Methods, Results.
+    **The analysis sets the order of its figures and tables** by the order of its `blocks`, and no client changes it: a
+    variance table comes before its permutations, and other analyses put the figure first. Legends and captions say what is shown, never how it was computed.
+  - **Notes are `ResultNote`s:** `.method` (what was left out or assumed), `.result` (what was found) or `.warning` (changes
+    how to read the figures). Files keep the Results under `findings`, and notes as strings beside `note_kinds`.
+  - **Values go out, not appearance:** `ResultPlot` carries its density and violin shapes (`PlotShape`) and fitted lines
+    (`PlotLine`), so every client draws the same. Pairs are a scatter with `from` and `to` columns. What must stay a matrix
+    is a `ResultGrid` (nothing makes one yet).
+  - **Numbers in a result's sentences use `reportText`**, never `.formatted()`, which follows the Mac's region. Tables never
+    have commas, so they can be pasted into R.
+- **`DyerlabLanguage` (2027-01-01):** `RequestReader` turns words into `AnalysisRequest`s, a refusal or `.unrecognized`, and
+  `HelpRequest` recognizes a leading `?`. Each analysis declares its own words (see
+  "To add an analysis"); shared ones are in `DiversityWords` (PresentationZen) and `GeneticTerms` (PopulationGenetics). It runs nothing and shows nothing. The suggestions and the on-device model
+  (`RequestClassifier`) are still the app's. Its test genotypes are 10 individuals from each population of the app's example.
+- **AMOVA over loci with missing genotypes (2027-01-01):** df is the mean over loci, and SS, MS and σ² are summed over loci
+  (`VarianceParts`), so MS still estimates σ² and nothing is blank. With equal df this is the usual table.
 - **Data library (2026-12-30):** `DyerlabService/Models/Library/` (`DataLibrary`, `DataSession`) and the `.requests`
   component (`datasets`, `dataset_columns`, `requests`, `request_results`; format in `RequestStorage.md`, a public format
   R reads, so a schema change updates it and `requests_schema_version`). Files are `.gstudio`
@@ -112,9 +138,9 @@ travel between workstations, so they're repeated here.
   it, words are a request, so "? What is Ae" explains Ae and "What is Ae?" estimates it. Help is a card in the thread;
   the "…" menu on a result opens the same topic in a popover. The file keeps only `HelpReference` (topic id and words,
   `kind` `help`), so the text can change without touching notebooks.
-  - `DyerlabService/Models/Help/`: `HelpLibrary` writes each analysis's topic from its description. Written by hand:
-    `HelpTopic+Statistics` (so far Ae and those of `genetic_structure`; add the analysis to `everyStatisticIsExplained`
-    when its statistics are done), and `guidance` and `furtherExamples` in `HelpTopic+Capability`.
+  - `HelpLibrary` (DyerlabService) writes each analysis's topic from its description, `examples`, `guidance` and the
+    statistics it `explains`, which are in Markdown beside the analysis, in `X+Help.swift`. Statistics are explained for
+    `genetic_diversity` and `genetic_structure` so far; `everyStatisticIsExplained` checks those.
   - **Definitions and assumptions belong to the analyses, not the app** (user, 2026-12-31): work on them here and in
     gstudio's documentation, so both say the same.
   - A "What is…" question that would make a new notebook gets help on it instead. Follow-ups skip help.
@@ -141,11 +167,28 @@ travel between workstations, so they're repeated here.
   only `genetic_structure` does. The finished card keeps the graphs (user: they help students), saved whole as the block
   `permutations` (`PermutationNull`; format in `RequestStorage.md`). Mantel tests still give only a percentage. Debug builds are about 100 times slower than
   release here, so time things in release.
-- **F_IS and the AMOVA (user, 2026-12-31):** the default Φ_ST is of gene copies with no level for individuals, so its
-  permuted values center on about F_IT / 2n, not 0; P is sound. `InbreedingCheck` adds a warning note when F_IS is at
-  least 0.05 either way and over 2 jackknife standard errors (5 or more loci; the thresholds are Claude's, not yet
-  confirmed). gstudio's `PhiST` uses genotype distances, so the same name gives different values. **Undecided:** whether
-  the default becomes an AMOVA with individuals within populations (its Φ_ST is θ) or gstudio's genotype distances.
+- **The AMOVA is a choice (user, 2027-01-01):** `genetic_structure` tests `phi_st_genotypes` by default: one level, with
+  Smouse & Peakall's distances between genotypes, as most people begin there and as gstudio does. `theta` adds a level for
+  individuals within populations, and `phi_st_gene_copies`, the default until now, treats gene copies as independent.
+  In a request `phi_st` means genotypes; in provenance saved before, `RenamedChoice` reads it as gene copies, so old filters
+  choose the same loci. `phi_st` in `genetic_distance` and `genetic_isolation` was always of genotypes.
+  - Φ_ST of genotypes = 2θ / (2θ + (1 − θ)(1 + F_IS)) (derived; `InbreedingCheckTests` checks it by simulation), about
+    2θ / (1 + θ) with random mating. Its permuted values center on 0; those of gene copies center on about F_IT / 2n.
+  - `InbreedingCheck` adds a note when F_IS is at least 0.05 either way and over 2 jackknife standard errors (5 or more
+    loci; the thresholds are Claude's, not yet confirmed).
+  - The user's workflow: import, look at θ over the loci, filter them, then estimate multilocus structure.
+- **Conformance and false positives (2027-01-01):** `ConformanceTests` reads and runs every declared example.
+  `FalsePositiveTests` simulates 400 null datasets for each test: all are near 0.05 except `graph_congruence` (0.17, as its
+  pairs of nodes aren't independent; its warning says so) and the exact Hardy–Weinberg test (0.02, as its values are
+  discrete). `outlier_loci` has its own tests.
+- **Export to Keynote (2027-01-01):** `ResultDocument.keynoteSlides(prompt:)` and `KeynotePresentation` (PresentationZen)
+  write Apple's `.keyx`, a slide for each figure and table, checked against Apple's schema and in Keynote itself. Bars and
+  plain scatter plots are Keynote charts, tables are tables (20 rows at most), and everything else is a picture.
+  - Naming a theme doesn't bring its text styles, so titles are styled explicitly, or copied from the theme's own Title Only
+    layout in a file that Keynote exported.
+  - Keynote opens a `.keyx` as a new, unsaved presentation, so edits are saved as `.key`, and later exports don't reach them
+    unless it is exported as `.keyx` again.
+  - The app keeps the path in the notebook (`MetadataKey.keynoteFile`) and the sandbox's permission in its settings.
 - **Distributions across populations (user, 2026-12-31):** "the distribution of Fis across populations" is
   `genetic_diversity` with `by: population`, `output: density`: one value for each population in one density
   (`ValueSpread`). "Density of He by population" is still violins over the loci of each.
@@ -202,8 +245,12 @@ travel between workstations, so they're repeated here.
   Help's band and (?) are purple (`HelpCardView.color`). Add a symbol to
   `AnalysisSymbol.names` (app) for each new capability; a test checks. Cards from before today show the date, not the
   time.
+- **Pictures of figures (user, 2027-01-01):** right-click a figure for Copy Image, or drag it into another app or the Finder
+  (`View.figurePicture`, in PresentationZenCore; the file is named by `\.figureTitle`). Apple's map is moved by dragging, so
+  it only copies, as it looks on screen: `MapSnapshot` draws over `MKMapSnapshotter`'s background, whose points are measured
+  from the bottom on macOS, and without a network the plain map is copied.
 - **Maps and diversity without a partition (2026-12-30):** `ResultDocument.Block.map(ResultMap)`
-  (`PresentationZen/Models/ResultDocument/`; format in `RequestStorage.md`) comes from `population_map` (genotypes) and
+  (`DyerlabContract/Models/ResultDocument/`; format in `RequestStorage.md`) comes from `population_map` (genotypes) and
   `graph_map`, with `size` naming what the circles show. `ResultMapView` fetches Apple's tiles for Standard and
   Satellite; its Plain background (`PlainMap`, also used for pictures) uses no network. `genetic_diversity` defaults to
   `by: none`, the density over loci from all adults pooled (user, 2026-12-30: thousands of loci are coming); `by` also
@@ -333,9 +380,11 @@ Everything is committed and pushed: DyerlabFoundation `main`, DyerLabMCP `main`,
 `main` is still the document app). The user works on two machines with the same `~/Coding` layout. `git log` has the
 history, so don't record here what is or isn't committed.
 
-`swift test list` counts test functions: Matrix 237, Graph 133, PresentationZen 174, PopulationGenetics 631,
-DyerlabService 71, DyerlabCore 17, Documentation 7, umbrella 1. The app has 129 and DyerLabMCP 12. PopulationGenetics
-takes about 70 s; run the targets side by side with `--skip-build --filter`.
+`swift test list` counts test functions: Matrix 239, Graph 133, DyerlabContract 10, PresentationZen 184, PopulationGenetics 632,
+DyerlabService 71, DyerlabLanguage 36, DyerlabCore 17, Documentation 7, umbrella 1. The app has 104 and DyerLabMCP 12. PopulationGenetics
+takes about 70 s; `swift test` processes wait for
+each other even with `--skip-build`, so to run targets side by side call Xcode's `swiftpm-testing-helper` on the built
+test bundle.
 
 **Next: move the log out of this file into Obsidian** (user, 2026-12-30; to be done on the laptop). This file keeps the
 rules: commands, conventions, decisions still in force and architecture. The history goes to the BrainTree vault
@@ -388,19 +437,21 @@ Other open items:
 
 ## Architecture
 
-DyerLabFoundation is a **foundation-tier Swift package** consolidating `MatrixStuff` and `PresentationZen` into a single repo. It exposes eight library products plus an umbrella:
+DyerLabFoundation is a **foundation-tier Swift package** consolidating `MatrixStuff` and `PresentationZen` into a single repo. It exposes ten library products plus an umbrella:
 
 | Product | Depends on | Purpose |
 |---|---|---|
-| `DyerlabCore` | — | UI-free extensions that build everywhere: array statistics (`mean`, `sd`, `quantile`, ...), dates, CSV quoting, NaturalLanguage sentiment/readability, `NLPTags` |
+| `DyerlabCore` | — | The values a plot is made of (`FigureColumn`, `PlotForm`, `PlotLine`) and UI-free extensions that build everywhere: array statistics (`mean`, `sd`, `quantile`, ...), dates, CSV quoting, NaturalLanguage sentiment/readability, `NLPTags` |
 | `Matrix` | — | Linear algebra: matrices, vectors, operators, t-SNE, PCA, `rSourceConvertible` protocol |
 | `Graph` | `Matrix` | Generic graph theory: Graph, Node, Edge, Adjacency, Centrality, Path + full force-directed layout engine + its own SwiftUI views (GraphLayoutView, MapView) + file import (.pgraph, GeoJSON) |
+| `DyerlabContract` | `DyerlabCore`, `Matrix` | What an analysis declares (`Capability`) and what a result holds (`ResultDocument`), with no interface. Re-exports `DyerlabCore` (2027-01-01) |
 | `PresentationZenCore` | `DyerlabCore` | Charts, `DataTable`, figure columns, exports and platform types on Swift Charts + TabularData only — no `Matrix`, no `Graph`. Re-exports `DyerlabCore`. MyDeck's charts use it (2026-11-20) |
-| `PresentationZen` | `DyerlabCore`, `PresentationZenCore`, `Matrix`, `Graph` | What needs `Matrix`/`Graph`: `DataPlot`, `StoredFigure`, analysis charts (`Histogram`, `NullDensityPlot`, `PairwiseScatterPlot`, ...), `DataTable` ↔ `Matrix`/R conversions, Matrix/Vector views, `LogEntry`. Re-exports `PresentationZenCore` (and so `DyerlabCore`) |
+| `PresentationZen` | `DyerlabCore`, `DyerlabContract`, `PresentationZenCore`, `Matrix`, `Graph` | What needs `Matrix`/`Graph`: `DataPlot`, `StoredFigure`, analysis charts (`Histogram`, `NullDensityPlot`, `PairwiseScatterPlot`, ...), `DataTable` ↔ `Matrix`/R conversions, Matrix/Vector views, `LogEntry`. Re-exports `PresentationZenCore` and `DyerlabContract` (and so `DyerlabCore`) |
 | `PopulationGenetics` | `Matrix`, `Graph`, `PresentationZen` | Diploid genetic-marker storage/import/analysis (see below — folded in wholesale as of 2026-07-14) |
 | `DyerlabService` | `Matrix`, `Graph`, `PresentationZen`, `PopulationGenetics` | The middle layer: capability catalog, open datasets, request checking and running, file loading, JSON Schemas (2026-12-30) |
+| `DyerlabLanguage` | `DyerlabContract`, `PresentationZen`, `PopulationGenetics`, `DyerlabService` | Reads what a person types as requests for the service (2027-01-01) |
 | `Documentation` | — | An app's help: a DocC-style browser (outline with disclosure triangles and search, `WKWebView` page) over a bundled JSON index of HTML pages, plus its window (`DocumentationScene`), Help menu item (`DocumentationCommands`) and (?) button (`DocumentationLink`). No dependencies, so any app can use it (2026-11-07) |
-| `DyerLabFoundation` | `Matrix`, `Graph`, `PresentationZen`, `PopulationGenetics`, `DyerlabService`, `Documentation` | Umbrella — re-exports everything via `@_exported import` (the two Core targets through `PresentationZen`) |
+| `DyerLabFoundation` | `Matrix`, `Graph`, `PresentationZen`, `PopulationGenetics`, `DyerlabService`, `DyerlabLanguage`, `Documentation` | Umbrella — re-exports everything via `@_exported import` (`DyerlabContract` and the two Core targets through `PresentationZen`) |
 
 ### PresentationZen is the UI layer — except Graph, which owns its own views
 
@@ -480,11 +531,12 @@ Sources/
                                           realitykit_unification_decision)
                      Models/Graph/Import/ ← file import: importPGraph, importGeoJSON, GraphExampleData
                      Data/   ← bundled example graph files (lopho.pgraph, lopho.geojson)
-  DyerlabCore/     — Extensions/, Types/: Array+Double, Date, String+CSV, String+Language, Double+Sentiment, NLPTags
+  DyerlabCore/     — Extensions/, Models/FigureColumn/, Types/ (PlotForm, PlotLine, NLPTags)
+  DyerlabContract/ — Models/{Capability,Help,ResultDocument}/, Types/JSONValue
   PresentationZenCore/ — Analyses/ (PointCluster, internal kMeansClustering), Extensions/, Models/{Charts,DataTable}/,
                      Protocols/, Types/, Views/{Calendar,Charts,Tables}/
   PresentationZen/ — Analyses/, Capabilities/{Graph,Table}/, Extensions/ (DataTable's Matrix/R/null-distribution/
-                     pairwise/transforms ones too), Models/{Capability,Decoration,ResultDocument,StoredFigure}/, Types/,
+                     pairwise/transforms ones too), Models/{Decoration,StoredFigure,TableDataset}/,
                      Views/{Charts,Matrix,Results}/ (Matrix/ has the Matrix + Vector views)
   PopulationGenetics/ — Algorithms/, Capabilities/, Extensions/, Types/, Views/, ExampleData/,
                      Models/{Distance,Diversity,Genetic,GenotypeMatrix,ImportedDataset,Parentage,Persistence,
@@ -504,6 +556,7 @@ Sources/
                                           sample(replace=TRUE) instead of sampling::strata(method="srswr"), which
                                           both mis-paired resampled rows with the original unsorted groups vector
                                           on non-stratum-sorted input and wasn't RNG-parity-portable.
+  DyerlabLanguage/ — Extensions/, Models/ (AnalysisRequest, OtherDataset, HelpRequest, RequestReader/)
   DyerlabService/  — Extensions/, Models/{AnalysisService,CapabilityCatalog,Datasets,Help,Library}/
   DyerlabFoundation/ — DyerlabFoundation.swift (@_exported imports)
 Tests/
@@ -723,8 +776,8 @@ Swift 6 strict concurrency (`swiftLanguageModes: [.v6]`) with `.enableUpcomingFe
 
 ### DocC documentation
 
-Every target (`DyerlabCore`, `Matrix`, `Graph`, `PresentationZenCore`, `PresentationZen`, `PopulationGenetics`,
-`DyerlabService`, `Documentation`, `DyerlabFoundation`) has a `.docc`
+Every target (`DyerlabCore`, `DyerlabContract`, `Matrix`, `Graph`, `PresentationZenCore`, `PresentationZen`, `PopulationGenetics`,
+`DyerlabService`, `DyerlabLanguage`, `Documentation`, `DyerlabFoundation`) has a `.docc`
 catalog (`Sources/<Target>/<Target>.docc/`) with a hand-written landing page (`Info.json` + `<Target>.md`, titled
 `# ``<Target>`` `) giving a one-line abstract and an overview of the target's key public types. All are wired
 into `Package.swift` via `resources: [.process("<Target>.docc")]` — none are excluded/deferred anymore. When
@@ -736,15 +789,21 @@ and checking the diagnostics file was empty). There is no `swift-docc-plugin` de
 only needed for CLI-driven `swift package generate-documentation`/hosting; Xcode's own "Build Documentation" and
 the `xcrun docc convert` verification method above don't need it.
 
-All nine catalogs convert with zero diagnostics, and every public symbol has a doc comment (2027-01-01). Internal and
+All eleven catalogs convert with zero diagnostics, and every public symbol has a doc comment (2027-01-01). Internal and
 private declarations have one too, `body` and stored properties included; keep it so when adding code. To re-verify: `swift package dump-symbol-graph --minimum-access-level public`, copy
 `.build/out/symbolgraph/<Target>.symbols.json` plus its `<Target>@*.symbols.json` extension graphs into a
 per-target directory, then `xcrun docc convert Sources/<Target>/<Target>.docc --additional-symbol-graph-dir <dir>
 --diagnostics-file <file>`.
 
-### Design document
+### Design documents
 
-`DyerLabFoundation-Consolidation.md` in the repo root is the original design brief — read it before making structural changes to targets or the Package.swift manifest.
+The design specs are notes in the BrainTree vault, not files here (user, 2027-01-01). They are in
+`~/BrainTree/Projects/DyerLabFoundation/`, linked to the project page with `RelatedTo`:
+- "DyerLabFoundation - Contract and Language Design": `DyerlabContract`, `DyerlabLanguage` and the steps left.
+- "DyerLabFoundation - Service Design": `DyerlabService` and the MCP server.
+
+Read them before changing targets or `Package.swift`, and keep them current through the `obsidian` CLI. A new spec goes there
+too. If the vault isn't on this machine, say so. `GravityFieldPlan.md` is still in the repo root, as its work hasn't started.
 
 ### Downstream consumers
 

@@ -46,14 +46,14 @@ public enum PopulationGraphCapability: Capability {
         let graph = PopulationGraphBuilder.decorated(estimate, from: input, level: level)
         let excluded = PopulationGraphBuilder.Eligibility(dataset: input, level: level).excluded.map(\.name)
         let result = GraphSummaryCapability.perform(graph, arguments, context: context).result
-        var notes = excluded.isEmpty ? []
-            : ["Left out for fewer than \(PopulationGraphBuilder.minimumPopulationSize) individuals: "
-               + excluded.joined(separator: ", ") + "."]
+        var notes: [ResultNote] = excluded.isEmpty ? []
+            : [.method("Left out for fewer than \(PopulationGraphBuilder.minimumPopulationSize) individuals: "
+                       + excluded.joined(separator: ", ") + ".")]
         let unplaced = graph.nodes.filter { $0.latitude == nil || $0.longitude == nil }.map(\.name)
         if !unplaced.isEmpty {
-            notes.append("Nodes without coordinates, which can’t be used in tests of isolation by distance or "
-                         + "drawn on a map: "
-                         + "\(unplaced.count == graph.nodes.count ? "all" : unplaced.joined(separator: ", ")).")
+            let names = unplaced.count == graph.nodes.count ? "all" : unplaced.joined(separator: ", ")
+            notes.append(.result("Nodes without coordinates, which can’t be used in tests of isolation by distance or "
+                                 + "drawn on a map: \(names)."))
         }
         return CapabilityOutput(
             ResultDocument("Population graph", result.blocks + [.table(graph.nodeTable(

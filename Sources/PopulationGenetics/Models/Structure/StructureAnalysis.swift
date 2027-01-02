@@ -83,19 +83,19 @@ public struct StructureAnalysis: Sendable {
             let adults = dataset.adultOrdinals
             let ordinals = adults.filter { stratum(of: $0) != nil }
             if ordinals.count < adults.count {
-                notes.append(AnalysisNote(.assumption, "\(adults.count - ordinals.count) individuals with no "
-                                          + "\(spec.level.lowercased()) were left out."))
+                notes.append(AnalysisNote(.assumption, "\((adults.count - ordinals.count).reportText) individuals with "
+                                          + "no \(spec.level.lowercased()) were left out."))
             }
             let (adultLoci, incomplete) = StructureLoci.adults(matrix: dataset.matrix, ordinals: ordinals,
                                                                strata: ordinals.map { stratum(of: $0) ?? "" },
                                                                loci: lociIndices,
                                                                heterozygosity: spec.heterozygosity)
             if incomplete > 0, lociIndices.count > 1 {
-                notes.append(AnalysisNote(.assumption, "\(incomplete) individuals lacked a diploid genotype "
+                notes.append(AnalysisNote(.assumption, "\(incomplete.reportText) individuals lacked a diploid genotype "
                                           + "at one or more loci; each locus used the individuals genotyped there."))
             } else if incomplete > 0 {
-                notes.append(AnalysisNote(.assumption, "\(incomplete) individuals without a diploid genotype "
-                                          + "at \(spec.locus ?? "the locus") were left out."))
+                notes.append(AnalysisNote(.assumption, "\(incomplete.reportText) individuals without a diploid "
+                                          + "genotype at \(spec.locus ?? "the locus") were left out."))
             }
             data = adultLoci
 
@@ -109,8 +109,9 @@ public struct StructureAnalysis: Sendable {
             }
             let kept = labels.indices.filter { labels[$0] != nil }
             if kept.count < labels.count {
-                notes.append(AnalysisNote(.assumption, "\(labels.count - kept.count) paternal gametes whose "
-                                          + "offspring and mother have no \(spec.level.lowercased()) were left out."))
+                notes.append(AnalysisNote(.assumption, "\((labels.count - kept.count).reportText) paternal gametes "
+                                          + "whose offspring and mother have no "
+                                          + "\(spec.level.lowercased()) were left out."))
             }
             let (partition, strata) = StructureLoci.partition(kept.map { labels[$0] ?? "" })
             let count = gametes.offspring.count
@@ -232,8 +233,8 @@ public struct StructureAnalysis: Sendable {
     /// A remark on F_IS, if it is worth a look. Pollen pools have none.
     private func remark(on observed: (loci: [LocusComponents?], total: LocusComponents?)) -> AnalysisNote? {
         guard let check = InbreedingCheck(observed.loci), check.isNotable else { return nil }
-        let theta = spec.statistic == .phiGeneCopies ? observed.total?.weirCockerham?.amongShare : nil
-        return AnalysisNote(.warning, check.remark(theta: theta))
+        return AnalysisNote(.warning, check.remark(on: spec.statistic,
+                                                   theta: observed.total?.weirCockerham?.amongShare))
     }
 
     /// This analysis as it finished: with the permutations drawn, if a test stopped short of its count.
@@ -254,27 +255,26 @@ public struct StructureAnalysis: Sendable {
     ///   - p: The statistic's permutation P, if tested.
     /// - Returns: The rows, sources first and Total last.
     private func tableRows(_ parts: VarianceParts, p: Double?) -> [StructureTableRow] {
-        func ms(_ i: Int) -> Double? { parts.df[i].map { parts.ss[i] / Double($0) } }
-        let dfTotal = parts.df.allSatisfy { $0 != nil } ? parts.df.compactMap { $0 }.reduce(0, +) : nil
+        let dfTotal = parts.df.reduce(0, +)
         let ssTotal = parts.ss.reduce(0, +)
         let sigma = parts.sigma
         if spec.statistic == .theta {
             let all = sigma.reduce(0, +)
             return [
-                StructureTableRow(source: spec.level, df: parts.df[0], ss: parts.ss[0], ms: ms(0), sigma: sigma[0],
-                                  statistic: sigma[0] / all, p: p),
+                StructureTableRow(source: spec.level, df: parts.df[0], ss: parts.ss[0], ms: parts.ms[0],
+                                  sigma: sigma[0], statistic: sigma[0] / all, p: p),
                 StructureTableRow(source: StructureTableRow.individualSource, df: parts.df[1], ss: parts.ss[1],
-                                  ms: ms(1), sigma: sigma[1], statistic: sigma[1] / (sigma[1] + sigma[2])),
+                                  ms: parts.ms[1], sigma: sigma[1], statistic: sigma[1] / (sigma[1] + sigma[2])),
                 StructureTableRow(source: StructureTableRow.errorSource, df: parts.df[2], ss: parts.ss[2],
-                                  ms: ms(2), sigma: sigma[2]),
+                                  ms: parts.ms[2], sigma: sigma[2]),
                 StructureTableRow(source: StructureTableRow.totalSource, df: dfTotal, ss: ssTotal, sigma: all,
                                   statistic: (sigma[0] + sigma[1]) / all),
             ]
         }
         return [
-            StructureTableRow(source: spec.level, df: parts.df[0], ss: parts.ss[0], ms: ms(0), sigma: sigma[0],
+            StructureTableRow(source: spec.level, df: parts.df[0], ss: parts.ss[0], ms: parts.ms[0], sigma: sigma[0],
                               statistic: parts.amongShare, p: p),
-            StructureTableRow(source: StructureTableRow.errorSource, df: parts.df[1], ss: parts.ss[1], ms: ms(1),
+            StructureTableRow(source: StructureTableRow.errorSource, df: parts.df[1], ss: parts.ss[1], ms: parts.ms[1],
                               sigma: sigma[1]),
             StructureTableRow(source: StructureTableRow.totalSource, df: dfTotal, ss: ssTotal,
                               sigma: sigma[0] + sigma[1]),

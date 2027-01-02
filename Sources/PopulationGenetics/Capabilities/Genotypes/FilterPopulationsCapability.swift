@@ -92,6 +92,6 @@ public enum FilterPopulationsCapability: Capability {
         return try PopulationSelection.output(
             input, keeping: kept, of: all, name: "\(context.datasetName): \(removes ? "without " : "")\(condition)",
             notes: unknown.isEmpty ? []
-                : ["Removed because they have no \(quantity): \(unknown.joined(separator: ", "))."])
+                : [.result("Removed because they have no \(quantity): \(unknown.joined(separator: ", ")).")])
     }
 }

@@ -28,11 +28,11 @@ public struct StructureTableRow: Sendable, Equatable {
 
     /// The source of variation: a stratum level, ``individualSource``, ``errorSource`` or ``totalSource``.
     public let source: String
-    /// Degrees of freedom, or `nil` for loci summed with different degrees of freedom.
-    public let df: Int?
+    /// Degrees of freedom: their mean over the loci, if some were genotyped in fewer individuals.
+    public let df: Double
     /// The sum of squares.
     public let ss: Double
-    /// The mean square, if the row has one.
+    /// The mean square, summed over loci as the variance components are, if the row has one.
     public let ms: Double?
     /// The variance component, if the row has one.
     public let sigma: Double?
@@ -45,13 +45,13 @@ public struct StructureTableRow: Sendable, Equatable {
     ///
     /// - Parameters:
     ///   - source: The source of variation.
-    ///   - df: Degrees of freedom, if there is one value.
+    ///   - df: Degrees of freedom, or their mean over loci.
     ///   - ss: The sum of squares.
     ///   - ms: The mean square, if the row has one.
     ///   - sigma: The variance component, if the row has one.
     ///   - statistic: The row's statistic, if it has one.
     ///   - p: The statistic's permutation probability, if it was tested.
-    public init(source: String, df: Int?, ss: Double, ms: Double? = nil, sigma: Double? = nil,
+    public init(source: String, df: Double, ss: Double, ms: Double? = nil, sigma: Double? = nil,
                 statistic: Double? = nil, p: Double? = nil) {
         self.source = source
         self.df = df

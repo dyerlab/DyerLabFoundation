@@ -49,8 +49,8 @@ extension OutlierAnalysis {
                 "limits": "A locus was used if at least "
                     + "\(AnalysisReport.count(Int((shareOfPopulations * 100).rounded())))% of the populations had "
                     + "\(fewestAdults) or more adults genotyped and its expected heterozygosity was at least "
-                    + "\(leastHeterozygosity.formatted()).",
-                "methods": sentences.joined(separator: " "), "threshold": threshold.formatted()]
+                    + "\(leastHeterozygosity.reportText).",
+                "methods": sentences.joined(separator: " "), "threshold": threshold.reportText]
     }
 }
 

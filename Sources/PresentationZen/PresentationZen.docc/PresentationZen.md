@@ -5,8 +5,8 @@ The SwiftUI presentation layer for `Matrix`: analysis charts, stored figures, da
 
 ## Overview
 
-`PresentationZen` depends on `Matrix`, `Graph` and `PresentationZenCore`, and re-exports `PresentationZenCore`
-(and through it `DyerlabCore`), so one import gives both. The charts, data tables, exports and platform-neutral
+`PresentationZen` depends on `Matrix`, `Graph`, `DyerlabContract` and `PresentationZenCore`, and re-exports the last two
+(and through them `DyerlabCore`), so one import gives them all. The charts, data tables, exports and platform-neutral
 types that need neither `Matrix` nor `Graph` live in `PresentationZenCore`, where an app that only shows its data can
 use them without `Matrix` or `Graph`; they are written here as code spans, since they are documented there.
 `Graph` owns its own SwiftUI views (`GraphLayoutView`, `MapView`) alongside its model and layout engine, so it has no
@@ -16,7 +16,7 @@ UI dependency on this target.
 
 - ``ViolinPlot`` — the spread of many values in each group, with the means.
 - ``DataPlot`` — a `DataTable` drawn in a standard `PlotForm`. Other modules build the table and choose the form; the
-  drawing and every export come from here.
+  drawing and every export come from here. `DataPlot(_:)` draws a `ResultPlot` with the curves and lines it carries.
 - `DataTable.toR()` — the table as a tibble (`rSourceConvertible`). `DataTable.csvText` and
   `DataTable.tabSeparatedText` (`PresentationZenCore`) give it as text.
 - ``RFigureChunk`` — ggplot2 code that redraws a plot, with its anchor and caption, to paste into an R chunk.
@@ -32,6 +32,13 @@ UI dependency on this target.
 - ``PairwiseScatterPlot`` — draws a `Matrix` `PairwiseScatter` (the isolation-by-distance family of outcomes, including
   the forward and reverse pairs of directional isolation by graph distance): one colour per series, fitted lines, and
   a hover/tap tooltip naming each pair.
+
+### Export to Keynote
+
+- `ResultDocument.keynoteSlides(prompt:)` — a result as slides: one for each figure and table, all with the same presenter
+  notes.
+- ``KeynotePresentation`` / ``KeynoteSlide`` — makes or adds to a presentation in Apple's Keynote Interchange Format
+  (`.keyx`).
 
 ### Stored figures
 
@@ -62,12 +69,11 @@ UI dependency on this target.
 
 ### Capabilities
 
-- ``Capability`` — an analysis or data operation that describes itself, so that menus, language models and the MCP
-  server need nothing else to offer it. ``CapabilityDescription`` says what it answers and needs, and
-  ``ParameterDescription`` gives each option's values, default and synonyms.
-- ``CapabilityDescription/settle(_:for:)`` — checks a request's options, throwing a ``RequestProblem`` that says what is
-  allowed.
-- ``ResultDocument`` — a result at full precision, written as Markdown, JSON or pictures.
+The `Capability` protocol, and the `ResultDocument` an analysis returns, are in `DyerlabContract`. Here are the analyses of
+tables and graphs, and what draws a result:
+
+- `ResultDocument.images(_:)` — a picture of each figure, and `ResultDocument.Block.pngData(_:)` of one. ``ResultMapView``, ``ResultNetworkView``, ``ResultGridView`` and
+  ``NullDistributionView`` draw the kinds that aren't a ``DataPlot``.
 - ``TableDataset`` — a table to run the numeric capabilities on. `GraphSnapshot` serves the graph ones.
 - On a table: ``ColumnSummaryCapability``, ``TableRowsCapability``, ``PlotColumnsCapability``,
   ``CorrelationCapability``, ``LinearRegressionCapability``, ``PrincipalComponentsCapability``,

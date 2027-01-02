@@ -64,7 +64,8 @@ struct StructureFixtureTests {
             for (parts, expected, kind) in [(locus.geneCopies, fixture.geneCopies, "copies"),
                                             (locus.genotypes, fixture.genotypes, "genotypes")] {
                 let parts = try #require(parts)
-                #expect(parts.df == [expected.dfAmong, expected.dfWithin], "\(fixture.locus) \(kind) df")
+                #expect(parts.df == [expected.dfAmong, expected.dfWithin].map(Double.init),
+                        "\(fixture.locus) \(kind) df")
                 #expect(close(parts.ss[0], expected.ssAmong) && close(parts.ss[1], expected.ssWithin),
                         "\(fixture.locus) \(kind) SS \(parts.ss)")
                 #expect(close(parts.sigma[0], expected.sigmaAmong) && close(parts.sigma[1], expected.sigmaWithin),
@@ -81,9 +82,13 @@ struct StructureFixtureTests {
         #expect(close(copies.statistic, expected.geneCopies), "copies \(copies.statistic ?? .nan)")
         #expect(close(genotypes.statistic, expected.genotypes), "genotypes \(genotypes.statistic ?? .nan)")
         // Arapat's loci were genotyped in different numbers of individuals (ZMP in only 38 of the 39
-        // populations), so the sum has no single df.
-        #expect(copies.rows.allSatisfy { $0.df == nil && $0.ms == nil } && copies.rows[0].sigma != nil)
-        #expect(copies.report.notes.contains { $0.message.contains("no single df") })
+        // populations), so df is their mean, and the mean squares still estimate the summed components.
+        let single = try fixtures().amovaLocus.map(\.geneCopies)
+        #expect(close(copies.rows[0].df, single.map { Double($0.dfAmong) }.mean()))
+        #expect(close(copies.rows[1].df, single.map { Double($0.dfWithin) }.mean()))
+        #expect(close(copies.rows[1].ms, copies.rows[1].sigma ?? .nan))
+        #expect((copies.rows[0].ms ?? 0) > (copies.rows[1].ms ?? 0))
+        #expect(copies.report.notes.contains { $0.message.contains("means over loci") })
     }
 
     @Test func multilocusThetaMatchesHierfstat() throws {

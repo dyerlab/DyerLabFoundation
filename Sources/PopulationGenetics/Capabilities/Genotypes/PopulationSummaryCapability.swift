@@ -91,7 +91,7 @@ public enum PopulationSummaryCapability: Capability {
                                 FigureColumn(name: "N", values: .numbers(counts.map(Double.init)))],
                                caption: "Adults in each \(grouping).")),
         ]))
-        if unknown > 0 { output.result.notes.append("\(unknown) adults have no \(grouping).") }
+        if unknown > 0 { output.result.notes.append(.result("\(unknown.reportText) adults have no \(grouping).")) }
         return output
     }
 
@@ -117,7 +117,7 @@ public enum PopulationSummaryCapability: Capability {
             FigureColumn(name: "N", role: .y, values: .numbers(located.map { Double($0.0.ordinals.count) })),
         ], caption: "Adults in each population, at its mean coordinates."), form: .scatter,
             xLabel: "\(axis.title) (decimal degrees)", yLabel: "N"))],
-            notes: missing == 0 ? [] : ["\(missing) of the populations aren’t shown because they have no "
-                                        + "coordinates."]))
+            notes: missing == 0 ? [] : [.result("\(missing.reportText) of the populations aren’t shown because they "
+                                                + "have no coordinates.")]))
     }
 }

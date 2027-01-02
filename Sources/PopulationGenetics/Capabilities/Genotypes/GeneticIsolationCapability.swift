@@ -79,9 +79,9 @@ public enum GeneticIsolationCapability: Capability {
         ]
         if let directional = result.directional { rows.append(("ΔR² (direction)", directional.result.deltaR2)) }
         return CapabilityOutput(ResultDocument(result.title, [
+            .plot(ResultPlot(result.scatter)),
             .table(ResultTable(statistics: rows, caption: count > 0
                                ? "P is one-sided, for a positive correlation." : "Not tested.")),
-            .pairwise(result.scatter, caption: ""),
         ], report: result.report))
     }
 }

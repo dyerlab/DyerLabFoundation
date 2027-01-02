@@ -50,7 +50,7 @@ extension ParameterDescription {
         switch whenOmitted {
         case .required: break
         case .uses(let value): schema["default"] = value.json
-        case .means(let meaning): text += " If left out: \(meaning)."
+        case .means(let meaning), .usesIfNeeded(let meaning): text += " If left out: \(meaning)."
         }
         schema["description"] = .string(text)
         return .object(schema)

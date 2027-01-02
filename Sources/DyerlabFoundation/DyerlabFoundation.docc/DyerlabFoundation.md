@@ -1,7 +1,8 @@
 # ``DyerlabFoundation``
 
-The umbrella product — re-exports `Matrix`, `Graph`, `PresentationZen` (with `PresentationZenCore` and `DyerlabCore`),
-`PopulationGenetics`, `DyerlabService` and `Documentation` from a single import.
+The umbrella product — re-exports `Matrix`, `Graph`, `PresentationZen` (with `PresentationZenCore`,
+`DyerlabContract` and `DyerlabCore`),
+`PopulationGenetics`, `DyerlabService`, `DyerlabLanguage` and `Documentation` from a single import.
 
 ## Overview
 
@@ -14,12 +15,14 @@ DyerLabMCP server, can depend on `DyerlabService`.
 
 See each product's own documentation for what it provides:
 
-- `DyerlabCore` — UI-free statistics, date and natural-language extensions.
+- `DyerlabCore` — the values a plot is made of, and UI-free statistics, date and natural-language extensions.
 - `Matrix` — linear algebra and general-purpose numeric foundations.
 - `Graph` — generic graph theory and force-directed layout.
+- `DyerlabContract` — what every analysis declares about itself, and what a result can hold.
 - `PresentationZenCore` — charts, data tables, figures and exports on Swift Charts and TabularData alone.
 - `PresentationZen` — the SwiftUI presentation layer for `Matrix` and `Graph`, re-exporting `PresentationZenCore`.
 - `PopulationGenetics` — diploid genetic-marker storage, import, and analysis.
 - `DyerlabService` — the one way in to the analyses for apps, language models and the MCP server: the capability
   catalog, request checking and running, file loading and the data library.
+- `DyerlabLanguage` — reads what a person types as requests for the service.
 - `Documentation` — an app's help browser, window, menu item and help button.

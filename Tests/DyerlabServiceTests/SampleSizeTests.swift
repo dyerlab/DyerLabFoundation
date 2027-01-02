@@ -58,7 +58,8 @@ struct SampleSizeTests {
         let result = try await run(["output": .string("plot")]), plot = try #require(plots(result).first)
         #expect(plot.form == .scatter && plot.xLabel == "N, adults genotyped")
         #expect(plot.table.columns.first { $0.role == .x }?.values == .numbers([3, 3]))
-        #expect(result.notes.contains("Some genotypes are missing, so fewer than N adults were used at some loci."))
+        #expect(result.notes
+            .contains(.method("Some genotypes are missing, so fewer than N adults were used at some loci.")))
         // At one locus, N is exact.
         let single = try await run(["output": .string("plot"), "loci": .array([.string("L2")])])
         #expect(plots(single)[0].table.columns.first { $0.role == .x }?.values == .numbers([2, 3]))
@@ -88,7 +89,7 @@ struct SampleSizeTests {
         let placed = await service.add(try content.decorated(with: places).dataset, name: "placed").id
         let plot = try #require(plots(try await run(["by": .string("position")], on: placed)).first)
         #expect(plot.form == .positions && plot.yLabel == "N")
-        #expect(try await run(["by": .string("position")], on: placed).notes
+        #expect(try await run(["by": .string("position")], on: placed).notes.map(\.text)
                 == ["N is the number of adults genotyped at a locus, of 7."])
         #expect(plot.table.columns.map(\.values) == [.text(["L2", "L1"]), .numbers([200, 900]), .numbers([5, 6])])
         let contigs = try await run(["by": .string("contig")], on: placed).tables[0]

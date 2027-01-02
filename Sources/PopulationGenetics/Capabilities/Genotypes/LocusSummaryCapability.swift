@@ -97,7 +97,7 @@ public enum LocusSummaryCapability: Capability {
             FigureColumn(name: "mean Ho", values: .numbers(mean(.Ho))),
             FigureColumn(name: "mean He", values: .numbers(mean(.He))),
             FigureColumn(name: "genotyped (%)", values: .numbers(groups.map { $0.loci.map(\.genotyped).mean() })),
-        ], caption: "Loci by the number of alleles seen among all \(adults.count.formatted()) adults together. "
+        ], caption: "Loci by the number of alleles seen among all \(adults.count.reportText) adults together. "
             + "A is the number of alleles, Ae the effective number, and Ho and He the observed and expected "
             + "heterozygosity.")
 
@@ -118,7 +118,7 @@ public enum LocusSummaryCapability: Capability {
         if let contigs = contigTable(loci) { blocks.append(.table(contigs)) }
         blocks += [.table(table), .table(ResultTable(statistics: statistics))]
         return CapabilityOutput(ResultDocument("Loci", blocks, notes: loci.contains { $0.location > 0 }
-            ? [] : ["Decorate the genotypes with a table of loci to add their contigs and positions."]))
+            ? [] : [.result("Decorate the genotypes with a table of loci to add their contigs and positions.")]))
     }
 
     /// The number of adults genotyped at each locus.
@@ -128,8 +128,8 @@ public enum LocusSummaryCapability: Capability {
         let values = LocusValues(loci: loci, statistics: [
             LocusValues.Statistic(symbol: "N", name: "N, adults genotyped", values: counts.map(Double.init)),
         ])
-        let caption = "N is the number of adults genotyped at a locus, of \(adults.count.formatted())"
-        var blocks: [ResultDocument.Block] = [], notes: [String] = []
+        let caption = "N is the number of adults genotyped at a locus, of \(adults.count.reportText)"
+        var blocks: [ResultDocument.Block] = [], notes: [ResultNote] = []
         switch by {
         case "position" where output == "table":
             let (table, found) = try values.positionTable(caption: caption + ".")
@@ -156,10 +156,10 @@ public enum LocusSummaryCapability: Capability {
         }
         // These plots' captions don't say what N is.
         if output != "table", blocks.contains(where: { if case .table = $0 { false } else { true } }) {
-            notes.insert(caption + ".", at: 0)
+            notes.insert(.method(caption + "."), at: 0)
         }
         if let first = counts.first, counts.allSatisfy({ $0 == first }) {
-            notes.append("N is \(first.formatted()) at every locus.")
+            notes.append(.result("N is \(first.reportText) at every locus."))
         }
         return CapabilityOutput(ResultDocument("Genotypes at each locus", blocks, notes: notes))
     }
@@ -167,18 +167,18 @@ public enum LocusSummaryCapability: Capability {
     /// Whether the loci have contigs and map positions, in words.
     private static func places(of loci: [Locus]) -> String {
         let contigs = LocusValues.contigs(of: loci), positions = loci.map(\.location).filter { $0 > 0 }
-        let count = "\(loci.count.formatted()) \(loci.count == 1 ? "locus" : "loci")"
+        let count = "\(loci.count.reportText) \(loci.count == 1 ? "locus" : "loci")"
         let place = switch contigs.count {
         case 0: "\(count), with no contigs recorded."
         case 1: "\(count) on one contig, \(contigs[0])."
-        default: "\(count) on \(contigs.count.formatted()) contigs."
+        default: "\(count) on \(contigs.count.reportText) contigs."
         }
         guard let first = positions.min(), let last = positions.max() else {
             return place + " No map positions are recorded."
         }
-        let share = positions.count == loci.count ? "All of them" : "\(positions.count.formatted()) of them"
+        let share = positions.count == loci.count ? "All of them" : "\(positions.count.reportText) of them"
         // Positions on different contigs have no common range.
-        let range = contigs.count > 1 ? "" : ", from \(first.formatted()) to \(last.formatted())"
+        let range = contigs.count > 1 ? "" : ", from \(first.reportText) to \(last.reportText)"
         return "\(place) \(share) have map positions in base pairs (bp)\(range)."
     }
 

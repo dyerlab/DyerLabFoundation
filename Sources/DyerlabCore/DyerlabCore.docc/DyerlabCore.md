@@ -1,11 +1,19 @@
 # ``DyerlabCore``
 
-UI-free extensions for statistics, dates and natural language, which build on every platform.
+The values a plot is made of, and extensions for statistics, dates and natural language, with no interface.
 
 ## Overview
 
-`DyerlabCore` has no dependencies and no UI, so any target or app can use it. `PresentationZenCore` and
-`PresentationZen` re-export it.
+`DyerlabCore` has no dependencies and no UI, so any target or app can use it. `DyerlabContract`, `PresentationZenCore`
+and `PresentationZen` re-export it.
+
+### Plots as values
+
+- ``FigureColumn`` — a named column of numbers, text or dates, with the ``DataColumnRole`` it plays in a plot. It can be
+  saved, sent and read by R.
+- ``PlotForm`` — the standard ways a table is drawn (`histogram`, `density`, `bars`, `scatter`, ...), with their stored
+  names.
+- ``PlotLine`` — a line fitted to the points of a scatter plot.
 
 ### Statistics
 

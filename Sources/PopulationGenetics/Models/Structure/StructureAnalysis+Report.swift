@@ -73,10 +73,10 @@ extension StructureAnalysis {
                 + "\(n(parts.sigma[0])) and σ²_within = \(n(parts.sigma[1]))."
         }
         var notes = self.notes
-        if spec.locus == nil, parts.df.contains(where: { $0 == nil }) {
+        if parts.hasVaryingDF {
             notes.append(AnalysisNote(.assumption, "The loci were genotyped in different numbers of individuals, so "
-                                      + "the summed table gives no single df or mean square; its sums of squares "
-                                      + "and variance components are summed over loci."))
+                                      + "the table’s df are means over loci. Its sums of squares, mean squares and "
+                                      + "variance components are summed over loci, so MS isn’t exactly SS/df."))
         }
         if let remark { notes.append(remark) }
         return AnalysisReport(analysisType: analysisType, tag: tag, options: options, methods: methods,
@@ -93,7 +93,7 @@ extension StructureAnalysis {
         var methods = "Differentiation among \(sampleClause) was estimated locus by locus from allele counts, each "
             + "locus using the units genotyped there: " + spec.columns.map(\.definition).joined(separator: "; ")
             + "."
-        if spec.sample == .adults {
+        if spec.sample == .adults, spec.columns.contains(where: [.gst, .gstPrime, .dest].contains) {
             methods += " Hs and Ht are \(spec.heterozygosity.methods)."
         }
         if rows.count > 1 {

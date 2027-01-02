@@ -58,7 +58,7 @@ public extension StructureSpec {
         /// - Parameter sample: Whose genotypes are analysed.
         /// - Returns: The defaults.
         public static func defaults(for sample: Sample) -> [Column] {
-            sample == .adults ? [.theta, .phiGeneCopies, .gst, .gstPrime, .dest] : [.phiGametes]
+            sample == .adults ? [.theta, .phiGenotypes, .gst, .gstPrime, .dest] : [.phiGametes]
         }
 
         /// The column's header.
@@ -67,8 +67,8 @@ public extension StructureSpec {
             case .theta: "θ"
             case .fIS: "F_IS"
             case .fIT: "F_IT"
-            case .phiGeneCopies, .phiGametes: "Φ_ST"
-            case .phiGenotypes: "Φ_ST (genotypes)"
+            case .phiGenotypes, .phiGametes: "Φ_ST"
+            case .phiGeneCopies: "Φ_ST (gene copies)"
             case .gst: "Gst"
             case .gstPrime: "G′st"
             case .dest: "Dest"

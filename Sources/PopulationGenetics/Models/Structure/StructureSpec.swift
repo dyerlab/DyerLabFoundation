@@ -158,7 +158,9 @@ public struct StructureSpec: Codable, Hashable, Sendable {
         table = try container.decodeIfPresent(Table.self, forKey: .table) ?? .amova
         let earlier: Statistic = sample == .paternalGametes ? .phiGametes : locus == nil ? .phiGenotypes : .theta
         statistic = try container.decodeIfPresent(Statistic.self, forKey: .statistic) ?? earlier
-        columns = try container.decodeIfPresent([Column].self, forKey: .columns) ?? Column.defaults(for: sample)
+        let earlierColumns: [Column] = sample == .paternalGametes ? [.phiGametes]
+            : [.theta, .phiGeneCopies, .gst, .gstPrime, .dest]
+        columns = try container.decodeIfPresent([Column].self, forKey: .columns) ?? earlierColumns
         heterozygosity = try container.decodeIfPresent(Heterozygosity.self, forKey: .heterozygosity)
             ?? Heterozygosity.earlier
         thresholds = try container.decodeIfPresent(DifferentiationThresholds.self, forKey: .thresholds)

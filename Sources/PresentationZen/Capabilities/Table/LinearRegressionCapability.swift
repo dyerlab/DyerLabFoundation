@@ -53,7 +53,7 @@ public enum LinearRegressionCapability: Capability {
         guard rows.count > predictors.count + 1, let fit = linearModelFit(designMatrix: design,
                                                                           response: data.getCol(c: 0)),
               fit.coefficients.allSatisfy(\.isFinite), fit.ssModel + fit.ssResidual > 0 else {
-            throw RequestProblem("The model can’t be fitted: there are \(rows.count) complete rows for "
+            throw RequestProblem("The model can’t be fitted: there are \(rows.count.reportText) complete rows for "
                                  + "\(predictors.count + 1) coefficients, or a column is constant or repeats another.")
         }
         let inverse = GeneralizedInverse(design.transpose .* design)
@@ -67,20 +67,24 @@ public enum LinearRegressionCapability: Capability {
             FigureColumn(name: "P", values: .numbers(t.map {
                 studentTTwoSidedPValue($0, degreesOfFreedom: Double(fit.dfResidual))
             })),
-        ], caption: "\(response) on \(predictors.joined(separator: " + ")). P is two-sided, from Student’s t with "
-            + "\(fit.dfResidual) degrees of freedom.")
+        ], caption: "\(response) on \(predictors.joined(separator: " + ")).")
         let r2 = fit.ssModel / (fit.ssModel + fit.ssResidual)
-        let summary = "R² = \(ResultTable.text(r2)), residual standard error "
+        let results = "R² = \(ResultTable.text(r2)), residual standard error "
             + "\(ResultTable.text(residual.squareRoot())), F = \(ResultTable.text(fit.fStatistic)) on "
-            + "\(predictors.count) and \(fit.dfResidual) degrees of freedom, from \(rows.count) of "
-            + "\(input.rowCount) rows."
-        var blocks: [ResultDocument.Block] = [.table(table), .text(summary)]
+            + "\(predictors.count) and \(fit.dfResidual.reportText) degrees of freedom."
+        let methods = "\(response) was regressed on \(predictors.joined(separator: ", ")) by ordinary least squares, "
+            + "with the \(rows.count.reportText) of \(input.rowCount.reportText) rows that are complete. P is "
+            + "two-sided, from Student’s t with \(fit.dfResidual.reportText) degrees of freedom."
+        var blocks: [ResultDocument.Block] = []
         if predictors.count == 1 {
             blocks.append(.plot(ResultPlot(ResultTable([
                 FigureColumn(name: predictors[0], role: .x, values: .numbers(data.getCol(c: 1))),
                 FigureColumn(name: response, role: .y, values: .numbers(data.getCol(c: 0))),
-            ]), form: .scatter, xLabel: predictors[0], yLabel: response)))
+            ]), form: .scatter, xLabel: predictors[0], yLabel: response,
+                                           lines: [PlotLine(intercept: fit.coefficients[0],
+                                                            slope: fit.coefficients[1])])))
         }
-        return CapabilityOutput(ResultDocument("Linear regression", blocks))
+        blocks.append(.table(table))
+        return CapabilityOutput(ResultDocument("Linear regression", blocks, methods: methods, results: results))
     }
 }

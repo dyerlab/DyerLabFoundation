@@ -4,7 +4,7 @@ The one way in to DyerlabFoundation's analyses for apps, language models and the
 
 ## Overview
 
-An analysis describes itself by conforming to `Capability` (PresentationZen): what question it answers, what data it
+An analysis describes itself by conforming to `Capability` (`DyerlabContract`): what question it answers, what data it
 needs, and each option with its allowed values, default and synonyms. ``CapabilityCatalog`` lists them, and
 ``AnalysisService`` holds the open datasets and carries out requests:
 
@@ -28,7 +28,7 @@ Datasets never change. A capability that filters or derives data gives a new dat
 
 Write a type that conforms to `Capability`, beside the data it works on, and list it in
 ``CapabilityCatalog/standard``. Its menu entry, JSON Schema, MCP tool and validation all come from its description.
-`EveryCapabilityTests` runs everything in the catalog, so give it any options the new capability needs there.
+It also declares its words, examples and help, and `ConformanceTests` reads and runs every example.
 
 ### What isn't offered
 
@@ -40,7 +40,7 @@ a capability is added for one, take it off ``UnavailableAnalysis/standard``.
 
 ``HelpLibrary`` answers questions about the analyses rather than the data. Each capability's topic is written from its
 description, so it can't fall behind; what a description doesn't say, such as when to use an analysis and what a
-statistic means, is written by hand in `Models/Help/`. A data file keeps only which topic was asked for.
+statistic means, is written by hand in the `HelpTopic` extensions. A data file keeps only which topic was asked for.
 
 ### Files
 
@@ -70,8 +70,6 @@ finished file back in one step. If something else changed the file meanwhile, bo
 ### Help
 
 - ``HelpLibrary``
-- ``HelpTopic``
-- ``HelpOption``
 
 ### Datasets
 

@@ -11,7 +11,7 @@ model. Code that imports `PresentationZen` sees everything here without a second
 
 ### Data tables
 
-- ``DataTable`` — a role-mapped, column-typed table on a `TabularData.DataFrame` (``DataColumnRole``,
+- ``DataTable`` — a role-mapped, column-typed table on a `TabularData.DataFrame` (`DataColumnRole`,
   ``ColumnKind``, ``PlotValue``). `csvText` and `tabSeparatedText` give it as text for a file or a spreadsheet, and
   `markdownText(caption:anchor:decimals:)` as a Markdown table.
 - ``PlotRow`` — one row prepared for charting, `Sendable`, for crossing actors where a `DataTable` can't.
@@ -32,10 +32,9 @@ model. Code that imports `PresentationZen` sees everything here without a second
   as a distribution, and along a line.
 - ``SequencePlot`` — values in order (game 1, 2, 3, ...) with a trend line, ``SequenceBand`` shading for the stretches
   that belong together, and ``SequenceMarker`` rules for what happened between two positions.
-- ``NamedPointPlot`` — a scatter of named points, in a color for each kind, with optional limits as lines.
+- ``NamedPointPlot`` — a scatter of named points, or of pairs, in a color for each kind, with optional limits and fitted
+  lines.
 - ``PositionPlot`` — values along a contig, with positions in bases, kb or Mb.
-- ``PlotForm`` — the standard ways a table is drawn (`histogram`, `density`, `bars`, `scatter`, ...), with their
-  stored names.
 - ``PlotStyle`` — `figure` (large axis titles, a minimum height), `compact` (sized by its container, for a chart
   inside an app screen) or `sparkline` (the marks alone, with no axes, titles or labels, in a frame the caller
   sets).
@@ -49,12 +48,14 @@ model. Code that imports `PresentationZen` sees everything here without a second
 
 ### Figures and exports
 
-- ``FigureColumn`` / ``FigureGenerator`` — the columns of a figure stored in a project file and the program that can
-  recompute it; `PresentationZen`'s `StoredFigure` holds them.
+- ``FigureGenerator`` — the program that can recompute a figure stored in a project file; `PresentationZen`'s
+  `StoredFigure` holds it, with the figure's columns (`FigureColumn`, in `DyerlabCore`).
 - ``ResultRecord`` — what a figure records about the analysis that made it (log text, analyst notes, data version).
 - ``PlotExportMenu`` / ``PlotExportOutput`` / ``PlotExportFile`` / ``PlotExportError`` / ``PlotImageFormat`` — the
   copy and export menu and what it produces. Clipboard outputs are handled here; saving a file is left to the app.
 - `View.pngData(_:)` — any view rendered to a PNG through ImageIO, with no platform code.
+- `View.figurePicture(_:)` — copies a figure as a picture from its shortcut menu, and lets it be dragged into another app
+  or the Finder as a ``FigurePicture``. `copyableFigurePicture(_:)` only copies, for a map, where dragging moves it.
 - ``FigureTextEditor`` — editing a figure's title and legend.
 - ``StoredMatrixInfo`` — a matrix kept in a project file, described without its values.
 

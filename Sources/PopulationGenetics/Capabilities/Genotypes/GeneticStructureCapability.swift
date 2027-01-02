@@ -28,9 +28,10 @@ public enum GeneticStructureCapability: Capability {
     /// What it is, what it needs and its options.
     public static let description = CapabilityDescription(
         id: "genetic_structure", title: "Genetic structure",
-        summary: "How different are populations from each other? Differentiation by Φ_ST (the default), Weir & "
-            + "Cockerham’s θ (Fst), G′st, Dest, Gst, F_IS or F_IT: one value over all loci with an AMOVA table and "
-            + "permutation test, or a value for each locus as a table or plot.",
+        summary: "How different are populations from each other? Differentiation by Φ_ST from an AMOVA (the "
+            + "default), Weir & Cockerham’s θ (Fst), G′st, Dest, Gst, F_IS or F_IT: one value over all loci with an "
+            + "AMOVA table "
+            + "and permutation test, or a value for each locus as a table or plot.",
         isNotFor: "A value for each pair of populations: use genetic_distance. Variation or inbreeding within each "
             + "population: use genetic_diversity.",
         synonyms: ["AMOVA", "differentiation", "divergence", "F-statistics", "variance components"],
@@ -38,10 +39,15 @@ public enum GeneticStructureCapability: Capability {
         requirements: [DataRequirement(1, .loci), DataRequirement(2, .populations)],
         parameters: [
             ParameterDescription("statistics", "What to estimate. Leave it out unless the request names one.", .choice([
-                ParameterChoice("phi_st", "Φ_ST from gene copies", synonyms: ["PhiST", "Phi", "ΦST"]),
-                ParameterChoice("theta", "Weir & Cockerham’s θ (1984), the usual Fst",
-                                synonyms: ["Fst", "Weir and Cockerham"]),
-                ParameterChoice("phi_st_genotypes", "Φ_ST from genotypes (Smouse & Peakall)"),
+                ParameterChoice("phi_st_genotypes", "Φ_ST from a one-level AMOVA of individuals, with Smouse & "
+                                + "Peakall’s (1999) distances between genotypes",
+                                synonyms: ["phi_st", "PhiST", "Phi", "ΦST", "Φ_ST", "one-level AMOVA",
+                                           "Smouse & Peakall"]),
+                ParameterChoice("theta", "Weir & Cockerham’s θ (1984), the usual Fst: an AMOVA with a level for "
+                                + "individuals within populations, which also gives F_IS and F_IT",
+                                synonyms: ["Fst", "Weir and Cockerham", "AMOVA with individuals within populations"]),
+                ParameterChoice("phi_st_gene_copies", "Φ_ST from a one-level AMOVA of gene copies, two for each "
+                                + "individual", synonyms: ["haplotypic PhiST"]),
                 ParameterChoice("gst_prime", "G′st (Hedrick 2005), for loci with many alleles",
                                 synonyms: ["G'st", "G′st", "Hedrick's G'st"]),
                 ParameterChoice("dest", "Dest (Jost 2008), for loci with many alleles",
@@ -51,13 +57,13 @@ public enum GeneticStructureCapability: Capability {
                 ParameterChoice("f_is", "F_IS (Weir & Cockerham 1984), over all populations together",
                                 synonyms: ["Fis"]),
                 ParameterChoice("f_it", "F_IT (Weir & Cockerham 1984)", synonyms: ["Fit"]),
-            ]), allowsSeveral: true, whenOmitted: .uses(.list(["phi_st"]))),
+            ]), allowsSeveral: true, whenOmitted: .uses(.list(["phi_st_genotypes"]))),
             ParameterDescription("by", "Whether to give one value or one for each locus.", .choice([
                 ParameterChoice("overall", "One value over all loci", synonyms: ["all loci", "multilocus", "none"]),
                 ParameterChoice("locus", "Each locus, and all loci together",
                                 synonyms: ["loci", "marker", "markers", "each locus"]),
-            ]), whenOmitted: .means("overall for one of phi_st, theta or phi_st_genotypes as a table, otherwise by "
-                                    + "locus")),
+            ]), whenOmitted: .means("overall for one of phi_st_genotypes, theta or phi_st_gene_copies as a table, "
+                                    + "otherwise by locus")),
             ParameterDescription("output", "How it is shown. All but table show the values at each locus.", .choice([
                 ParameterChoice("table", "Table"),
                 ParameterChoice("density", "The density of the values across loci, with a summary",
@@ -80,7 +86,7 @@ public enum GeneticStructureCapability: Capability {
                 ParameterChoice("jost", "Corrected for sample size alone, as mmod and gstudio",
                                 synonyms: ["mmod", "gstudio"]),
                 ParameterChoice("uncorrected", "Not corrected (Nei 1973)"),
-            ]), whenOmitted: .means("nei_chesser, for Gst, G′st and Dest")),
+            ]), whenOmitted: .usesIfNeeded("nei_chesser, for Gst, G′st and Dest")),
         ])
 
     /// Estimates the statistics.
@@ -93,7 +99,7 @@ public enum GeneticStructureCapability: Capability {
     /// - Throws: A `RequestProblem` if nothing can be estimated.
     public static func perform(_ input: ImportedDataset, _ arguments: CapabilityArguments,
                                context: CapabilityContext) throws -> CapabilityOutput {
-        let names = arguments.list("statistics") ?? ["phi_st"], output = arguments.text("output")
+        let names = arguments.list("statistics") ?? ["phi_st_genotypes"], output = arguments.text("output")
         let isPlot = output.map { $0 != "table" } ?? false
         let partitioned = names.count == 1 ? partitioned(names[0]) : nil
         guard arguments.text("by") != "overall" || !isPlot else {
@@ -141,8 +147,8 @@ public enum GeneticStructureCapability: Capability {
     /// The statistic whose variance components can be shown, or `nil` for one that has none.
     private static func partitioned(_ name: String) -> StructureSpec.Statistic? {
         switch name {
-        case "phi_st": .phiGeneCopies
         case "phi_st_genotypes": .phiGenotypes
+        case "phi_st_gene_copies": .phiGeneCopies
         case "theta": .theta
         default: nil
         }
@@ -158,10 +164,10 @@ public enum GeneticStructureCapability: Capability {
         case "gst_prime": .gstPrime
         case "dest": .dest
         case "theta": .theta
-        case "phi_st_genotypes": .phiGenotypes
+        case "phi_st_gene_copies": .phiGeneCopies
         case "f_is": .fIS
         case "f_it": .fIT
-        default: .phiGeneCopies
+        default: .phiGenotypes
         }
     }
 
@@ -184,15 +190,15 @@ public enum GeneticStructureCapability: Capability {
         let drawn = result.spec.permutations
         if drawn < spec.permutations {
             output.changed["permutations"] = .integer(drawn)
-            output.result.notes.append("The test was stopped after \(drawn.formatted()) of "
-                                       + "\(spec.permutations.formatted()) permutations, which P is based on.")
+            output.result.notes.append(.warning("The test was stopped after \(drawn.reportText) of "
+                                                + "\(spec.permutations.reportText) permutations, which P is based on."))
         }
         return output
     }
 
     /// The result's table.
     private static func table(_ result: StructureResult) -> ResultDocument.Block {
-        .table(ResultTable(result.dataTable, headers: StructureResult.columnHeaders, caption: result.legend))
+        .table(ResultTable(result.dataTable, headers: StructureResult.columnHeaders, caption: result.caption))
     }
 
     /// The values over all loci, of statistics with no variance components to show.
@@ -208,7 +214,7 @@ public enum GeneticStructureCapability: Capability {
             })))
         }
         return CapabilityOutput(ResultDocument("Differentiation", [
-            .table(ResultTable(columns, caption: result.legend)),
+            .table(ResultTable(columns, caption: result.caption)),
         ], report: result.report))
     }
 
@@ -239,9 +245,8 @@ public enum GeneticStructureCapability: Capability {
         var (blocks, notes) = form == "position" ? try values.alongContigs()
             : form == "contig" ? try values.spreadByContig() : values.densities()
         if form == "density", let missing = values.missing { notes.append(missing) }
-        blocks.append(.table(values.summary(caption: columns.map(\.definition).joined(separator: "; ")
-            + ". The multilocus value divides each statistic’s numerator and denominator summed over loci, so it "
-            + "isn’t their mean.")))
+        blocks.append(.table(values.summary(caption: columns.map(\.header).joined(separator: ", ")
+            + " across loci. The multilocus value is of all the loci together, not the mean of their values.")))
         if output == nil { blocks.append(table(result)) }
         return CapabilityOutput(ResultDocument(title, blocks, report: result.report, notes: notes + remarks))
     }
@@ -249,13 +254,20 @@ public enum GeneticStructureCapability: Capability {
     /// Remarks on loci where the populations are fixed for different alleles, and on values of θ that come from small
     /// samples. They only explain: what to do about the loci is the user's choice.
     private static func remarks(on columns: [StructureSpec.Column], _ input: ImportedDataset, level: String)
-        -> [String] {
-        let words: [StructureSpec.Column: String] = [.theta: "theta", .phiGeneCopies: "Phi_ST", .gst: "Gst"]
+        -> [ResultNote] {
+        let words: [StructureSpec.Column: String] = [
+            .theta: "theta", .phiGenotypes: "Phi_ST", .phiGeneCopies: "Phi_ST from gene copies", .gst: "Gst",
+        ]
         guard let column = columns.first(where: { words[$0] != nil }), let word = words[column],
               let data = StructureAnalysis(spec: StructureSpec(table: .perLocus, columns: [.theta], level: level),
                                            dataset: input)?.data else { return [] }
         let check = LocusExtremes(data)
-        return [check.fixedRemark(symbol: column.header, word: word), columns.contains(.theta) ? check.halfRemark(
-            small: input.adultsByStratum(atLeast: LocusExtremes.enough, level: level).omitted) : nil].compactMap(\.self)
+        // A fixed difference is a finding. A value that comes from a tiny sample changes how the plot is read.
+        return [
+            check.fixedRemark(symbol: column.header, word: word).map { .result($0) },
+            columns.contains(.theta) ? check.halfRemark(
+                small: input.adultsByStratum(atLeast: LocusExtremes.enough, level: level).omitted
+            ).map { .warning($0) } : nil,
+        ].compactMap(\.self)
     }
 }

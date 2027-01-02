@@ -34,6 +34,18 @@ public extension DataTable {
         return Set(stringColumn(name).compactMap { $0 }).sorted()
     }
 
+    /// Whether each point has a name: a ``DataColumnRole/label``, or the two units of a pair.
+    var namesPoints: Bool { roles[.label] != nil || (roles[.from] != nil && roles[.to] != nil) }
+
+    /// Each row's name: its ``DataColumnRole/label``, or the two units of its pair with an arrow between them.
+    private var rowNames: [String?]? {
+        if let name = roles[.label] { return stringColumn(name) }
+        guard let from = roles[.from], let to = roles[.to] else { return nil }
+        return zip(stringColumn(from), stringColumn(to)).map { from, to in
+            from.flatMap { from in to.map { "\(from) → \($0)" } }
+        }
+    }
+
     /// The table resolved into chart-ready rows.
     ///
     /// Requires both an `x` and a `y` role. Rows whose `x` is missing, or
@@ -44,7 +56,7 @@ public extension DataTable {
         let xs = plotValues(xName)
         let ys = numericColumn(yName)
         let seriesVals = roles[.series].map { stringColumn($0) }
-        let labelVals  = roles[.label].map  { stringColumn($0) }
+        let labelVals  = rowNames
 
         var rows: [PlotRow] = []
         let count = Swift.min(xs.count, ys.count)

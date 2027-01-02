@@ -50,7 +50,7 @@ public enum PrincipalComponentsCapability: Capability {
         let (rows, data) = input.completeRows(of: names)
         guard names.count >= 2, rows.count >= 3 else {
             throw RequestProblem("A PCA needs two columns and three complete rows; there are \(names.count) and "
-                                 + "\(rows.count).")
+                                 + "\(rows.count.reportText).")
         }
         if arguments.flag("standardize") {
             for j in names.indices {
@@ -69,6 +69,6 @@ public enum PrincipalComponentsCapability: Capability {
             PrincipalComponentsReport(sdev: pca.sdev, rotation: pca.rotation, scores: pca.x, variables: names,
                                       units: rows.map { labels[$0] }).blocks(arguments.integer("components")),
             notes: rows.count == input.rowCount ? []
-                : ["\(input.rowCount - rows.count) rows with a missing value were left out."]))
+                : [.method("\((input.rowCount - rows.count).reportText) rows with a missing value were left out.")]))
     }
 }

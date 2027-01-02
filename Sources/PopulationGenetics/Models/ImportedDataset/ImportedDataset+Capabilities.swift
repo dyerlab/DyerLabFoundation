@@ -46,7 +46,7 @@ extension ImportedDataset {
     ///
     /// - Parameter names: The loci's names, or `nil` for every locus.
     /// - Returns: The note, or `nil` if no locus has more than two alleles.
-    func minorAlleleNote(loci names: [String]? = nil) -> String? {
+    func minorAlleleNote(loci names: [String]? = nil) -> ResultNote? {
         let adults = adultOrdinals
         let count = locusIndices(names).count { index in
             var seen = Set<UInt8>()
@@ -59,8 +59,9 @@ extension ImportedDataset {
             return false
         }
         guard count > 0 else { return nil }
-        return "\(count.formatted()) \(count == 1 ? "locus has" : "loci have") more than two alleles. MAF there is the "
-            + "frequency of the second most common one. Ae takes all of them into account; with two alleles, a MAF "
-            + "of 0.05 is an Ae of 1.105."
+        // It changes what the numbers mean.
+        return .warning("\(count.reportText) \(count == 1 ? "locus has" : "loci have") more than two alleles. MAF "
+                        + "there is the frequency of the second most common one. Ae takes all of them into account; "
+                        + "with two alleles, a MAF of 0.05 is an Ae of 1.105.")
     }
 }

@@ -73,7 +73,7 @@ struct LocusValues {
     /// A density plot of each statistic.
     ///
     /// - Returns: The plots, and a note for each statistic that has none.
-    func densities() -> (blocks: [ResultDocument.Block], notes: [String]) { spread.densities() }
+    func densities() -> (blocks: [ResultDocument.Block], notes: [ResultNote]) { spread.densities() }
 
     /// Each statistic's mean, spread and range over the loci.
     ///
@@ -82,10 +82,11 @@ struct LocusValues {
     func summary(caption: String) -> ResultTable { spread.summary(caption: caption) }
 
     /// A note on loci without a value, if there are any.
-    var missing: String? {
+    var missing: ResultNote? {
         let most = statistics.map(\.sorted.count).max() ?? 0
-        return most < loci.count ? "\((loci.count - most).formatted()) loci have no value, because too few genotypes "
-            + "vary there or are present." : nil
+        guard most < loci.count else { return nil }
+        return .result("\((loci.count - most).reportText) loci have no value, because too few genotypes vary there or "
+                       + "are present.")
     }
 
     // MARK: - By contig
@@ -95,9 +96,9 @@ struct LocusValues {
     /// - Parameter isMean: Whether to draw the means as bars instead.
     /// - Returns: The plots, and notes on the loci that aren't on them.
     /// - Throws: A `RequestProblem` if no locus has a contig, or there are too many.
-    func spreadByContig(isMean: Bool = false) throws -> (blocks: [ResultDocument.Block], notes: [String]) {
+    func spreadByContig(isMean: Bool = false) throws -> (blocks: [ResultDocument.Block], notes: [ResultNote]) {
         let contigs = try members()
-        var blocks: [ResultDocument.Block] = [], notes: [String] = []
+        var blocks: [ResultDocument.Block] = [], notes: [ResultNote] = []
         for statistic in statistics {
             let plot = try LocusSpread(symbol: statistic.symbol, name: statistic.name, grouping: "contig",
                                        groups: contigs.map { contig in
@@ -117,7 +118,7 @@ struct LocusValues {
     /// - Parameter caption: What the table shows.
     /// - Returns: The table, and a note on the loci that aren't in it.
     /// - Throws: A `RequestProblem` if no locus has a contig.
-    func contigTable(caption: String) throws -> (table: ResultTable, notes: [String]) {
+    func contigTable(caption: String) throws -> (table: ResultTable, notes: [ResultNote]) {
         let contigs = try members()
         return (ResultTable([
             FigureColumn(name: "contig", values: .text(contigs.map(\.name))),
@@ -141,9 +142,10 @@ struct LocusValues {
     }
 
     /// A note on the loci whose contig is unknown, if there are any.
-    private var withoutContig: [String] {
+    private var withoutContig: [ResultNote] {
         let count = loci.count { $0.contig.isEmpty }
-        return count == 0 ? [] : ["\(count.formatted()) of the loci aren’t included because their contig is unknown."]
+        return count == 0 ? [] : [.result("\(count.reportText) of the loci aren’t included because their "
+                                         + "contig is unknown.")]
     }
 
     // MARK: - Along contigs
@@ -152,7 +154,7 @@ struct LocusValues {
     ///
     /// - Returns: The plots, and notes on the loci that aren't on them.
     /// - Throws: A `RequestProblem` if no locus has a position, or they are on too many contigs.
-    func alongContigs() throws -> (blocks: [ResultDocument.Block], notes: [String]) {
+    func alongContigs() throws -> (blocks: [ResultDocument.Block], notes: [ResultNote]) {
         let groups = try located()
         guard groups.count <= Self.mostContigs else {
             throw RequestProblem("The loci are on \(groups.count) contigs, too many to plot one by one. "
@@ -171,7 +173,7 @@ struct LocusValues {
                                  values: .numbers(indices.map { statistic.values[$0] })),
                 ] + (kinds.isEmpty ? [] : [
                     FigureColumn(name: "kind", role: .series, values: .text(indices.map { kinds[$0] })),
-                ]), caption: "\(statistic.symbol) at \(indices.count.formatted()) loci by position"
+                ]), caption: "\(statistic.symbol) at \(indices.count.reportText) loci by position"
                     + (group.name.isEmpty ? "." : " on \(Self.title(group.name).lowercasedFirst)."))
                     , form: .positions, xLabel: place, yLabel: statistic.symbol))
             }
@@ -184,7 +186,7 @@ struct LocusValues {
     /// - Parameter caption: What the table shows.
     /// - Returns: The table, and notes on the loci that aren't in it.
     /// - Throws: A `RequestProblem` if no locus has a position.
-    func positionTable(caption: String) throws -> (table: ResultTable, notes: [String]) {
+    func positionTable(caption: String) throws -> (table: ResultTable, notes: [ResultNote]) {
         let groups = try located(), indices = groups.flatMap(\.indices)
         return (ResultTable([
             FigureColumn(name: "locus", values: .text(indices.map { loci[$0].name })),
@@ -217,12 +219,11 @@ struct LocusValues {
     }
 
     /// Notes on the loci a plot along contigs leaves out.
-    private func unplaced(_ groups: [(name: String, indices: [Int])]) -> [String] {
+    private func unplaced(_ groups: [(name: String, indices: [Int])]) -> [ResultNote] {
         let count = loci.count - groups.reduce(0) { $0 + $1.indices.count }
         let note = count == 1 ? "1 locus isn’t shown because it has no position."
-            : "\(count.formatted()) loci aren’t shown because they have no position."
-        return [count > 0 ? note : nil, missing]
-            .compactMap(\.self)
+            : "\(count.reportText) loci aren’t shown because they have no position."
+        return [count > 0 ? .result(note) : nil, missing].compactMap(\.self)
     }
 }
 

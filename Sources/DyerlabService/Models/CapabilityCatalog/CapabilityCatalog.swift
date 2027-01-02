@@ -19,23 +19,28 @@ import PresentationZen
 
 /// The capabilities a service offers.
 ///
-/// To add one, write a type that conforms to `Capability` and list it here, or pass it to ``init(_:renamed:)`` from
+/// To add one, write a type that conforms to `Capability` and list it here, or pass it to ``init(_:renamed:renamedChoices:)`` from
 /// another module. Nothing else changes: menus, language models and the MCP server read its description.
 public struct CapabilityCatalog: Sendable {
     /// The capabilities, in the order menus show them.
     public let capabilities: [AnyCapability]
     /// The names capabilities had before.
     public let renamed: [RenamedCapability]
+    /// The names options' values had before.
+    public let renamedChoices: [RenamedChoice]
 
     /// Creates a catalog.
     ///
     /// - Parameters:
     ///   - capabilities: The capabilities, whose ids must differ.
     ///   - renamed: The names they had before (default none).
-    public init(_ capabilities: [AnyCapability], renamed: [RenamedCapability] = []) {
+    ///   - renamedChoices: The names their options' values had before (default none).
+    public init(_ capabilities: [AnyCapability], renamed: [RenamedCapability] = [],
+                renamedChoices: [RenamedChoice] = []) {
         precondition(Set(capabilities.map(\.description.id)).count == capabilities.count, "Capability ids must differ")
         self.capabilities = capabilities
         self.renamed = renamed
+        self.renamedChoices = renamedChoices
     }
 
     /// Finds a capability.
@@ -67,6 +72,38 @@ public struct CapabilityCatalog: Sendable {
     /// - Parameter provenance: The record.
     /// - Returns: The record under the current id, with its options as that id has them.
     public func current(_ provenance: Provenance) -> Provenance {
+        var updated = underCurrentID(provenance)
+        updated.arguments = withCurrentChoices(updated.arguments, of: updated.capability)
+        updated.steps = updated.steps.map { step in
+            var step = step
+            step.arguments = withCurrentChoices(step.arguments, of: step.capability)
+            return step
+        }
+        return updated
+    }
+
+    /// Puts the values of saved options in the current terms. Only saved ones: in a new request an earlier value means
+    /// whatever now has that name.
+    ///
+    /// - Parameters:
+    ///   - arguments: The options as saved.
+    ///   - capability: The capability's current id.
+    /// - Returns: The options that ask for the same thing.
+    private func withCurrentChoices(_ arguments: CapabilityArguments, of capability: String) -> CapabilityArguments {
+        var updated = arguments
+        for rename in renamedChoices where rename.capability == capability {
+            switch updated.values[rename.option] {
+            case .text(rename.value): updated.values[rename.option] = .text(rename.current)
+            case .list(let values):
+                updated.values[rename.option] = .list(values.map { $0 == rename.value ? rename.current : $0 })
+            default: break
+            }
+        }
+        return updated
+    }
+
+    /// Puts a saved record under its capability's current id, with its options as that id has them.
+    private func underCurrentID(_ provenance: Provenance) -> Provenance {
         guard let rename = rename(of: provenance.capability) else { return provenance }
         let several = Set(self[id: rename.current]?.description.parameters.filter(\.allowsSeveral).map(\.name) ?? [])
         var updated = provenance
@@ -109,5 +146,5 @@ public struct CapabilityCatalog: Sendable {
         AnyCapability(PrincipalComponentsCapability.self), AnyCapability(RowDistanceCapability.self),
         AnyCapability(MantelCapability.self), AnyCapability(PlotColumnsCapability.self),
         AnyCapability(EigenCapability.self),
-    ], renamed: RenamedCapability.standard)
+    ], renamed: RenamedCapability.standard, renamedChoices: RenamedChoice.standard)
 }

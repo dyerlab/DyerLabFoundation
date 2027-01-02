@@ -49,7 +49,7 @@ extension IsolationByDistanceAnalysis {
         let n = mantel.names.count
         let excluded = n * (n - 1) / 2 - mantel.pairCount
         guard excluded > 0 else { return [] }
-        return [AnalysisNote(.warning, "\(excluded) population pairs with \(differentiationLabel) ≥ 1 have no "
-                             + "finite linearization and were left out of the test.")]
+        return [AnalysisNote(.warning, "\(excluded.reportText) population pairs with \(differentiationLabel) ≥ 1 have "
+                             + "no finite linearization and were left out of the test.")]
     }
 }

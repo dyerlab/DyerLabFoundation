@@ -129,7 +129,7 @@ public struct OutlierAnalysis: Analysis {
               threshold < 1 else { return nil }
 
         func loci(_ count: Int) -> String {
-            "\(count.formatted()) \(count == 1 ? "locus was" : "loci were") not tested"
+            "\(count.reportText) \(count == 1 ? "locus was" : "loci were") not tested"
         }
         var notes: [AnalysisNote] = []
         if !adults.omitted.isEmpty {
@@ -141,7 +141,7 @@ public struct OutlierAnalysis: Analysis {
         }
         if incomplete > 0 {
             notes.append(AnalysisNote(.assumption, loci(incomplete) + " because fewer than \(needed) of the "
-                                      + "\(names.count) populations have \(fewestAdults) or more adults "
+                                      + "\(names.count.reportText) populations have \(fewestAdults) or more adults "
                                       + "genotyped there."))
         }
         if uninformative > 0 {
@@ -179,7 +179,7 @@ public struct OutlierAnalysis: Analysis {
             if fit == nil {
                 notes.append(AnalysisNote(.warning, "The chi-square method wasn’t used, because it needs at least "
                                           + "\(OutlierMethod.chiSquare.fewestLoci) loci to fit and has "
-                                          + "\(samples.count)."))
+                                          + "\(samples.count.reportText)."))
             }
         }
         if methods.contains(.islandModel), samples.count >= OutlierMethod.islandModel.fewestLoci,
@@ -200,12 +200,12 @@ public struct OutlierAnalysis: Analysis {
         let expected = Double(populationCount - 1)
         if let degrees = fit?.distribution.degreesOfFreedom, degrees < Self.fewDegrees * expected {
             notes.append(AnalysisNote(.warning, "Fst varies more among loci than it would among "
-                + "\(populationCount) independent populations: it fits a chi-square with "
+                + "\(populationCount.reportText) independent populations: it fits a chi-square with "
                 + "\(AnalysisReport.number(degrees)) degrees of freedom, not \(populationCount - 1). Some populations "
                 + "probably share more history or migrants than others, which makes neutral loci look like outliers, "
                 + "above all under the island model."))
         }
-        notes.append(AnalysisNote(.assumption, "These loci are suggestions, not evidence of selection. Shared history, "
+        notes.append(AnalysisNote(.warning, "These loci are suggestions, not evidence of selection. Shared history, "
                                   + "bottlenecks, linkage and genotyping errors can also make a locus stand out."))
         let loci = samples.enumerated().map { place, sample in
             OutlierLocus(index: sample.index, name: sample.name, populations: sample.locus.populations,

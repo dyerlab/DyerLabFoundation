@@ -127,11 +127,12 @@ public struct DistanceResult: Sendable, Equatable {
     public var methods: String {
         let units: String
         if spec.isAmongIndividuals {
-            units = "\(count) \(unitName)"
+            units = "\(count.reportText) \(unitName)"
         } else if spec.measure == .greatCircle {
-            units = "the centroids of \(count) \(spec.level) strata (the mean of each stratum's distinct coordinates)"
+            units = "the centroids of \(count.reportText) \(spec.level) strata "
+                + "(the mean of each stratum's distinct coordinates)"
         } else {
-            units = "\(count) \(spec.level) strata"
+            units = "\(count.reportText) \(spec.level) strata"
         }
         let direction = isDirected ? " The matrix is read from row to column." : ""
         return "\(spec.measure.methods), among \(units).\(direction)"

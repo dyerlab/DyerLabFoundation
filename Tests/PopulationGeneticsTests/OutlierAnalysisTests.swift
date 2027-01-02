@@ -130,7 +130,7 @@ struct OutlierAnalysisTests {
         let result = try OutlierCapability.perform(Self.dataset(loci: 150, high: 5), arguments,
                                                    context: CapabilityContext(datasetName: "x")).result
         let markdown = result.markdown()
-        #expect(result.notes.contains { $0.contains("suggestions") } && markdown.contains("both methods"))
+        #expect(result.warnings.contains { $0.contains("suggestions") } && markdown.contains("both methods"))
         #expect(result.tables.last?.columns.first?.name == "locus")
         #expect(markdown.firstMatch(of: /\{[A-Za-z]+\}/) == nil)
     }

@@ -18,6 +18,8 @@ import PresentationZen
 
 /// A capability of any type, for lists of them.
 public struct AnyCapability: Sendable {
+    /// The capability, for the words that ask for it and its help.
+    public let type: any Capability.Type
     /// What it is, what it needs and its options.
     public let description: CapabilityDescription
     /// Carries out the capability, whatever its type.
@@ -29,6 +31,7 @@ public struct AnyCapability: Sendable {
     /// - Parameter type: The capability.
     public init<C: Capability>(_ type: C.Type) {
         let description = C.description
+        self.type = type
         self.description = description
         run = { dataset, arguments, context in
             guard let input = dataset as? C.Input else {

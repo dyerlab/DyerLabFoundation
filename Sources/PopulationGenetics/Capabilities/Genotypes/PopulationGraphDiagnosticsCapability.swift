@@ -56,6 +56,6 @@ public enum PopulationGraphDiagnosticsCapability: Capability {
         ])
         return CapabilityOutput(ResultDocument(
             "Population graph diagnostics", [.table(table)], notes: sample.omitted.isEmpty ? []
-                : ["Left out for too few individuals: \(sample.omitted.joined(separator: ", "))."]))
+                : [.method("Left out for too few individuals: \(sample.omitted.joined(separator: ", ")).")]))
     }
 }

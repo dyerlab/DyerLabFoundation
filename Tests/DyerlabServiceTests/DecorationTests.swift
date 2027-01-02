@@ -75,8 +75,8 @@ struct DecorationTests {
             let before = try await genotypes(in: session)
             let (record, report) = try await session.decorate("d1", withFileAt: path)
             #expect(record.profile.counts[.locatedPopulations] == 2)
-            #expect(report.notes.contains("Not in the table: East, Unknown."))
-            #expect(report.notes.contains("Only in the table, so not used: Elsewhere."))
+            #expect(report.notes.contains(.result("Not in the table: East, Unknown.")))
+            #expect(report.notes.contains(.result("Only in the table, so not used: Elsewhere.")))
             _ = try await session.close()
 
             let again = try await library.connect(to: await session.file)
@@ -119,7 +119,7 @@ struct DecorationTests {
                     == ["North Creek"])
             // One without the fact is said to be gone, not silently dropped.
             let result = try await service.run("filter_populations", on: "d1", options: high).result
-            #expect(result.notes == ["Removed because they have no elevation: Unknown."])
+            #expect(result.notes == [.result("Removed because they have no elevation: Unknown.")])
             // The part keeps the facts, so conditions can follow one another.
             let step = RequestStep("filter_populations", options: high)
             #expect(try await service.run("population_summary", on: "d1", after: [
@@ -146,7 +146,7 @@ struct DecorationTests {
         let part = try #require(kept.dataset?.content as? ImportedDataset)
         // Its 18 beetles share every population with another cluster, so only they are kept, not whole populations.
         #expect(part.populationGroups(in: "Cluster") == ["SBP-C"] && part.matrix.individualCount == 18)
-        #expect(kept.result.notes.first?.hasPrefix("Populations with only some") == true)
+        #expect(kept.result.notes.first?.text.hasPrefix("Populations with only some") == true)
         await #expect(throws: RequestProblem.self) {
             try await service.run("select_groups", on: arapat.id, options: [
                 "action": .string("keep"), "grouping": .string("Species"), "groups": .array([.string("SBP-C")]),
@@ -188,7 +188,7 @@ struct DecorationTests {
             "by": .string("position"), "statistics": .string("He"),
         ]).result
         #expect(plots(he).map(\.xLabel) == ["Contig 2", "Contig 10"])
-        #expect(he.notes == ["1 locus isn’t shown because it has no position."])
+        #expect(he.notes == [.result("1 locus isn’t shown because it has no position.")])
         #expect(await he.images().count == 2)
         let first = try #require(plots(he).first)
         #expect(first.form == .positions && numbers(first.table.columns[1]) == [3e6, 5e6, 7e6, 9e6])
@@ -301,7 +301,7 @@ struct DecorationTests {
                 let result = try await service.run("population_map", on: "d1",
                                                    options: size.map { ["size": .string($0)] } ?? [:]).result
                 guard case .map(let map)? = result.blocks.first else { throw RequestProblem("no map") }
-                return (map, result.notes)
+                return (map, result.notes.map(\.text))
             }
             let plain = try await map(nil), missing = "Not on the map because they have no coordinates: Unknown."
             #expect(plain.map.places == [.init("East", latitude: 35, longitude: -70),

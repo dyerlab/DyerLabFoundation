@@ -107,8 +107,8 @@ public struct WeirCockerhamAnalysis: Analysis {
 
         var notes: [AnalysisNote] = []
         if skipped > 0 {
-            notes.append(AnalysisNote(.assumption, "\(skipped) individuals without a diploid genotype at \(locus) "
-                                      + "were left out of θ."))
+            notes.append(AnalysisNote(.assumption, "\(skipped.reportText) individuals without a diploid genotype at "
+                                      + "\(locus) were left out of θ."))
         }
         self.tag = tag
         self.locus = locus

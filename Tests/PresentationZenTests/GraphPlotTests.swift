@@ -29,7 +29,7 @@ struct GraphPlotTests {
             graph, CapabilityArguments(values: size.map { ["size": .text($0)] } ?? [:]),
             context: CapabilityContext(datasetName: "g")).result
         guard case .network(let network)? = result.blocks.first else { throw RequestProblem("no network") }
-        return (network, result.notes)
+        return (network, result.notes.map(\.text))
     }
 
     /// A path of nodes, without coordinates, whose edges have the weights given.

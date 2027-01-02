@@ -27,7 +27,7 @@ public enum SelectGroupsCapability: Capability {
         summary: "Makes a new dataset by keeping or removing everyone in one or more groups, such as a region, "
             + "species, cluster or watershed.",
         isNotFor: "Choosing single populations by name: use select_populations. By a number: use filter_populations.",
-        synonyms: ["subset by region", "exclude a cluster"], example: "Keep populations where Cluster is North",
+        synonyms: ["subset by region", "exclude a cluster"], example: "Keep populations where Cluster is SON-B",
         accepts: .genotypes, requirements: [DataRequirement(2, .populations), DataRequirement(1, .populationGroupings)],
         parameters: [
             ParameterDescription("action", "What happens to those in the groups.", .choice([
@@ -69,22 +69,25 @@ public enum SelectGroupsCapability: Capability {
             names.append(population.name)
             adults += kept
             if kept.count < population.ordinals.count {
-                partial.append("\(population.name) (\(kept.count) of \(population.ordinals.count))")
+                partial.append("\(population.name) (\(kept.count.reportText) of "
+                               + "\(population.ordinals.count.reportText))")
             }
         }
         let total = populations.reduce(0) { $0 + $1.ordinals.count }
         guard !adults.isEmpty else { throw RequestProblem("No one would be left, so no dataset was made.") }
         guard adults.count < total else {
-            throw RequestProblem("All \(total) adults would be kept, so no dataset was made.")
+            throw RequestProblem("All \(total.reportText) adults would be kept, so no dataset was made.")
         }
         return CapabilityOutput(
             ResultDocument("New dataset", [
-                .text("\(names.count) of \(populations.count) populations and \(adults.count) of \(total) adults kept: "
+                .text("\(names.count.reportText) of \(populations.count.reportText) populations and "
+                      + "\(adults.count.reportText) of \(total.reportText) adults kept: "
                       + "\(names.joined(separator: ", "))."),
             ], notes: [
-                partial.isEmpty ? nil : "Populations with only some of their adults in the groups: "
-                    + "\(partial.joined(separator: ", ")).",
-                unknown == 0 ? nil : "\(unknown) adults were removed because they have no \(grouping).",
+                partial.isEmpty ? nil : .result("Populations with only some of their adults in the groups: "
+                                                + "\(partial.joined(separator: ", "))."),
+                unknown == 0 ? nil : .result("\(unknown.reportText) adults were removed because they have no "
+                                            + "\(grouping)."),
             ].compactMap(\.self)),
             dataset: DerivedDataset(
                 name: "\(context.datasetName): \(removes ? "without " : "")"

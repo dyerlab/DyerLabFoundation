@@ -53,16 +53,16 @@ struct StructureAnalysisTests {
 
     // MARK: - Adults
 
-    @Test func multilocusAdultsAreAnAMOVAOfGeneCopies() throws {
+    @Test func multilocusAdultsAreAnAMOVAOfGenotypes() throws {
         let dataset = try ExampleDataset.arapatPopulations.load()
         let spec = try #require(StructureOptions(dataset: dataset, sample: .adults).defaultSpec)
-        #expect(spec.table == .amova && spec.statistic == .phiGeneCopies && spec.statisticLabel == "Φ_ST")
+        #expect(spec.table == .amova && spec.statistic == .phiGenotypes && spec.statisticLabel == "Φ_ST")
         let result = try #require(StructureAnalysis(spec: spec, dataset: dataset)?.run())
         #expect(result.rows.map(\.source) == [spec.level, "Error", "Total"])
         #expect(result.pValue == nil)
         #expect(result.dataTable.columnNames == ["Source", "df", "SS", "MS", "sigma2", "Phi_ST"])
         #expect(result.report.results.contains("Φ_ST = "))
-        #expect(result.report.methods.contains("populations") && result.report.methods.contains("gene copies"))
+        #expect(result.report.methods.contains("populations") && result.report.methods.contains("Smouse & Peakall"))
         #expect(result.legend.contains("ratio of the variance components summed over loci"))
     }
 
@@ -86,7 +86,7 @@ struct StructureAnalysisTests {
                                                 strata: strata)?.run(options: AnalysisOptions(iterations: 0)))
         #expect(abs(parts.amongShare - direct.phi) < 1e-10)
         #expect(abs(parts.ss[0] - direct.decomposition.amongSS) < 1e-8 * direct.decomposition.amongSS)
-        #expect(parts.df == [direct.decomposition.dfAmong, direct.decomposition.dfWithin])
+        #expect(parts.df == [direct.decomposition.dfAmong, direct.decomposition.dfWithin].map(Double.init))
     }
 
     @Test func oneAdultLocusOffersEveryStatistic() throws {
@@ -103,14 +103,14 @@ struct StructureAnalysisTests {
         #expect(abs((result.statistic ?? .nan) - direct.decomposition.theta) < 1e-12)
         #expect(result.rows.map(\.source) == ["Population", "Individual", "Error", "Total"])
         #expect(abs((result.rows[3].statistic ?? .nan) - direct.decomposition.fIT) < 1e-12)
-        #expect(result.rows[0].df == direct.decomposition.dfAmong)
+        #expect(result.rows[0].df == Double(direct.decomposition.dfAmong))
         #expect(result.dataTable.columnNames == ["Source", "df", "SS", "MS", "sigma2", "F", "P"])
         #expect(result.pValue == 0.01)
 
         for statistic in [StructureSpec.Statistic.phiGeneCopies, .phiGenotypes] {
             let one = StructureSpec(statistic: statistic, locus: "LTRS", level: "Population")
             let table = try #require(StructureAnalysis(spec: one, dataset: dataset)?.run())
-            #expect(table.rows.allSatisfy { $0.df != nil } && table.rows[1].ms != nil)
+            #expect(table.rows[1].ms == table.rows[1].ss / table.rows[1].df)
         }
     }
 

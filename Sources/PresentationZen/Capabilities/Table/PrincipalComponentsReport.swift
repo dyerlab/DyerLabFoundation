@@ -62,12 +62,19 @@ package struct PrincipalComponentsReport {
         func columns(of matrix: Matrix) -> [FigureColumn] {
             names.indices.map { FigureColumn(name: names[$0], values: .numbers(matrix.getCol(c: $0))) }
         }
-        var blocks: [ResultDocument.Block] = [.table(ResultTable([
+        var blocks: [ResultDocument.Block] = []
+        if count >= 2 {
+            blocks.append(.plot(ResultPlot(ResultTable([
+                FigureColumn(name: "PC1", role: .x, values: .numbers(scores.getCol(c: 0))),
+                FigureColumn(name: "PC2", role: .y, values: .numbers(scores.getCol(c: 1))),
+            ]), form: .scatter, xLabel: "PC1", yLabel: "PC2")))
+        }
+        blocks.append(.table(ResultTable([
             FigureColumn(name: "component", values: .text(names)),
             FigureColumn(name: "sd", values: .numbers(Array(sdev.prefix(count)))),
             FigureColumn(name: "variance share", values: .numbers(Array(shares.prefix(count)))),
             FigureColumn(name: "cumulative", values: .numbers((1...count).map { shares.prefix($0).reduce(0, +) })),
-        ], caption: "Each component’s share of the total variance."))]
+        ], caption: "Each component’s share of the total variance.")))
         if let rotation {
             blocks.append(.table(ResultTable([FigureColumn(name: "variable", values: .text(variables))]
                                              + columns(of: rotation),
@@ -75,12 +82,6 @@ package struct PrincipalComponentsReport {
         }
         let label = [FigureColumn(name: "unit", values: .text(units))] + (grouping.map { [$0] } ?? [])
         blocks.append(.table(ResultTable(label + columns(of: scores), caption: "Scores.")))
-        if count >= 2 {
-            blocks.append(.plot(ResultPlot(ResultTable([
-                FigureColumn(name: "PC1", role: .x, values: .numbers(scores.getCol(c: 0))),
-                FigureColumn(name: "PC2", role: .y, values: .numbers(scores.getCol(c: 1))),
-            ]), form: .scatter, xLabel: "PC1", yLabel: "PC2")))
-        }
         return blocks
     }
 }

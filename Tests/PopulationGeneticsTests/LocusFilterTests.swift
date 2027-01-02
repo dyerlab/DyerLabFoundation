@@ -102,7 +102,7 @@ struct LocusFilterTests {
     private func notes(_ data: ImportedDataset, _ statistic: String = "theta") throws -> [String] {
         try GeneticStructureCapability.perform(
             data, CapabilityArguments(values: ["statistics": .list([statistic]), "by": .text("locus")]),
-            context: CapabilityContext(datasetName: "x")).result.notes
+            context: CapabilityContext(datasetName: "x")).result.notes.map(\.text)
     }
 
     @Test func aPopulationOfOneGivesOneAndAHalf() throws {

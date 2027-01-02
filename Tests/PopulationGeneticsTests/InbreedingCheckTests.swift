@@ -74,6 +74,18 @@ struct InbreedingCheckTests {
         #expect(try run(dataset(inbreeding: 0.3, loci: 3), .phiGeneCopies).report.notes.isEmpty)
     }
 
+    /// Φ_ST of genotypes is 2θ / (2θ + (1 − θ)(1 + F_IS)), so F_IS lowers it, and its null centers on 0.
+    @Test(arguments: [-0.15, 0, 0.15])
+    func phiOfGenotypesFollowsFromThetaAndFIS(inbreeding: Double) throws {
+        let data = dataset(inbreeding: inbreeding), result = try run(data, .phiGenotypes), theta = try run(data, .theta)
+        let t = try #require(theta.rows[0].statistic), f = try #require(theta.rows[1].statistic)
+        #expect(abs(try #require(result.statistic) - 2 * t / (2 * t + (1 - t) * (1 + f))) < 0.002)
+        let null = try #require(result.distribution?.values)
+        #expect(abs(null.reduce(0, +) / Double(null.count)) < 0.002)
+        let remark = result.report.notes.first { $0.message.contains("F_IS") }?.message
+        #expect(remark?.contains(inbreeding < 0 ? "raises it" : "lowers it") ?? (inbreeding == 0))
+    }
+
     @Test func theValueIsWeirAndCockerhams() throws {
         let data = dataset(inbreeding: 0.1, loci: 40)
         let analysis = try #require(StructureAnalysis(spec: StructureSpec(statistic: .theta, level: "Population"),

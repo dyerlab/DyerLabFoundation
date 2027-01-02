@@ -22,7 +22,7 @@ public enum ShortestPathCapability: Capability {
     /// What it is, what it needs and its options.
     public static let description = CapabilityDescription(
         id: "shortest_path", title: "Shortest path", summary: "The shortest route through the graph between two nodes.",
-        synonyms: ["route", "path between"], example: "What is the path from Pop1 to Pop9?", accepts: .graph,
+        synonyms: ["route", "path between"], example: "What is the path from BaC to SenBas?", accepts: .graph,
         requirements: [DataRequirement(2, .nodes)],
         parameters: [ParameterDescription("from", "The node to start at.", .names(.nodes)),
                      ParameterDescription("to", "The node to reach.", .names(.nodes))])

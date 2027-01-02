@@ -15,6 +15,7 @@
 //
 
 import Graph
+import Matrix
 
 /// Compares two graphs.
 public enum GraphCongruenceCapability: Capability {
@@ -54,9 +55,18 @@ public enum GraphCongruenceCapability: Capability {
             ("correlation of distances", test.correlation), ("t", test.statistic),
             ("degrees of freedom", Double(test.df)), ("P", test.pValue),
         ]
-        let table = ResultTable(statistics: rows, caption: "Pearson correlation of shortest-path distances over "
-                                + "node pairs connected in both graphs, as gstudio’s test_congruence(). P treats the "
-                                + "pairs as independent.")
-        return CapabilityOutput(ResultDocument("Graph congruence", [.table(table)]))
+        let table = ResultTable(statistics: rows,
+                                caption: "What the graphs share, and the correlation of their distances.")
+        return CapabilityOutput(ResultDocument(
+            "Graph congruence", [.table(table)],
+            methods: "The congruence of the two graphs was tested by the Pearson correlation of their shortest-path "
+                + "distances, over the \(test.n.reportText) pairs of shared nodes connected in both, as gstudio’s "
+                + "test_congruence() does. P is two-sided, from Student’s t.",
+            results: "The distances in the two graphs have a correlation of \(AnalysisReport.number(test.correlation)) "
+                + "(\(AnalysisReport.pValue(test.pValue))).",
+            // Pairs that share a node aren't independent.
+            notes: [.warning("P treats the pairs of nodes as independent, though each node is in many of them, so it "
+                             + "is too small. In simulated pairs of unrelated graphs with 16 nodes, it was 0.05 or "
+                             + "less in 17% of them.")]))
     }
 }

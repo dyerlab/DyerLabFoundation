@@ -56,6 +56,9 @@ public struct Histogram: View {
     /// The number of decimal places shown in ``Style/tabular``'s value column.
     public var digits: Int
 
+    /// The curve of ``Style/density``, or `nil` to estimate it from the values.
+    public var shape: PlotShape?
+
     /// The share of a ``Style/binned`` bar's width left as a gap on either side, so bars read separately.
     private static let barInset = 0.02
 
@@ -76,13 +79,15 @@ public struct Histogram: View {
     ///   - yLabel: The y-axis title.
     ///   - style: How the values are drawn. Defaults to ``Style/continuous``.
     ///   - digits: The number of decimal places shown in ``Style/tabular``'s value column.
+    ///   - shape: The curve of ``Style/density``, if it is known (default `nil`, estimated from the values).
     public init(_ table: DataTable,
                 column: String? = nil,
                 bins: Int = 10,
                 xLabel: String = "Values",
                 yLabel: String = "Count",
                 style: Style = .continuous,
-                digits: Int = 3) {
+                digits: Int = 3,
+                shape: PlotShape? = nil) {
         self.table = table
         self.column = column
         self.bins = bins
@@ -90,6 +95,7 @@ public struct Histogram: View {
         self.yLabel = yLabel
         self.style = style
         self.digits = digits
+        self.shape = shape
     }
 
     /// The chart, or the table that the tabular style asks for.
@@ -127,7 +133,7 @@ public struct Histogram: View {
             }
             .chartXScale(domain: .automatic(includesZero: false)))
         case .density:
-            axisTitles(Chart(KernelDensity(values)) { point in
+            axisTitles(Chart(curve) { point in
                 AreaMark(x: .value("Value", point.x), y: .value("Density", point.density))
                     .foregroundStyle(.blue.opacity(0.3))
                 LineMark(x: .value("Value", point.x), y: .value("Density", point.density))
@@ -142,6 +148,12 @@ public struct Histogram: View {
     /// The values being drawn, without any missing ones.
     private var values: Vector {
         table.column(column ?? table.column(for: .y) ?? "")
+    }
+
+    /// The points of the density curve.
+    private var curve: [DensityPoint] {
+        guard let shape = shape ?? PlotShape.density(of: values) else { return [] }
+        return zip(shape.places, shape.densities).map { DensityPoint(x: $0, density: $1) }
     }
 
     /// Adds the axes' titles to a chart.

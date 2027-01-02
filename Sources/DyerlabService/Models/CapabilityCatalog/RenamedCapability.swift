@@ -46,7 +46,8 @@ public struct RenamedCapability: Hashable, Sendable {
 
     /// The names used before the genetic capabilities took those of gstudio's functions.
     public static let standard = [
-        RenamedCapability("amova", to: "genetic_structure", options: ["statistic": "statistics"]),
+        RenamedCapability("amova", to: "genetic_structure", options: ["statistic": "statistics"],
+                          defaults: ["statistics": .list(["phi_st_gene_copies"])]),
         RenamedCapability("differentiation_by_locus", to: "genetic_structure", defaults: [
             "by": .text("locus"), "statistics": .list(["gst", "gst_prime", "dest"]),
         ]),

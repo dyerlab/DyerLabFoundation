@@ -50,8 +50,7 @@ struct HelpLibraryTests {
         }
     }
 
-    /// Statistics are explained one analysis at a time; add an analysis here once all of its are.
-    @Test(arguments: ["genetic_structure"])
+    @Test(arguments: ["genetic_structure", "genetic_diversity"])
     func everyStatisticIsExplained(_ id: String) throws {
         let option = try #require(help[id: id]?.options.first { $0.name == "statistics" })
         #expect(!option.choices.isEmpty)
@@ -62,7 +61,7 @@ struct HelpLibraryTests {
         ("", "home"), ("help", "home"), ("what can I do", "home"), ("Ae", "statistic.Ae"),
         ("What is Ae?", "statistic.Ae"), ("genetic structure", "genetic_structure"),
         ("how does genetic structure work", "genetic_structure"), ("AMOVA", "genetic_structure"),
-        ("phi st", "statistic.phi_st"), ("Φ_ST", "statistic.phi_st"), ("Fst", "statistic.theta"),
+        ("phi st", "statistic.phi_st_genotypes"), ("Φ_ST", "statistic.phi_st_genotypes"), ("Fst", "statistic.theta"),
         ("Gst", "statistic.gst"), ("G'st", "statistic.gst_prime"), ("G′st", "statistic.gst_prime"),
         ("Jost's D", "statistic.dest"), ("Fis", "statistic.f_is"), ("linkage", "unavailable"),
         ("effective population size", "unavailable"),
@@ -75,8 +74,9 @@ struct HelpLibraryTests {
     @Test func otherWordsFindWhatIsClosest() {
         let several = help.find("distance")
         #expect(several.isClose && several.topics.count > 1)
-        // Not a topic yet, but an analysis offers it.
-        #expect(help.find("He").topics.contains { $0.id == "genetic_diversity" })
+#expect(help.find("He").only?.id == "statistic.He")
+        // Help saved before Φ_ST of genotypes was the default still opens.
+        #expect(help[id: "statistic.phi_st"]?.id == "statistic.phi_st_genotypes")
         #expect(!help.find("structure of zebras").isClose)
         #expect(help.find("xyzzy").topics.isEmpty)
     }

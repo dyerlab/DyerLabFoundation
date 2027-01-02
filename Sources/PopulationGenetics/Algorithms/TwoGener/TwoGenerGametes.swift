@@ -127,8 +127,8 @@ struct TwoGenerGametes: Sendable {
         var contributions: [[PaternalContribution]] = []   // [gamete][locus]
         for (f, family) in design.families.enumerated() {
             guard let mother = family.mother else {
-                note(.warning, "Family \(family.id) has no mother, so its \(family.offspring.count) offspring "
-                     + "were not analysed.")
+                note(.warning, "Family \(family.id) has no mother, so its \(family.offspring.count.reportText) "
+                     + "offspring were not analysed.")
                 motherlessOffspringCount += family.offspring.count
                 continue
             }
@@ -208,13 +208,14 @@ struct TwoGenerGametes: Sendable {
 
         switch method {
         case .paternalAverage:
-            note(.assumption, "Pollen-pool allele frequencies were estimated across all \(contributions.count) "
-                 + "paternal gametes by the paternal average (Smouse et al. 2001; GenAlEx): an ambiguous gamete "
-                 + "counts half towards each candidate allele.")
+            note(.assumption, "Pollen-pool allele frequencies were estimated across all "
+                 + "\(contributions.count.reportText) paternal gametes by the paternal average (Smouse et al. "
+                 + "2001; GenAlEx): an ambiguous gamete counts half towards each candidate allele.")
         case .expectationMaximization:
-            note(.assumption, "Pollen-pool allele frequencies were estimated across all \(contributions.count) "
-                 + "paternal gametes by expectation–maximization, weighting each ambiguous gamete by its "
-                 + "posterior qᵢ/(qᵢ+qₖ) (largest number of iterations at any locus: \(maxIterations)).")
+            note(.assumption, "Pollen-pool allele frequencies were estimated across all "
+                 + "\(contributions.count.reportText) paternal gametes by expectation–maximization, weighting "
+                 + "each ambiguous gamete by its posterior qᵢ/(qᵢ+qₖ) (largest number of iterations at any "
+                 + "locus: \(maxIterations)).")
             if !unconverged.isEmpty {
                 note(.warning, "Expectation–maximization did not converge within \(Self.maxIterations) "
                      + "iterations at \(unconverged.joined(separator: ", ")); the last estimate was used.")
@@ -250,12 +251,12 @@ struct TwoGenerGametes: Sendable {
             locusScores.append((j, scores))
         }
         if ambiguousCount > 0 {
-            note(.assumption, "\(ambiguousCount) paternal gamete-loci were ambiguous (mother and offspring share "
-                 + "a heterozygote) and were scored by their pollen-pool posterior qᵢ/(qᵢ+qₖ).")
+            note(.assumption, "\(ambiguousCount.reportText) paternal gamete-loci were ambiguous (mother and offspring "
+                 + "share a heterozygote) and were scored by their pollen-pool posterior qᵢ/(qᵢ+qₖ).")
         }
         if missingCount > 0 {
-            note(.assumption, "\(missingCount) paternal gamete-loci had a missing mother or offspring genotype "
-                 + "and were imputed with the pollen-pool allele frequencies.")
+            note(.assumption, "\(missingCount.reportText) paternal gamete-loci had a missing mother or offspring "
+                 + "genotype and were imputed with the pollen-pool allele frequencies.")
         }
 
         // MARK: - Squared distances, ½ Σ (Y_g − Y_h)² over every allele of every kept locus.

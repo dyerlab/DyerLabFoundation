@@ -330,10 +330,11 @@ public struct DataLibrary: Sendable {
         let kinds = datasets.map { dataset in
             let counts = dataset.counts.filter { $0.key != .numericColumns && $0.key != .locatedNodes && $0.value > 0 }
                 .sorted { $0.key.rawValue < $1.key.rawValue }
-                .map { "\($0.value.formatted()) \($0.key.title)" }.joined(separator: ", ")
+                .map { "\($0.value.reportText) \($0.key.title)" }.joined(separator: ", ")
             return "\(dataset.name): \(dataset.kind.rawValue)\(counts.isEmpty ? "" : " (\(counts))")."
         }
-        var result = ResultDocument("Import", [.text(kinds.joined(separator: "\n"))], notes: notes)
+        var result = ResultDocument("Import", [.text(kinds.joined(separator: "\n"))],
+                                    notes: notes.map { .result($0) })
         result.request = "Read \(source.lastPathComponent) as \(first.kind.rawValue)"
         return result
     }

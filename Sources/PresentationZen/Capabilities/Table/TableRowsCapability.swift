@@ -44,14 +44,15 @@ public enum TableRowsCapability: Capability {
                                context: CapabilityContext) throws -> CapabilityOutput {
         let first = arguments.integer("first") - 1
         guard first < input.rowCount else {
-            throw RequestProblem(parameter: "first", "The table has \(input.rowCount) rows.")
+            throw RequestProblem(parameter: "first", "The table has \(input.rowCount.reportText) rows.")
         }
         let columns = arguments.list("columns").map { names in names.compactMap { name in
             input.columns.first { $0.name == name }
         } } ?? Array(input.columns.prefix(12))
         let last = min(input.rowCount, first + arguments.integer("count"))
-        let table = ResultTable(columns, caption: "Rows \(first + 1)–\(last) of \(input.rowCount); "
-                                + "\(columns.count) of \(input.columns.count) columns.").rows(first..<last)
+        let table = ResultTable(columns, caption: "Rows \(first + 1)–\(last) of \(input.rowCount.reportText); "
+                                + "\(columns.count.reportText) of \(input.columns.count.reportText) columns.")
+            .rows(first..<last)
         return CapabilityOutput(ResultDocument(context.datasetName, [.table(table)]))
     }
 }

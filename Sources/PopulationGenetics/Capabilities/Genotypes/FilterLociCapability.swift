@@ -43,7 +43,9 @@ public enum FilterLociCapability: Capability {
                                  + "allele, and a MAF of 0.05 at a locus with two is an Ae of 1.105.",
                                  .choice(DiversityType.capabilityChoices + [
                 ParameterChoice("theta", "Weir & Cockerham’s θ among populations", synonyms: ["Fst", "θ"]),
-                ParameterChoice("phi_st", "Φ_ST from gene copies", synonyms: ["PhiST", "Phi", "ΦST"]),
+                ParameterChoice("phi_st_genotypes", "Φ_ST from genotypes (Smouse & Peakall 1999)",
+                                synonyms: ["phi_st", "PhiST", "Phi", "ΦST", "Φ_ST"]),
+                ParameterChoice("phi_st_gene_copies", "Φ_ST from gene copies"),
                 ParameterChoice("gst", "Gst (Nei 1973)", synonyms: ["Nei's Gst"]),
                 ParameterChoice("gst_prime", "G′st (Hedrick 2005)", synonyms: ["G'st", "G′st"]),
                 ParameterChoice("dest", "Dest (Jost 2008)", synonyms: ["Jost's D"]),
@@ -101,14 +103,14 @@ public enum FilterLociCapability: Capability {
             count = meets.count, unknown = values.count { $0 == nil }
         guard !kept.isEmpty, kept.count < count else {
             throw RequestProblem("\(kept.isEmpty ? "No" : "Every") locus would be left, so no dataset was made: "
-                                 + "\(meets.count { $0 }.formatted()) of \(count.formatted()) loci have \(condition).")
+                                 + "\(meets.count { $0 }.reportText) of \(count.reportText) loci have \(condition).")
         }
         let words = "\(removes ? "without" : "only") loci with \(condition)"
         return CapabilityOutput(ResultDocument("New dataset", [
-            .text("\(kept.count.formatted()) of \(count.formatted()) loci kept: \(words)."),
+            .text("\(kept.count.reportText) of \(count.reportText) loci kept: \(words)."),
         ], notes: (unknown == 0 ? [] : [
-            "\(unknown.formatted()) \(unknown == 1 ? "locus has" : "loci have") no \(quantity), so "
-                + "\(unknown == 1 ? "it was" : "they were") \(removes ? "kept" : "removed").",
+            .result("\(unknown.reportText) \(unknown == 1 ? "locus has" : "loci have") no \(quantity), so "
+                    + "\(unknown == 1 ? "it was" : "they were") \(removes ? "kept" : "removed")."),
         ]) + (quantity == "MAF" ? [input.minorAlleleNote()].compactMap(\.self) : [])),
         dataset: DerivedDataset(name: "\(context.datasetName): \(words)", content: input.subset(loci: kept)))
     }
